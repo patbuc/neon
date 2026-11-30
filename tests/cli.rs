@@ -1673,7 +1673,7 @@ fn check_json_keeps_reported_order() {
 
 #[test]
 fn check_json_reads_stdin_and_resolves_imports_from_current_dir() {
-    let dir = json_check_dir("stdin", &[("bad.n", "print(q)\n")]);
+    let dir = json_check_dir("stdin", &[("ok.n", "pub val a = 1\n")]);
     let mut child = Command::new(env!("CARGO_BIN_EXE_neon"))
         .args(["--check", "--json", "-"])
         .current_dir(&dir)
@@ -1686,19 +1686,18 @@ fn check_json_reads_stdin_and_resolves_imports_from_current_dir() {
         .stdin
         .take()
         .expect("stdin is piped")
-        .write_all(b"use \"bad\" as b\nprint(y)\n")
+        .write_all(b"use \"ok\" as o\nprint(o.a)\nprint(y)\n")
         .expect("Failed to write stdin");
     let output = child.wait_with_output().expect("Failed to wait for neon");
     let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
     fs::remove_dir_all(&dir).ok();
 
     assert_eq!(65, output.status.code().unwrap());
-    assert!(
-        stdout.contains("\"message\":\"Undefined variable 'q'\""),
-        "{}",
+    assert_eq!(
+        "[{\"file\":null,\"line\":3,\"column\":7,\"code\":\"E0013\",\"message\":\"Undefined variable 'y'\"}]\n",
         stdout
     );
-    assert!(stdout.contains("bad.n\""), "{}", stdout);
+    assert_eq!("", String::from_utf8_lossy(&output.stderr));
 }
 
 #[test]
