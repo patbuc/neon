@@ -3,6 +3,7 @@ use crate::common::stdlib::extraction_macros::extract_integer_arg;
 use crate::common::{MapKey, NativeCallError, Numeric, Value, compare_numeric};
 use crate::{extract_arg, extract_receiver, extract_string_value, is_false_like};
 use indexmap::IndexMap;
+use std::collections::BTreeSet;
 
 /// Native implementation of Array.push(value)
 /// Adds an element to the end of the array and returns nil
@@ -660,6 +661,53 @@ pub fn native_array_concat(args: &[Value]) -> Result<Value, String> {
     elements.extend(other_ref.borrow().iter().cloned());
 
     Ok(Value::new_array(elements))
+}
+
+/// Native implementation of Array.toSet()
+/// Returns a set of the elements; each must be a valid set element.
+pub fn native_array_to_set(args: &[Value]) -> Result<Value, String> {
+    if args.len() != 1 {
+        return Err("toSet() expects no arguments".to_string());
+    }
+
+    let array_ref = extract_receiver!(args, Array, "toSet")?;
+    let mut set = BTreeSet::new();
+    for element in array_ref.borrow().iter() {
+        set.insert(MapKey::from_value(element, "set element")?);
+    }
+
+    Ok(Value::new_set(set))
+}
+
+/// Native implementation of Array.toMap()
+/// Builds a map from `[key, value]` elements; a later pair with the same key wins.
+pub fn native_array_to_map(args: &[Value]) -> Result<Value, String> {
+    if args.len() != 1 {
+        return Err("toMap() expects no arguments".to_string());
+    }
+
+    let array_ref = extract_receiver!(args, Array, "toMap")?;
+    let mut map = IndexMap::new();
+    for (index, element) in array_ref.borrow().iter().enumerate() {
+        let Value::Array(pair_ref) = element else {
+            return Err(format!(
+                "toMap() element at index {} must be a [key, value] array, got {}",
+                index,
+                element.type_name()
+            ));
+        };
+        let pair = pair_ref.borrow();
+        if pair.len() != 2 {
+            return Err(format!(
+                "toMap() element at index {} must be a [key, value] array of 2 elements, got {}",
+                index,
+                pair.len()
+            ));
+        }
+        map.insert(MapKey::from_value(&pair[0], "map key")?, pair[1].clone());
+    }
+
+    Ok(Value::new_map(map))
 }
 
 /// Native implementation of Array.slice(start, end)

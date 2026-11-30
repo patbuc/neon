@@ -1,0 +1,15 @@
+// Expected:
+// 3
+// true
+// 0
+// [1, 2, 3]
+// [[1, 2]]
+// Expected runtime error: Invalid set element type: nil. Only strings, numbers, booleans, arrays, and enum variants can be used as set elements.
+
+val s = [1, 2, 2, 3, 1].toSet()
+print(s.size())
+print(s.contains(3))
+print([].toSet().size())
+print(s.toArray())
+print([[1, 2], [1, 2]].toSet().toArray())
+print([1, nil].toSet())

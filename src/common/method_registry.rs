@@ -305,6 +305,24 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
     ),
     (
         "Array",
+        "toSet",
+        NativeCallable::InstanceMethod {
+            function: stdlib::array_functions::native_array_to_set,
+            arity: 0,
+            returns: Some(StaticType::Set),
+        },
+    ),
+    (
+        "Array",
+        "toMap",
+        NativeCallable::InstanceMethod {
+            function: stdlib::array_functions::native_array_to_map,
+            arity: 0,
+            returns: Some(StaticType::Map),
+        },
+    ),
+    (
+        "Array",
         "slice",
         NativeCallable::InstanceMethod {
             function: stdlib::array_functions::native_array_slice,

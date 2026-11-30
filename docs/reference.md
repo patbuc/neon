@@ -1180,6 +1180,9 @@ for ch in "abc" {
 - `.sort()` / `.sort(cmp)` / `.reverse()` - Sort (returns the same array) / reverse in place
 - `.sorted()` / `.sorted(cmp)` / `.reversed()` - Like `sort` / `reverse`, but return a new array and leave the receiver unchanged
 - `.concat(other)` - New array of the receiver's elements followed by `other`'s (an array, else a runtime error); neither is changed
+- `.toSet()` - New set of the elements; an element that is not a valid set element is a runtime error
+- `.toMap()` - New map from `[key, value]` elements, a later pair with the same key winning; an element
+  that is not an array of exactly two elements, or whose key is not a valid map key, is a runtime error
 - `.sortBy(fn)` - New array sorted ascending by `fn`'s key for each element (stable); the receiver
   is unchanged. Keys must be all numbers or all strings
 - `.minBy(fn)` / `.maxBy(fn)` - First element with the smallest / largest key from `fn`, or `nil` on
