@@ -372,7 +372,7 @@ fn check_mode_without_file_prints_usage_on_stderr() {
 
     assert_eq!(64, output.status.code().unwrap());
     assert_eq!(
-        "Usage: neon --check <file>\n",
+        "Usage: neon --check [--json] <file>\n",
         String::from_utf8_lossy(&output.stderr)
     );
     assert_eq!("", String::from_utf8_lossy(&output.stdout));
@@ -1584,4 +1584,157 @@ fn run_file_reports_a_rethrown_error_at_its_original_throw_site() {
     assert!(stderr.starts_with(&expected), "{stderr}");
     #[cfg(not(feature = "opcode-stats"))]
     assert_eq!(expected, stderr);
+}
+
+#[allow(clippy::expect_used)]
+fn json_check_dir(name: &str, files: &[(&str, &str)]) -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!("neon_cli_test_check_json_{}", name));
+    fs::remove_dir_all(&dir).ok();
+    fs::create_dir_all(&dir).expect("Failed to create test dir");
+    for (file, source) in files {
+        fs::write(dir.join(file), source).expect("Failed to write test file");
+    }
+    dir
+}
+
+#[allow(clippy::expect_used)]
+fn run_check_json(dir: &std::path::Path, file: &str) -> std::process::Output {
+    Command::new(env!("CARGO_BIN_EXE_neon"))
+        .arg("--check")
+        .arg("--json")
+        .arg(dir.join(file))
+        .output()
+        .expect("Failed to run neon binary")
+}
+
+#[test]
+fn check_json_prints_empty_array_for_clean_file() {
+    let dir = json_check_dir("clean", &[("main.n", "print(1)\n")]);
+    let output = run_check_json(&dir, "main.n");
+    fs::remove_dir_all(&dir).ok();
+
+    assert_eq!(0, output.status.code().unwrap());
+    assert_eq!("[]\n", String::from_utf8_lossy(&output.stdout));
+}
+
+#[test]
+fn check_json_prints_compile_error_fields() {
+    let dir = json_check_dir("fields", &[("main.n", "print(y)\n")]);
+    let output = run_check_json(&dir, "main.n");
+    fs::remove_dir_all(&dir).ok();
+
+    assert_eq!(65, output.status.code().unwrap());
+    assert_eq!(
+        "[{\"file\":null,\"line\":1,\"column\":7,\"code\":\"E0013\",\"message\":\"Undefined variable 'y'\"}]\n",
+        String::from_utf8_lossy(&output.stdout)
+    );
+}
+
+#[test]
+fn check_json_gives_entry_error_null_file() {
+    let dir = json_check_dir("null_file", &[("main.n", "print(y)\n")]);
+    let output = run_check_json(&dir, "main.n");
+    fs::remove_dir_all(&dir).ok();
+
+    assert!(String::from_utf8_lossy(&output.stdout).starts_with("[{\"file\":null,"));
+}
+
+#[test]
+fn check_json_names_imported_module_file() {
+    let dir = json_check_dir(
+        "imported",
+        &[
+            ("main.n", "use \"bad\" as b\nprint(1)\n"),
+            ("bad.n", "print(q)\n"),
+        ],
+    );
+    let output = run_check_json(&dir, "main.n");
+    let expected = format!(
+        "[{{\"file\":\"{}\",\"line\":1,\"column\":7,\"code\":\"E0013\",\"message\":\"Undefined variable 'q'\"}}]\n",
+        dir.canonicalize().unwrap().join("bad.n").display()
+    );
+    fs::remove_dir_all(&dir).ok();
+
+    assert_eq!(65, output.status.code().unwrap());
+    assert_eq!(expected, String::from_utf8_lossy(&output.stdout));
+}
+
+#[test]
+fn check_json_keeps_reported_order() {
+    let dir = json_check_dir("order", &[("main.n", "print(y)\nprint(z)\n")]);
+    let output = run_check_json(&dir, "main.n");
+    fs::remove_dir_all(&dir).ok();
+
+    assert_eq!(
+        "[{\"file\":null,\"line\":1,\"column\":7,\"code\":\"E0013\",\"message\":\"Undefined variable 'y'\"},{\"file\":null,\"line\":2,\"column\":7,\"code\":\"E0013\",\"message\":\"Undefined variable 'z'\"}]\n",
+        String::from_utf8_lossy(&output.stdout)
+    );
+}
+
+#[test]
+fn check_json_reads_stdin_and_resolves_imports_from_current_dir() {
+    let dir = json_check_dir("stdin", &[("ok.n", "pub val a = 1\n")]);
+    let mut child = Command::new(env!("CARGO_BIN_EXE_neon"))
+        .args(["--check", "--json", "-"])
+        .current_dir(&dir)
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .expect("Failed to run neon binary");
+    child
+        .stdin
+        .take()
+        .expect("stdin is piped")
+        .write_all(b"use \"ok\" as o\nprint(o.a)\nprint(y)\n")
+        .expect("Failed to write stdin");
+    let output = child.wait_with_output().expect("Failed to wait for neon");
+    let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
+    fs::remove_dir_all(&dir).ok();
+
+    assert_eq!(65, output.status.code().unwrap());
+    assert_eq!(
+        "[{\"file\":null,\"line\":3,\"column\":7,\"code\":\"E0013\",\"message\":\"Undefined variable 'y'\"}]\n",
+        stdout
+    );
+    assert_eq!("", String::from_utf8_lossy(&output.stderr));
+}
+
+#[test]
+fn check_json_prints_nothing_to_stderr() {
+    let dir = json_check_dir("stderr", &[("main.n", "print(y)\n")]);
+    let output = run_check_json(&dir, "main.n");
+    fs::remove_dir_all(&dir).ok();
+
+    assert_eq!("", String::from_utf8_lossy(&output.stderr));
+}
+
+#[test]
+fn help_lists_check_json() {
+    let output = Command::new(env!("CARGO_BIN_EXE_neon"))
+        .arg("--help")
+        .output()
+        .expect("Failed to run neon binary");
+
+    assert!(String::from_utf8_lossy(&output.stdout).contains("neon --check --json <file.n|->"));
+}
+
+#[test]
+fn check_rejects_extra_arguments() {
+    for args in [
+        &["--check", "foo.n", "--json"][..],
+        &["--check", "--json", "foo.n", "extra"][..],
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_neon"))
+            .args(args)
+            .output()
+            .expect("Failed to run neon binary");
+
+        assert_eq!(64, output.status.code().unwrap());
+        assert_eq!(
+            "Usage: neon --check [--json] <file>\n",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert_eq!("", String::from_utf8_lossy(&output.stdout));
+    }
 }

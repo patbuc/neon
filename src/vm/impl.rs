@@ -81,8 +81,8 @@ impl VirtualMachine {
         compiled
     }
 
-    pub fn check_file(&mut self, path: &Path, source: String) -> InterpretResult {
-        match self.compile(source, EntryLocation::File(path.to_path_buf())) {
+    pub fn check(&mut self, entry: EntryLocation, source: String) -> InterpretResult {
+        match self.compile(source, entry) {
             Some(_) => InterpretResult::Ok,
             None => InterpretResult::CompileError,
         }
