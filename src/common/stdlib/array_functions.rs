@@ -218,24 +218,33 @@ pub fn native_array_sort(
         return Err(format!("sort() expects 0 or 1 arguments, got {}", args.len() - 1).into());
     }
 
-    // Extract the array
-    let array_ref = extract_receiver!(args, Array, "sort")?;
+    sort_in_place(vm, &args[0], args.get(1), "sort")?;
+    Ok(args[0].clone())
+}
 
-    match args.get(1) {
+/// Sorts `receiver` in place by `comparator`, or by the default order when
+/// there is none. `method` names the caller in errors.
+fn sort_in_place(
+    vm: &mut dyn NativeContext,
+    receiver: &Value,
+    comparator: Option<&Value>,
+    method: &str,
+) -> Result<(), NativeCallError> {
+    let array_ref = extract_receiver!(std::slice::from_ref(receiver), Array, method)?;
+
+    match comparator {
         None => {
             array_ref.borrow_mut().sort_by(default_order);
         }
         Some(comparator) => {
-            let comparator = comparator.clone();
             // Snapshot so the comparator can mutate the array without us
             // holding a RefCell borrow across the callback.
             let elements: Vec<Value> = array_ref.borrow().clone();
-            let sorted = merge_sort_by(vm, elements, &comparator)?;
+            let sorted = merge_sort_by(vm, elements, comparator, method)?;
             *array_ref.borrow_mut() = sorted;
         }
     }
-
-    Ok(args[0].clone())
+    Ok(())
 }
 
 /// Native implementation of Array.sorted() / Array.sorted(comparator)
@@ -249,9 +258,9 @@ pub fn native_array_sorted(
     }
 
     let array_ref = extract_receiver!(args, Array, "sorted")?;
-    let mut sort_args = args.to_vec();
-    sort_args[0] = Value::new_array(array_ref.borrow().clone());
-    native_array_sort(vm, &sort_args)
+    let copy = Value::new_array(array_ref.borrow().clone());
+    sort_in_place(vm, &copy, args.get(1), "sorted")?;
+    Ok(copy)
 }
 
 /// Stable merge sort driven by a user comparator.
@@ -259,15 +268,16 @@ fn merge_sort_by(
     vm: &mut dyn NativeContext,
     mut values: Vec<Value>,
     comparator: &Value,
+    method: &str,
 ) -> Result<Vec<Value>, NativeCallError> {
     if values.len() <= 1 {
         return Ok(values);
     }
 
     let right = values.split_off(values.len() / 2);
-    let left = merge_sort_by(vm, values, comparator)?;
-    let right = merge_sort_by(vm, right, comparator)?;
-    merge_by(vm, left, right, comparator)
+    let left = merge_sort_by(vm, values, comparator, method)?;
+    let right = merge_sort_by(vm, right, comparator, method)?;
+    merge_by(vm, left, right, comparator, method)
 }
 
 /// Merges two already-sorted runs, favoring the left run on a tie so the
@@ -278,13 +288,14 @@ fn merge_by(
     left: Vec<Value>,
     right: Vec<Value>,
     comparator: &Value,
+    method: &str,
 ) -> Result<Vec<Value>, NativeCallError> {
     let mut result = Vec::with_capacity(left.len() + right.len());
     let mut left = left.into_iter().peekable();
     let mut right = right.into_iter().peekable();
 
     while let (Some(a), Some(b)) = (left.peek(), right.peek()) {
-        let order = compare(vm, comparator, a, b)?;
+        let order = compare(vm, comparator, a, b, method)?;
         if order > 0.0 {
             result.push(right.next().expect("peek just confirmed Some"));
         } else {
@@ -563,13 +574,14 @@ pub fn native_array_windowed(args: &[Value]) -> Result<Value, String> {
     Ok(Value::new_array(windows))
 }
 
-/// Converts a comparator's return value to the signed number `sort()` needs.
-fn comparator_result_to_f64(value: Value) -> Result<f64, NativeCallError> {
+/// Converts a comparator's return value to the signed number sorting needs.
+fn comparator_result_to_f64(value: Value, method: &str) -> Result<f64, NativeCallError> {
     match value {
         Value::Number(n) => Ok(n),
         Value::Int(i) => Ok(i as f64),
         other => Err(format!(
-            "sort() comparator must return a number, got {}",
+            "{}() comparator must return a number, got {}",
+            method,
             other.type_name()
         )
         .into()),
@@ -582,8 +594,12 @@ fn compare(
     comparator: &Value,
     a: &Value,
     b: &Value,
+    method: &str,
 ) -> Result<f64, NativeCallError> {
-    comparator_result_to_f64(vm.call_value(comparator.clone(), &[a.clone(), b.clone()])?)
+    comparator_result_to_f64(
+        vm.call_value(comparator.clone(), &[a.clone(), b.clone()])?,
+        method,
+    )
 }
 
 /// Native implementation of Array.reverse()
