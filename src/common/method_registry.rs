@@ -116,6 +116,15 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
     ),
     (
         "Array",
+        "insert",
+        NativeCallable::InstanceMethod {
+            function: stdlib::array_functions::native_array_insert,
+            arity: 2,
+            returns: None,
+        },
+    ),
+    (
+        "Array",
         "remove",
         NativeCallable::InstanceMethod {
             function: stdlib::array_functions::native_array_remove,

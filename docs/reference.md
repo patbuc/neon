@@ -1170,6 +1170,7 @@ for ch in "abc" {
 
 - `.push(value)` - Add element to end
 - `.pop()` - Remove and return the last element (`nil` if empty)
+- `.insert(index, value)` - Insert `value` before the element at `index`, shifting the rest right; `index` may equal `size()` to append, negative indices count from the end, out of range is a runtime error
 - `.remove(value)` - Remove the first element equal to `value` (same equality as `==`); returns `true` if one was removed, `false` otherwise
 - `.removeAt(index)` - Remove and return the element at `index`; negative indices count from the end, out of range is a runtime error
 - `.size()` - Get array length

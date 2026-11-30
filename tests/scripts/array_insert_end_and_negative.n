@@ -1,0 +1,12 @@
+// Expected:
+// [1, 2, 3]
+// [1, 2, 8, 3]
+// [7, 1, 2, 8, 3]
+
+val arr = [1, 2]
+arr.insert(arr.size(), 3)
+print(arr)
+arr.insert(-1, 8)
+print(arr)
+arr.insert(-arr.size(), 7)
+print(arr)

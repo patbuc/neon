@@ -73,6 +73,35 @@ pub fn native_array_remove_at(args: &[Value]) -> Result<Value, String> {
     Ok(array.remove(actual_index as usize))
 }
 
+/// Native implementation of Array.insert(index, value)
+/// Inserts value before the element at index, shifting later elements right; index may equal size()
+/// and a negative index counts from the end
+pub fn native_array_insert(args: &[Value]) -> Result<Value, String> {
+    if args.len() != 3 {
+        return Err(format!(
+            "insert() expects 2 arguments (index, value), got {}",
+            args.len() - 1
+        ));
+    }
+
+    let array_ref = extract_receiver!(args, Array, "insert")?;
+    let index = extract_integer_arg(args, 1, "index", "insert")?;
+
+    let mut array = array_ref.borrow_mut();
+    let len = array.len() as i64;
+    let actual_index = if index < 0 { len + index } else { index };
+
+    if actual_index < 0 || actual_index > len {
+        return Err(format!(
+            "Array index out of bounds: index {} (normalized: {}) on array of length {}.",
+            index, actual_index, len
+        ));
+    }
+
+    array.insert(actual_index as usize, args[2].clone());
+    Ok(Value::Nil)
+}
+
 /// Native implementation of Array.remove(value)
 /// Removes the first element equal to value; returns whether one was removed
 pub fn native_array_remove(args: &[Value]) -> Result<Value, String> {
