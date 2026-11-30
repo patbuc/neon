@@ -3,6 +3,7 @@ use crate::common::stdlib::extraction_macros::extract_integer_arg;
 use crate::common::{MapKey, NativeCallError, Numeric, Value, compare_numeric};
 use crate::{extract_arg, extract_receiver, extract_string_value, is_false_like};
 use indexmap::IndexMap;
+use std::cell::RefCell;
 use std::collections::BTreeSet;
 
 /// Native implementation of Array.push(value)
@@ -219,20 +220,19 @@ pub fn native_array_sort(
         return Err(format!("sort() expects 0 or 1 arguments, got {}", args.len() - 1).into());
     }
 
-    sort_in_place(vm, &args[0], args.get(1), "sort")?;
+    let array_ref = extract_receiver!(args, Array, "sort")?;
+    sort_in_place(vm, array_ref, args.get(1), "sort")?;
     Ok(args[0].clone())
 }
 
-/// Sorts `receiver` in place by `comparator`, or by the default order when
+/// Sorts `array_ref` in place by `comparator`, or by the default order when
 /// there is none. `method` names the caller in errors.
 fn sort_in_place(
     vm: &mut dyn NativeContext,
-    receiver: &Value,
+    array_ref: &RefCell<Vec<Value>>,
     comparator: Option<&Value>,
     method: &str,
 ) -> Result<(), NativeCallError> {
-    let array_ref = extract_receiver!(std::slice::from_ref(receiver), Array, method)?;
-
     match comparator {
         None => {
             array_ref.borrow_mut().sort_by(default_order);
@@ -259,9 +259,9 @@ pub fn native_array_sorted(
     }
 
     let array_ref = extract_receiver!(args, Array, "sorted")?;
-    let copy = Value::new_array(array_ref.borrow().clone());
+    let copy = RefCell::new(array_ref.borrow().clone());
     sort_in_place(vm, &copy, args.get(1), "sorted")?;
-    Ok(copy)
+    Ok(Value::new_array(copy.into_inner()))
 }
 
 /// Stable merge sort driven by a user comparator.
@@ -1202,9 +1202,8 @@ pub fn native_array_reduce(
 }
 
 /// Calls predicate on each element, stopping as soon as one's truthiness
-/// matches `wanted` and returning its index and value; `None` if none did. Shared by find,
-/// some and every, which only differ in `wanted` and how they read the
-/// result.
+/// matches `wanted` and returning its index and value; `None` if none did.
+/// Shared by find, findIndex, some and every.
 fn find_by_truthiness(
     vm: &mut dyn NativeContext,
     elements: Vec<Value>,

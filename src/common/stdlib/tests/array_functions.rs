@@ -734,6 +734,12 @@ fn test_array_product_non_numeric() {
         InterpretResult::RuntimeError,
         vm.interpret(program.to_string())
     );
+    let errors = vm.get_runtime_errors();
+    assert!(
+        errors.contains("product() requires all elements to be numbers"),
+        "{}",
+        errors
+    );
 }
 
 #[test]
