@@ -2,7 +2,13 @@
 // 2
 // 0
 // 0
+// 3
+// 2
+// 11
 
 print([1, 2, 3, 4].count { it % 2 == 0 })
 print([1, 2, 3].count { it > 5 })
 print([].count { true })
+print([1, 2, 3].count { it })
+print([nil, false, 0, "a"].count { it })
+print([1, 2, 3].count { it > 0 }.toString(2))

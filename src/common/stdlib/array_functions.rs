@@ -1046,7 +1046,7 @@ pub fn native_array_reduce(
 }
 
 /// Calls predicate on each element, stopping as soon as one's truthiness
-/// matches `wanted` and returning it; `None` if none did. Shared by find,
+/// matches `wanted` and returning its index and value; `None` if none did. Shared by find,
 /// some and every, which only differ in `wanted` and how they read the
 /// result.
 fn find_by_truthiness(
@@ -1054,12 +1054,12 @@ fn find_by_truthiness(
     elements: Vec<Value>,
     predicate: &Value,
     wanted: bool,
-) -> Result<Option<Value>, NativeCallError> {
-    for element in elements {
+) -> Result<Option<(usize, Value)>, NativeCallError> {
+    for (index, element) in elements.into_iter().enumerate() {
         let result = vm.call_value(predicate.clone(), std::slice::from_ref(&element))?;
         let truthy = !is_false_like!(result);
         if truthy == wanted {
-            return Ok(Some(element));
+            return Ok(Some((index, element)));
         }
     }
     Ok(None)
@@ -1082,7 +1082,10 @@ pub fn native_array_find(
     let array_ref = extract_receiver!(args, Array, "find")?;
     let elements: Vec<Value> = array_ref.borrow().clone();
 
-    Ok(find_by_truthiness(vm, elements, &args[1], true)?.unwrap_or(Value::Nil))
+    Ok(
+        find_by_truthiness(vm, elements, &args[1], true)?
+            .map_or(Value::Nil, |(_, element)| element),
+    )
 }
 
 /// Native implementation of Array.count(fn)
@@ -1129,13 +1132,8 @@ pub fn native_array_find_index(
     let array_ref = extract_receiver!(args, Array, "findIndex")?;
     let elements: Vec<Value> = array_ref.borrow().clone();
 
-    for (index, element) in elements.into_iter().enumerate() {
-        let result = vm.call_value(args[1].clone(), &[element])?;
-        if !is_false_like!(result) {
-            return Ok(Value::Int(index as i64));
-        }
-    }
-    Ok(Value::Int(-1))
+    let found = find_by_truthiness(vm, elements, &args[1], true)?;
+    Ok(Value::Int(found.map_or(-1, |(index, _)| index as i64)))
 }
 
 /// Native implementation of Array.some(fn)
