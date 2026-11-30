@@ -1,0 +1,47 @@
+{
+  "Function": {
+    "prefix": "fn",
+    "body": ["fn ${1:name}(${2:params}) {", "\t${0:nil}", "}"],
+    "description": "Function declaration"
+  },
+  "Struct": {
+    "prefix": "struct",
+    "body": ["struct ${1:Name} {", "\tval ${0:field}", "}"],
+    "description": "Struct declaration"
+  },
+  "Impl": {
+    "prefix": "impl",
+    "body": ["impl ${1:Name} {", "\tfn ${2:method}(self) {", "\t\t${0:nil}", "\t}", "}"],
+    "description": "Impl block with a method"
+  },
+  "Enum": {
+    "prefix": "enum",
+    "body": ["enum ${1:Name} {", "\t${0:Variant}", "}"],
+    "description": "Enum declaration"
+  },
+  "Match": {
+    "prefix": "match",
+    "body": ["match ${1:value} {", "\t${2:1} -> ${3:nil}", "\t_ -> ${0:nil}", "}"],
+    "description": "Match expression"
+  },
+  "For": {
+    "prefix": "for",
+    "body": ["for ${1:item} in ${2:items} {", "\t${0:nil}", "}"],
+    "description": "For-in loop"
+  },
+  "While": {
+    "prefix": "while",
+    "body": ["while ${1:condition} {", "\t${0:nil}", "}"],
+    "description": "While loop"
+  },
+  "Try": {
+    "prefix": "try",
+    "body": ["try {", "\t${1:nil}", "} catch (${2:e}) {", "\t${0:nil}", "}"],
+    "description": "Try/catch"
+  },
+  "Use": {
+    "prefix": "use",
+    "body": "use \"${0:path}\"",
+    "description": "Import a module"
+  }
+}

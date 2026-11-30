@@ -27,6 +27,9 @@ run, dies from a signal, exits with a code other than 0 or 65, or prints unreada
 one error notification (under the same once-per-value rule as formatting) and leaves no
 diagnostics for that file.
 
+Snippets expand common forms: `fn`, `struct`, `impl`, `enum`, `match`, `for`, `while`, `try`, and
+`use`. Each is formatted as `neon fmt` prints it.
+
 ## Install
 
 Download `neon-X.Y.Z.vsix` from the [GitHub Releases page](https://github.com/patbuc/neon/releases),
@@ -62,7 +65,8 @@ number token lands in the wrong scope. The differential test looks for the Neon 
 `target/debug/neon`; set `NEON_BIN` to point at a different build.
 
 `npm test` also runs `tests/extension.test.js` with `node --test`. Like the differential test, the
-extension tests use the binary at `target/debug/neon`, or `NEON_BIN` when set.
+extension tests use the binary at `target/debug/neon`, or `NEON_BIN` when set. `tests/snippets.test.js` expands every snippet with its
+placeholder defaults and checks that `neon --check` accepts the result and `neon fmt` leaves it unchanged.
 
 ## Release
 
