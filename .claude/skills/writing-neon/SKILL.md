@@ -222,8 +222,9 @@ then call `math.abs(x)`. Exports are values: `val abs = math.abs`, `xs.map(math.
   `split()` (on Unicode whitespace) / `split(sep)`, `trim`, `startsWith`, `endsWith`, `indexOf`,
   `lastIndexOf`, `contains`, `charCodeAt(index)`, `String.fromCharCode(n)`,
   `repeat(n)`, `padStart(len, fill)`, `padEnd(len, fill)`, `chars()`,
-  `toUpperCase`, `toLowerCase`, `toInt`, `toFloat`, `toBool`
-- **Number:** `toString`, `toInt`, `toFloat`
+  `toUpperCase`, `toLowerCase`, `toInt` / `toInt(radix)`, `toFloat`, `toBool`,
+  `lines`, `ints` (every `-?\d+` as an Int), `isDigit`, `reverse`
+- **Number:** `toString` / `toString(radix)` (int only), `toInt`, `toFloat`
 - **Boolean:** `toString`
 - **Array:** `Array(n, init)`, `push`, `pop`, `removeAt`, `remove`, `size`, `isEmpty`, `contains`, `sort()` / `sort(cmp)`,
   `reverse`, `slice(start, end)`, `join(sep)`, `indexOf`, `sum`, `min`, `max`,

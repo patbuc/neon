@@ -1129,9 +1129,14 @@ print(queue.pop())   // a
 - `.toUpperCase()` - Convert to uppercase
 - `.toLowerCase()` - Convert to lowercase
 - `.toInt()` - Convert to integer
+- `.toInt(radix)` - Parse in base 2 to 36 (`"ff".toInt(16)` is 255); an invalid digit or radix is a runtime error
 - `.toFloat()` - Convert to float
 - `.toBool()` - Convert to boolean (case-insensitive)
 - `.trim()` - Remove leading and trailing whitespace
+- `.lines()` - Split on `\n`, stripping the `\r` of a `\r\n` ending (a lone trailing `\r` is kept) and dropping one trailing empty line
+- `.ints()` - Every integer in the string (`-?\d+`, ASCII digits) as an array of ints; a number that does not fit `i64` is a runtime error
+- `.isDigit()` - True for a non-empty string of ASCII digits only
+- `.reverse()` - The characters in reverse order
 - `.startsWith(prefix)` / `.endsWith(suffix)` - Check prefix / suffix
 - `.indexOf(substring)` - Position of the first occurrence, or `-1`
 - `.charCodeAt(index)` - Unicode code point of the character at `index`
@@ -1378,6 +1383,7 @@ capture, or `nil` if it never was thrown.
 
 **Number Methods:**
 - `.toString()` - Convert to string
+- `.toString(radix)` - Int to digits in base 2 to 36 (`(-5).toString(2)` is `"-101"`); a float or bad radix is a runtime error
 - `.toInt()` - Convert to int (truncates a float)
 - `.toFloat()` - Convert to float
 

@@ -105,10 +105,10 @@ pub fn native_string_replace(args: &[Value]) -> Result<Value, String> {
 /// Parses the string as an integer and returns it as a Number
 /// Returns an error if the string cannot be parsed as an integer
 pub fn native_string_to_int(args: &[Value]) -> Result<Value, String> {
-    if args.len() != 1 {
+    if args.is_empty() || args.len() > 2 {
         return Err(format!(
-            "toInt() expects no arguments, got {}",
-            args.len() - 1
+            "toInt() expects 0 or 1 arguments (radix), got {}",
+            args.len().saturating_sub(1)
         ));
     }
 
@@ -117,12 +117,22 @@ pub fn native_string_to_int(args: &[Value]) -> Result<Value, String> {
 
     // Trim whitespace and parse as i64
     let trimmed = string.trim();
-    match trimmed.parse::<i64>() {
+    let parsed = match args.get(1) {
+        None => trimmed.parse::<i64>(),
+        Some(Value::Int(radix)) if (2..=36).contains(radix) => {
+            i64::from_str_radix(trimmed, *radix as u32)
+        }
+        Some(_) => return Err("toInt() radix must be an integer from 2 to 36".to_string()),
+    };
+    match parsed {
         Ok(num) => Ok(Value::Int(num)),
-        Err(_) => Err(format!(
-            "toInt() failed: '{}' is not a valid integer",
-            string
-        )),
+        Err(_) => Err(match args.get(1) {
+            Some(Value::Int(radix)) => format!(
+                "toInt() failed: '{}' is not a valid base-{} integer",
+                string, radix
+            ),
+            _ => format!("toInt() failed: '{}' is not a valid integer", string),
+        }),
     }
 }
 
@@ -556,4 +566,88 @@ pub fn native_string_chars(args: &[Value]) -> Result<Value, String> {
 pub fn string_chars_array(string: &str) -> Value {
     let chars: Vec<Value> = string.chars().map(|c| string!(c.to_string())).collect();
     Value::new_array(chars)
+}
+
+/// Native implementation of String.lines()
+/// Splits like `str::lines`: on `\n`, stripping a `\r` that precedes it, and dropping one trailing empty line
+pub fn native_string_lines(args: &[Value]) -> Result<Value, String> {
+    if args.len() != 1 {
+        return Err(format!(
+            "lines() expects no arguments, got {}",
+            args.len() - 1
+        ));
+    }
+
+    let string = extract_receiver!(args, String, "lines")?;
+    let values = string.lines().map(|line| string!(line)).collect();
+    Ok(Value::new_array(values))
+}
+
+/// Native implementation of String.ints()
+/// Returns every match of `-?\d+` (ASCII digits) as an Int
+pub fn native_string_ints(args: &[Value]) -> Result<Value, String> {
+    if args.len() != 1 {
+        return Err(format!(
+            "ints() expects no arguments, got {}",
+            args.len() - 1
+        ));
+    }
+
+    let string = extract_receiver!(args, String, "ints")?;
+    let bytes = string.as_bytes();
+    let mut values = Vec::new();
+    let mut i = 0;
+    while i < bytes.len() {
+        if !bytes[i].is_ascii_digit() {
+            i += 1;
+            continue;
+        }
+        let start = if i > 0 && bytes[i - 1] == b'-' {
+            i - 1
+        } else {
+            i
+        };
+        let mut end = i;
+        while end < bytes.len() && bytes[end].is_ascii_digit() {
+            end += 1;
+        }
+        let text = &string[start..end];
+        let n = text
+            .parse::<i64>()
+            .map_err(|_| format!("ints() number '{}' does not fit in an integer", text))?;
+        values.push(Value::Int(n));
+        i = end;
+    }
+    Ok(Value::new_array(values))
+}
+
+/// Native implementation of String.isDigit()
+/// True for a non-empty string of ASCII digits only
+pub fn native_string_is_digit(args: &[Value]) -> Result<Value, String> {
+    if args.len() != 1 {
+        return Err(format!(
+            "isDigit() expects no arguments, got {}",
+            args.len() - 1
+        ));
+    }
+
+    let string = extract_receiver!(args, String, "isDigit")?;
+    Ok(Value::Boolean(
+        !string.is_empty() && string.bytes().all(|b| b.is_ascii_digit()),
+    ))
+}
+
+/// Native implementation of String.reverse()
+/// Returns the characters in reverse order
+pub fn native_string_reverse(args: &[Value]) -> Result<Value, String> {
+    if args.len() != 1 {
+        return Err(format!(
+            "reverse() expects no arguments, got {}",
+            args.len() - 1
+        ));
+    }
+
+    let string = extract_receiver!(args, String, "reverse")?;
+    let reversed: String = string.chars().rev().collect();
+    Ok(string!(reversed))
 }

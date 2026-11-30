@@ -452,3 +452,171 @@ fn test_string_contains_wrong_arg_count() {
         vm.interpret(program.to_string())
     );
 }
+
+// ============================================================================
+// String.lines(), ints(), isDigit(), reverse()
+// ============================================================================
+
+fn run_output(program: &str) -> String {
+    let mut vm = VirtualMachine::new();
+    assert_eq!(InterpretResult::Ok, vm.interpret(program.to_string()));
+    vm.get_output()
+}
+
+#[test]
+fn test_string_lines_crlf() {
+    let program = r#"
+        print("a\r\nb\nc".lines())
+    "#;
+    assert_eq!("[a, b, c]", run_output(program));
+}
+
+#[test]
+fn test_string_lines_strips_one_cr() {
+    let program = r#"
+        print("a\r\r\n".lines())
+    "#;
+    assert_eq!("[a\r]", run_output(program));
+}
+
+#[test]
+fn test_string_lines_empty_lines() {
+    let program = r#"
+        print("a\n\nb\n".lines().size())
+        print("\n".lines().size())
+    "#;
+    assert_eq!("3\n1", run_output(program));
+}
+
+#[test]
+fn test_string_lines_lone_trailing_cr() {
+    assert_eq!("[a\r]", run_output(r#"print("a\r".lines())"#));
+}
+
+#[test]
+fn test_string_lines_empty_string() {
+    assert_eq!("[]", run_output(r#"print("".lines())"#));
+}
+
+#[test]
+fn test_string_ints_in_order() {
+    assert_eq!("[3, -14]", run_output(r#"print("x=3, y=-14".ints())"#));
+}
+
+#[test]
+fn test_string_ints_minus_before_digit() {
+    assert_eq!("[1, -2]", run_output(r#"print("1-2".ints())"#));
+}
+
+#[test]
+fn test_string_ints_none() {
+    assert_eq!("[]", run_output(r#"print("a - b".ints())"#));
+}
+
+#[test]
+fn test_string_ints_overflow() {
+    let mut vm = VirtualMachine::new();
+    assert_eq!(
+        InterpretResult::RuntimeError,
+        vm.interpret(r#""99999999999999999999".ints()"#.to_string())
+    );
+    assert_eq!(
+        "ints() number '99999999999999999999' does not fit in an integer",
+        vm.get_runtime_error().unwrap().message
+    );
+}
+
+#[test]
+fn test_string_ints_i64_min() {
+    assert_eq!(
+        "[-9223372036854775808]",
+        run_output(r#"print("-9223372036854775808".ints())"#)
+    );
+    let mut vm = VirtualMachine::new();
+    assert_eq!(
+        InterpretResult::RuntimeError,
+        vm.interpret(r#""-9223372036854775809".ints()"#.to_string())
+    );
+    assert_eq!(
+        "ints() number '-9223372036854775809' does not fit in an integer",
+        vm.get_runtime_error().unwrap().message
+    );
+}
+
+#[test]
+fn test_string_is_digit() {
+    assert_eq!(
+        "true\ntrue",
+        run_output(
+            r#"print("0123".isDigit())
+print("7".isDigit())"#
+        )
+    );
+}
+
+#[test]
+fn test_string_is_digit_false() {
+    let program = r#"
+        print("".isDigit())
+        print("-1".isDigit())
+        print("1a".isDigit())
+        print("٣".isDigit())
+        print("½".isDigit())
+    "#;
+    assert_eq!("false\nfalse\nfalse\nfalse\nfalse", run_output(program));
+}
+
+#[test]
+fn test_string_reverse() {
+    let program = r#"
+        print("abc".reverse())
+        print("".reverse())
+        print("héllo".reverse())
+    "#;
+    assert_eq!("cba\n\nolléh", run_output(program));
+}
+
+#[test]
+fn test_string_to_int_radix() {
+    let program = r#"
+        print("1011".toInt(2))
+        print("ff".toInt(16))
+        print("-z".toInt(36))
+        print("42".toInt())
+    "#;
+
+    let mut vm = VirtualMachine::new();
+    assert_eq!(InterpretResult::Ok, vm.interpret(program.to_string()));
+    assert_eq!("11\n255\n-35\n42", vm.get_output());
+}
+
+#[test]
+fn test_string_to_int_radix_errors() {
+    let cases = [
+        (
+            "\"10\".toInt(1)",
+            "toInt() radix must be an integer from 2 to 36",
+        ),
+        (
+            "\"10\".toInt(37)",
+            "toInt() radix must be an integer from 2 to 36",
+        ),
+        (
+            "\"10\".toInt(\"2\")",
+            "toInt() radix must be an integer from 2 to 36",
+        ),
+        (
+            "\"12\".toInt(2)",
+            "toInt() failed: '12' is not a valid base-2 integer",
+        ),
+    ];
+    for (program, message) in cases {
+        let mut vm = VirtualMachine::new();
+        assert_eq!(
+            InterpretResult::RuntimeError,
+            vm.interpret(program.to_string())
+        );
+        let errors = vm.get_runtime_errors();
+        assert!(errors.contains(message), "{}: {}", program, errors);
+    }
+}

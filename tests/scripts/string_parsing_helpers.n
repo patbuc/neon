@@ -1,0 +1,26 @@
+// Expected:
+// [a, b, , c]
+// [3, -14]
+// [1, -2]
+// []
+// true
+// false
+// false
+// cba
+// 11
+// 255
+// 101
+// -101
+
+print("a\r\nb\n\nc\n".lines())
+print("x=3, y=-14".ints())
+print("1-2".ints())
+print("no digits".ints())
+print("0123".isDigit())
+print("".isDigit())
+print("-1".isDigit())
+print("abc".reverse())
+print("1011".toInt(2))
+print("ff".toInt(16))
+print((5).toString(2))
+print((-5).toString(2))

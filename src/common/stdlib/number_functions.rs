@@ -1,10 +1,45 @@
 use crate::common::{Value, f64_fits_i64};
 use crate::{extract_receiver, string};
 
+#[allow(clippy::expect_used)]
+fn int_to_radix(n: i64, radix: u64) -> String {
+    let mut magnitude = n.unsigned_abs();
+    let mut digits = Vec::new();
+    loop {
+        let digit = (magnitude % radix) as u32;
+        digits.push(char::from_digit(digit, radix as u32).expect("digit is below the radix"));
+        magnitude /= radix;
+        if magnitude == 0 {
+            break;
+        }
+    }
+    if n < 0 {
+        digits.push('-');
+    }
+    digits.iter().rev().collect()
+}
+
 /// Native implementation of Number.toString()
 /// Converts a number to its string representation
-/// Handles edge case: removes trailing ".0" for integer values
+/// Removes the trailing ".0" for integer values; an int receiver with a
+/// radix argument (2 to 36) is written in that base
 pub fn native_number_to_string(args: &[Value]) -> Result<Value, String> {
+    if args.len() > 2 {
+        return Err(format!(
+            "toString() expects 0 or 1 arguments (radix), got {}",
+            args.len() - 1
+        ));
+    }
+    if let Some(radix) = args.get(1) {
+        let radix = match radix {
+            Value::Int(r) if (2..=36).contains(r) => *r as u64,
+            _ => return Err("toString() radix must be an integer from 2 to 36".to_string()),
+        };
+        let Some(Value::Int(n)) = args.first() else {
+            return Err("toString() with a radix requires an integer receiver".to_string());
+        };
+        return Ok(string!(int_to_radix(*n, radix)));
+    }
     if let Some(Value::Int(n)) = args.first() {
         return Ok(string!(n.to_string()));
     }
