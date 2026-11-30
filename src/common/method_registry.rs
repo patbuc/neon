@@ -897,7 +897,7 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
         "toInt",
         NativeCallable::InstanceMethod {
             function: stdlib::string_functions::native_string_to_int,
-            arity: 0,
+            arity: 1,
             returns: Some(StaticType::Number),
         },
     ),
@@ -1077,7 +1077,7 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
         "toString",
         NativeCallable::InstanceMethod {
             function: stdlib::number_functions::native_number_to_string,
-            arity: 0,
+            arity: 1,
             returns: Some(StaticType::String),
         },
     ),

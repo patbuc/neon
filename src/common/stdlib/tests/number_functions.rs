@@ -103,3 +103,46 @@ fn test_number_to_string_very_small() {
     let output = vm.get_output();
     assert!(output.starts_with("0.000000000"));
 }
+
+#[test]
+fn test_number_to_string_radix() {
+    let program = r#"
+        print((5).toString(2))
+        print((-5).toString(2))
+        print((255).toString(16))
+        print((0).toString(2))
+        print((-9223372036854775807 - 1).toString(16))
+        print((5).toString())
+    "#;
+
+    let mut vm = VirtualMachine::new();
+    assert_eq!(InterpretResult::Ok, vm.interpret(program.to_string()));
+    assert_eq!("101\n-101\nff\n0\n-8000000000000000\n5", vm.get_output());
+}
+
+#[test]
+fn test_number_to_string_radix_errors() {
+    let cases = [
+        (
+            "(5).toString(1)",
+            "toString() radix must be an integer from 2 to 36",
+        ),
+        (
+            "(5).toString(37)",
+            "toString() radix must be an integer from 2 to 36",
+        ),
+        (
+            "(5.5).toString(2)",
+            "toString() with a radix requires an integer receiver",
+        ),
+    ];
+    for (program, message) in cases {
+        let mut vm = VirtualMachine::new();
+        assert_eq!(
+            InterpretResult::RuntimeError,
+            vm.interpret(program.to_string())
+        );
+        let errors = vm.get_runtime_errors();
+        assert!(errors.contains(message), "{}: {}", program, errors);
+    }
+}

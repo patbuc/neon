@@ -1129,6 +1129,7 @@ print(queue.pop())   // a
 - `.toUpperCase()` - Convert to uppercase
 - `.toLowerCase()` - Convert to lowercase
 - `.toInt()` - Convert to integer
+- `.toInt(radix)` - Parse in base 2 to 36 (`"ff".toInt(16)` is 255); an invalid digit or radix is a runtime error
 - `.toFloat()` - Convert to float
 - `.toBool()` - Convert to boolean (case-insensitive)
 - `.trim()` - Remove leading and trailing whitespace
@@ -1382,6 +1383,7 @@ capture, or `nil` if it never was thrown.
 
 **Number Methods:**
 - `.toString()` - Convert to string
+- `.toString(radix)` - Int to digits in base 2 to 36 (`(-5).toString(2)` is `"-101"`); a float or bad radix is a runtime error
 - `.toInt()` - Convert to int (truncates a float)
 - `.toFloat()` - Convert to float
 

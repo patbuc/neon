@@ -553,3 +553,48 @@ fn test_string_reverse() {
     "#;
     assert_eq!("cba\n\nolléh", run_output(program));
 }
+
+#[test]
+fn test_string_to_int_radix() {
+    let program = r#"
+        print("1011".toInt(2))
+        print("ff".toInt(16))
+        print("-z".toInt(36))
+        print("42".toInt())
+    "#;
+
+    let mut vm = VirtualMachine::new();
+    assert_eq!(InterpretResult::Ok, vm.interpret(program.to_string()));
+    assert_eq!("11\n255\n-35\n42", vm.get_output());
+}
+
+#[test]
+fn test_string_to_int_radix_errors() {
+    let cases = [
+        (
+            "\"10\".toInt(1)",
+            "toInt() radix must be an integer from 2 to 36",
+        ),
+        (
+            "\"10\".toInt(37)",
+            "toInt() radix must be an integer from 2 to 36",
+        ),
+        (
+            "\"10\".toInt(\"2\")",
+            "toInt() radix must be an integer from 2 to 36",
+        ),
+        (
+            "\"12\".toInt(2)",
+            "toInt() failed: '12' is not a valid integer",
+        ),
+    ];
+    for (program, message) in cases {
+        let mut vm = VirtualMachine::new();
+        assert_eq!(
+            InterpretResult::RuntimeError,
+            vm.interpret(program.to_string())
+        );
+        let errors = vm.get_runtime_errors();
+        assert!(errors.contains(message), "{}: {}", program, errors);
+    }
+}

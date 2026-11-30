@@ -105,10 +105,10 @@ pub fn native_string_replace(args: &[Value]) -> Result<Value, String> {
 /// Parses the string as an integer and returns it as a Number
 /// Returns an error if the string cannot be parsed as an integer
 pub fn native_string_to_int(args: &[Value]) -> Result<Value, String> {
-    if args.len() != 1 {
+    if args.is_empty() || args.len() > 2 {
         return Err(format!(
-            "toInt() expects no arguments, got {}",
-            args.len() - 1
+            "toInt() expects 0 or 1 arguments (radix), got {}",
+            args.len().saturating_sub(1)
         ));
     }
 
@@ -117,7 +117,14 @@ pub fn native_string_to_int(args: &[Value]) -> Result<Value, String> {
 
     // Trim whitespace and parse as i64
     let trimmed = string.trim();
-    match trimmed.parse::<i64>() {
+    let parsed = match args.get(1) {
+        None => trimmed.parse::<i64>(),
+        Some(Value::Int(radix)) if (2..=36).contains(radix) => {
+            i64::from_str_radix(trimmed, *radix as u32)
+        }
+        Some(_) => return Err("toInt() radix must be an integer from 2 to 36".to_string()),
+    };
+    match parsed {
         Ok(num) => Ok(Value::Int(num)),
         Err(_) => Err(format!(
             "toInt() failed: '{}' is not a valid integer",
