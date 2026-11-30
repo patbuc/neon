@@ -39,18 +39,22 @@ function runNeonFmt(neonPath, text, token) {
   });
 }
 
+function notifySpawnError(neonPath, error) {
+  const message =
+    error.code === 'ENOENT'
+      ? `Could not run "${neonPath}". Set the neon.path setting to the neon binary.`
+      : error.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER'
+        ? `The output of "${neonPath}" was too large to use.`
+        : `Could not run "${neonPath}": ${error.message}`;
+  notifyOnce(neonPath, error.code, message);
+}
+
 async function provideDocumentFormattingEdits(document, options, token) {
   const neonPath = vscode.workspace.getConfiguration('neon').get('path');
   const text = document.getText();
   const { code, signal, cancelled, stdout, error } = await runNeonFmt(neonPath, text, token);
   if (error) {
-    const message =
-      error.code === 'ENOENT'
-        ? `Could not run "${neonPath}". Set the neon.path setting to the neon binary.`
-        : error.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER'
-          ? `The output of "${neonPath}" was too large to use.`
-          : `Could not run "${neonPath}": ${error.message}`;
-    notifyOnce(neonPath, error.code, message);
+    notifySpawnError(neonPath, error);
     return [];
   }
   if (signal) {
