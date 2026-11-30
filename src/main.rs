@@ -35,8 +35,8 @@ fn main() {
             }
             "--check" => {
                 let json = args.get(2).map(String::as_str) == Some("--json");
-                let path = if json { args.get(3) } else { args.get(2) };
-                let Some(path) = path else {
+                let rest = if json { &args[3..] } else { &args[2..] };
+                let [path] = rest else {
                     eprintln!("Usage: neon --check [--json] <file>");
                     exit(64);
                 };

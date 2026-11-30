@@ -1718,3 +1718,23 @@ fn help_lists_check_json() {
 
     assert!(String::from_utf8_lossy(&output.stdout).contains("neon --check --json <file.n|->"));
 }
+
+#[test]
+fn check_rejects_extra_arguments() {
+    for args in [
+        &["--check", "foo.n", "--json"][..],
+        &["--check", "--json", "foo.n", "extra"][..],
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_neon"))
+            .args(args)
+            .output()
+            .expect("Failed to run neon binary");
+
+        assert_eq!(64, output.status.code().unwrap());
+        assert_eq!(
+            "Usage: neon --check [--json] <file>\n",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert_eq!("", String::from_utf8_lossy(&output.stdout));
+    }
+}
