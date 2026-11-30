@@ -1200,6 +1200,9 @@ for ch in "abc" {
 - `.sum()`, `.min()`, `.max()` - Sum, minimum, maximum of the elements. `.sum()` is an int if every
   element is an int, a float if any element is a float (an int sum outside `i64` raises an overflow
   error); `.min()`/`.max()` return the chosen element unchanged
+- `.product()` - Product of the elements, `1` for an empty array. Typed like `.sum()`: an int if every
+  element is an int, a float if any element is a float; an int product outside `i64` raises
+  `integer overflow in *`
 - `.map(fn)` - New array with `fn` applied to each element
 - `.filter(fn)` - New array of the elements for which `fn` is truthy
 - `.reduce(initial, fn)` - Fold the array from the left, calling `fn(accumulator, element)`

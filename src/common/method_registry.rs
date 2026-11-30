@@ -314,6 +314,15 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
     ),
     (
         "Array",
+        "product",
+        NativeCallable::InstanceMethod {
+            function: stdlib::array_functions::native_array_product,
+            arity: 0,
+            returns: None,
+        },
+    ),
+    (
+        "Array",
         "min",
         NativeCallable::InstanceMethod {
             function: stdlib::array_functions::native_array_min,

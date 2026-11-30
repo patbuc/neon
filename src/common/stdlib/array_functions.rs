@@ -729,6 +729,51 @@ pub fn native_array_sum(args: &[Value]) -> Result<Value, String> {
     Ok(Value::Int(sum))
 }
 
+/// Native implementation of Array.product()
+/// Multiplies a numeric array (1 if empty, error if non-numeric)
+pub fn native_array_product(args: &[Value]) -> Result<Value, String> {
+    if args.len() != 1 {
+        return Err(format!(
+            "product() expects no arguments, got {}",
+            args.len() - 1
+        ));
+    }
+
+    let array_ref = extract_receiver!(args, Array, "product")?;
+
+    let array = array_ref.borrow();
+
+    let mut numbers = Vec::with_capacity(array.len());
+    for (i, value) in array.iter().enumerate() {
+        match Numeric::from_value(value) {
+            Some(n) => numbers.push(n),
+            None => {
+                return Err(format!(
+                    "product() requires all elements to be numbers, but element at index {} is not",
+                    i
+                ));
+            }
+        }
+    }
+
+    // Any float makes the product a float.
+    if numbers.iter().any(|n| matches!(n, Numeric::Float(_))) {
+        let product = numbers.iter().map(|n| n.as_f64()).product();
+        return Ok(Value::Number(product));
+    }
+
+    let mut product: i64 = 1;
+    for n in numbers {
+        if let Numeric::Int(i) = n {
+            product = product
+                .checked_mul(i)
+                .ok_or_else(|| "integer overflow in *".to_string())?;
+        }
+    }
+
+    Ok(Value::Int(product))
+}
+
 /// Native implementation of Array.min()
 /// Finds minimum value in array
 pub fn native_array_min(args: &[Value]) -> Result<Value, String> {
