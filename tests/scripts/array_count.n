@@ -1,0 +1,8 @@
+// Expected:
+// 2
+// 0
+// 0
+
+print([1, 2, 3, 4].count { it % 2 == 0 })
+print([1, 2, 3].count { it > 5 })
+print([].count { true })

@@ -1085,6 +1085,59 @@ pub fn native_array_find(
     Ok(find_by_truthiness(vm, elements, &args[1], true)?.unwrap_or(Value::Nil))
 }
 
+/// Native implementation of Array.count(fn)
+/// Returns how many elements fn is truthy for.
+pub fn native_array_count(
+    vm: &mut dyn NativeContext,
+    args: &[Value],
+) -> Result<Value, NativeCallError> {
+    if args.len() != 2 {
+        return Err(format!(
+            "count() expects 1 argument (predicate), got {}",
+            args.len() - 1
+        )
+        .into());
+    }
+
+    let array_ref = extract_receiver!(args, Array, "count")?;
+    let elements: Vec<Value> = array_ref.borrow().clone();
+
+    let mut count = 0;
+    for element in elements {
+        let result = vm.call_value(args[1].clone(), &[element])?;
+        if !is_false_like!(result) {
+            count += 1;
+        }
+    }
+    Ok(Value::Int(count))
+}
+
+/// Native implementation of Array.findIndex(fn)
+/// Returns the index of the first element fn is truthy for, or -1.
+pub fn native_array_find_index(
+    vm: &mut dyn NativeContext,
+    args: &[Value],
+) -> Result<Value, NativeCallError> {
+    if args.len() != 2 {
+        return Err(format!(
+            "findIndex() expects 1 argument (predicate), got {}",
+            args.len() - 1
+        )
+        .into());
+    }
+
+    let array_ref = extract_receiver!(args, Array, "findIndex")?;
+    let elements: Vec<Value> = array_ref.borrow().clone();
+
+    for (index, element) in elements.into_iter().enumerate() {
+        let result = vm.call_value(args[1].clone(), &[element])?;
+        if !is_false_like!(result) {
+            return Ok(Value::Int(index as i64));
+        }
+    }
+    Ok(Value::Int(-1))
+}
+
 /// Native implementation of Array.some(fn)
 /// Returns true if fn is truthy for any element, stopping at the first one.
 /// False on an empty array.

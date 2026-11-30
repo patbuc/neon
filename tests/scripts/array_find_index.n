@@ -1,0 +1,8 @@
+// Expected:
+// 2
+// -1
+// -1
+
+print([1, 2, 3, 4].findIndex { it > 2 })
+print([1, 2, 3].findIndex { it > 5 })
+print([].findIndex { true })

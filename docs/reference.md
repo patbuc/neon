@@ -1207,6 +1207,8 @@ for ch in "abc" {
 - `.flatMap(fn)` - New array concatenating the arrays `fn` returns for each element; a `fn`
   returning a non-array is a runtime error (`flatMap() callback must return an array, got number`)
 - `.find(fn)` - First element for which `fn` is truthy, or `nil`
+- `.findIndex(fn)` - Index of the first element for which `fn` is truthy, or `-1`
+- `.count(fn)` - How many elements `fn` is truthy for
 - `.some(fn)` / `.every(fn)` - Whether `fn` is truthy for any / all elements; stop calling `fn` after
   the deciding element. `some` is `false` and `every` is `true` on an empty array
 - `.flat()` - New array with one level of nested arrays spliced in; other elements kept as they are

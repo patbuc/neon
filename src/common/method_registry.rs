@@ -386,6 +386,24 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
     ),
     (
         "Array",
+        "count",
+        NativeCallable::InstanceMethodWithVm {
+            function: stdlib::array_functions::native_array_count,
+            arity: 1,
+            returns: None,
+        },
+    ),
+    (
+        "Array",
+        "findIndex",
+        NativeCallable::InstanceMethodWithVm {
+            function: stdlib::array_functions::native_array_find_index,
+            arity: 1,
+            returns: None,
+        },
+    ),
+    (
+        "Array",
         "some",
         NativeCallable::InstanceMethodWithVm {
             function: stdlib::array_functions::native_array_some,
