@@ -16,11 +16,11 @@ function notifyOnce(neonPath, key, message) {
   vscode.window.showErrorMessage(message);
 }
 
-function runNeonFmt(neonPath, text, token) {
+function runNeon(neonPath, args, input, token) {
   return new Promise((resolve) => {
     let sub;
     let cancelled = false;
-    const child = execFile(neonPath, ['fmt', '-'], { maxBuffer: 64 * 1024 * 1024 }, (error, stdout) => {
+    const child = execFile(neonPath, args, { maxBuffer: 64 * 1024 * 1024 }, (error, stdout) => {
       sub?.dispose();
       if (error && typeof error.code !== 'number' && !error.signal) {
         resolve({ code: null, signal: null, cancelled, stdout: '', error });
@@ -36,19 +36,7 @@ function runNeonFmt(neonPath, text, token) {
     }
     // A child that exits without reading all of stdin fails this write with EPIPE; its exit, reported above, decides the outcome.
     child.stdin.on('error', () => {});
-    child.stdin.end(text);
-  });
-}
-
-function runNeonCheck(neonPath, file) {
-  return new Promise((resolve) => {
-    execFile(neonPath, ['--check', '--json', file], { maxBuffer: 64 * 1024 * 1024 }, (error, stdout) => {
-      if (error && typeof error.code !== 'number' && !error.signal) {
-        resolve({ code: null, signal: null, stdout: '', error });
-      } else {
-        resolve({ code: error ? error.code : 0, signal: error?.signal ?? null, stdout, error: null });
-      }
-    });
+    child.stdin.end(input);
   });
 }
 
@@ -62,28 +50,37 @@ function notifySpawnError(neonPath, error) {
   notifyOnce(neonPath, error.code, message);
 }
 
-async function provideDocumentFormattingEdits(document, options, token) {
-  const neonPath = vscode.workspace.getConfiguration('neon').get('path');
-  const text = document.getText();
-  const { code, signal, cancelled, stdout, error } = await runNeonFmt(neonPath, text, token);
+// Reports a failed run and returns true, or returns false when the exit is 0 or a parse error (65).
+function notifyFailure(neonPath, { code, signal, cancelled, error }, verb) {
   if (error) {
     notifySpawnError(neonPath, error);
-    return [];
+    return true;
   }
   if (signal) {
     if (!cancelled) {
-      notifyOnce(neonPath, signal, `"${neonPath}" was killed by ${signal} while formatting.`);
+      notifyOnce(neonPath, signal, `"${neonPath}" was killed by ${signal} while ${verb}.`);
     }
-    return [];
+    return true;
   }
   if (code !== 0 && code !== PARSE_ERROR_EXIT) {
     notifyOnce(
       neonPath,
       code,
-      `"${neonPath}" exited with code ${code} while formatting. Check the neon.path setting and the binary.`,
+      `"${neonPath}" exited with code ${code} while ${verb}. Check the neon.path setting and the binary.`,
     );
+    return true;
+  }
+  return false;
+}
+
+async function provideDocumentFormattingEdits(document, options, token) {
+  const neonPath = vscode.workspace.getConfiguration('neon').get('path');
+  const text = document.getText();
+  const result = await runNeon(neonPath, ['fmt', '-'], text, token);
+  if (notifyFailure(neonPath, result, 'formatting')) {
     return [];
   }
+  const { code, stdout } = result;
   notified = undefined;
   if (code !== 0 || stdout === text) {
     return [];
@@ -185,27 +182,15 @@ function createChecker(diagnostics) {
     const run = ++runs;
     latestCheck.set(key, run);
     const neonPath = vscode.workspace.getConfiguration('neon').get('path');
-    const { code, signal, stdout, error } = await runNeonCheck(neonPath, document.uri.fsPath);
+    const result = await runNeon(neonPath, ['--check', '--json', document.uri.fsPath]);
     if (latestCheck.get(key) !== run) {
       return;
     }
     setContributions(key, new Map());
-    if (error) {
-      notifySpawnError(neonPath, error);
+    if (notifyFailure(neonPath, result, 'checking')) {
       return;
     }
-    if (signal) {
-      notifyOnce(neonPath, signal, `"${neonPath}" was killed by ${signal} while checking.`);
-      return;
-    }
-    if (code !== 0 && code !== PARSE_ERROR_EXIT) {
-      notifyOnce(
-        neonPath,
-        code,
-        `"${neonPath}" exited with code ${code} while checking. Check the neon.path setting and the binary.`,
-      );
-      return;
-    }
+    const { stdout } = result;
     let errors;
     try {
       errors = parseCheckOutput(stdout);
