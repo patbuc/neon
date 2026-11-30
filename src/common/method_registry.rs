@@ -116,6 +116,15 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
     ),
     (
         "Array",
+        "insert",
+        NativeCallable::InstanceMethod {
+            function: stdlib::array_functions::native_array_insert,
+            arity: 2,
+            returns: None,
+        },
+    ),
+    (
+        "Array",
         "remove",
         NativeCallable::InstanceMethod {
             function: stdlib::array_functions::native_array_remove,
@@ -155,6 +164,15 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
         "sort",
         NativeCallable::InstanceMethodWithVm {
             function: stdlib::array_functions::native_array_sort,
+            arity: 1,
+            returns: Some(StaticType::Array),
+        },
+    ),
+    (
+        "Array",
+        "sorted",
+        NativeCallable::InstanceMethodWithVm {
+            function: stdlib::array_functions::native_array_sorted,
             arity: 1,
             returns: Some(StaticType::Array),
         },
@@ -269,6 +287,42 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
     ),
     (
         "Array",
+        "reversed",
+        NativeCallable::InstanceMethod {
+            function: stdlib::array_functions::native_array_reversed,
+            arity: 0,
+            returns: Some(StaticType::Array),
+        },
+    ),
+    (
+        "Array",
+        "concat",
+        NativeCallable::InstanceMethod {
+            function: stdlib::array_functions::native_array_concat,
+            arity: 1,
+            returns: Some(StaticType::Array),
+        },
+    ),
+    (
+        "Array",
+        "toSet",
+        NativeCallable::InstanceMethod {
+            function: stdlib::array_functions::native_array_to_set,
+            arity: 0,
+            returns: Some(StaticType::Set),
+        },
+    ),
+    (
+        "Array",
+        "toMap",
+        NativeCallable::InstanceMethod {
+            function: stdlib::array_functions::native_array_to_map,
+            arity: 0,
+            returns: Some(StaticType::Map),
+        },
+    ),
+    (
+        "Array",
         "slice",
         NativeCallable::InstanceMethod {
             function: stdlib::array_functions::native_array_slice,
@@ -299,6 +353,15 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
         "sum",
         NativeCallable::InstanceMethod {
             function: stdlib::array_functions::native_array_sum,
+            arity: 0,
+            returns: None,
+        },
+    ),
+    (
+        "Array",
+        "product",
+        NativeCallable::InstanceMethod {
+            function: stdlib::array_functions::native_array_product,
             arity: 0,
             returns: None,
         },
@@ -371,6 +434,24 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
         "find",
         NativeCallable::InstanceMethodWithVm {
             function: stdlib::array_functions::native_array_find,
+            arity: 1,
+            returns: None,
+        },
+    ),
+    (
+        "Array",
+        "count",
+        NativeCallable::InstanceMethodWithVm {
+            function: stdlib::array_functions::native_array_count,
+            arity: 1,
+            returns: None,
+        },
+    ),
+    (
+        "Array",
+        "findIndex",
+        NativeCallable::InstanceMethodWithVm {
+            function: stdlib::array_functions::native_array_find_index,
             arity: 1,
             returns: None,
         },

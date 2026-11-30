@@ -1,0 +1,11 @@
+// Expected:
+// 2
+// 3
+// b
+// 0
+
+val m = [["a", 1], ["b", "b"], ["a", 3]].toMap()
+print(m.size())
+print(m["a"])
+print(m["b"])
+print([].toMap().size())

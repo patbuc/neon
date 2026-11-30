@@ -1,0 +1,6 @@
+// Expected:
+// 1
+// Expected runtime error: Invalid map key type: nil. Only strings, numbers, booleans, arrays, and enum variants can be used as map keys.
+
+print([["a", 1]].toMap().size())
+print([[nil, 1]].toMap())

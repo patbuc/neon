@@ -1,0 +1,25 @@
+// Expected:
+// [1, 2, 3, 4]
+// [1, 2]
+// [3, 4]
+// [1, 2]
+// [3, 4]
+// [1, 2]
+// [1, 2]
+// []
+// [1, 2, 1, 2]
+
+val a = [1, 2]
+val b = [3, 4]
+val c = a.concat(b)
+print(c)
+print(a)
+print(b)
+c.push(5)
+c[0] = 0
+print(a)
+print(b)
+print(a.concat([]))
+print([].concat(a))
+print([].concat([]))
+print(a.concat(a))

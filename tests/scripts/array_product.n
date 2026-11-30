@@ -1,0 +1,14 @@
+// Expected:
+// 24
+// 1
+// 7.5
+// 3
+// 0
+
+use "std/math"
+
+print([2, 3, 4].product())
+print([].product())
+print([3, 2.5].product())
+print(math.div([2, 3, 4].product(), 8))
+print(math.div([].product(), 2))

@@ -1,0 +1,9 @@
+// Expected:
+// before
+
+// Expected runtime error: sorted() comparator must return a number, got string
+
+print("before")
+[1, 2].sorted(fn(a, b) {
+    "nope"
+})

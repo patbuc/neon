@@ -723,6 +723,26 @@ fn test_array_sum_non_numeric() {
 }
 
 #[test]
+fn test_array_product_non_numeric() {
+    let program = r#"
+        val arr = [1, "two", 3]
+        arr.product()
+    "#;
+
+    let mut vm = VirtualMachine::new();
+    assert_eq!(
+        InterpretResult::RuntimeError,
+        vm.interpret(program.to_string())
+    );
+    let errors = vm.get_runtime_errors();
+    assert!(
+        errors.contains("product() requires all elements to be numbers"),
+        "{}",
+        errors
+    );
+}
+
+#[test]
 fn test_array_min_empty() {
     let program = r#"
         val arr = []

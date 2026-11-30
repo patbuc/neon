@@ -3,6 +3,8 @@ use crate::common::stdlib::extraction_macros::extract_integer_arg;
 use crate::common::{MapKey, NativeCallError, Numeric, Value, compare_numeric};
 use crate::{extract_arg, extract_receiver, extract_string_value, is_false_like};
 use indexmap::IndexMap;
+use std::cell::RefCell;
+use std::collections::BTreeSet;
 
 /// Native implementation of Array.push(value)
 /// Adds an element to the end of the array and returns nil
@@ -71,6 +73,35 @@ pub fn native_array_remove_at(args: &[Value]) -> Result<Value, String> {
     }
 
     Ok(array.remove(actual_index as usize))
+}
+
+/// Native implementation of Array.insert(index, value)
+/// Inserts value before the element at index, shifting later elements right; index may equal size()
+/// and a negative index counts from the end
+pub fn native_array_insert(args: &[Value]) -> Result<Value, String> {
+    if args.len() != 3 {
+        return Err(format!(
+            "insert() expects 2 arguments (index, value), got {}",
+            args.len() - 1
+        ));
+    }
+
+    let array_ref = extract_receiver!(args, Array, "insert")?;
+    let index = extract_integer_arg(args, 1, "index", "insert")?;
+
+    let mut array = array_ref.borrow_mut();
+    let len = array.len() as i64;
+    let actual_index = if index < 0 { len + index } else { index };
+
+    if actual_index < 0 || actual_index > len {
+        return Err(format!(
+            "Array index out of bounds: index {} (normalized: {}) on array of length {}.",
+            index, actual_index, len
+        ));
+    }
+
+    array.insert(actual_index as usize, args[2].clone());
+    Ok(Value::Nil)
 }
 
 /// Native implementation of Array.remove(value)
@@ -189,24 +220,48 @@ pub fn native_array_sort(
         return Err(format!("sort() expects 0 or 1 arguments, got {}", args.len() - 1).into());
     }
 
-    // Extract the array
     let array_ref = extract_receiver!(args, Array, "sort")?;
+    sort_in_place(vm, array_ref, args.get(1), "sort")?;
+    Ok(args[0].clone())
+}
 
-    match args.get(1) {
+/// Sorts `array_ref` in place by `comparator`, or by the default order when
+/// there is none. `method` names the caller in errors.
+fn sort_in_place(
+    vm: &mut dyn NativeContext,
+    array_ref: &RefCell<Vec<Value>>,
+    comparator: Option<&Value>,
+    method: &str,
+) -> Result<(), NativeCallError> {
+    match comparator {
         None => {
             array_ref.borrow_mut().sort_by(default_order);
         }
         Some(comparator) => {
-            let comparator = comparator.clone();
             // Snapshot so the comparator can mutate the array without us
             // holding a RefCell borrow across the callback.
             let elements: Vec<Value> = array_ref.borrow().clone();
-            let sorted = merge_sort_by(vm, elements, &comparator)?;
+            let sorted = merge_sort_by(vm, elements, comparator, method)?;
             *array_ref.borrow_mut() = sorted;
         }
     }
+    Ok(())
+}
 
-    Ok(args[0].clone())
+/// Native implementation of Array.sorted() / Array.sorted(comparator)
+/// Sorts a copy with the same ordering as `sort`; the receiver is unchanged.
+pub fn native_array_sorted(
+    vm: &mut dyn NativeContext,
+    args: &[Value],
+) -> Result<Value, NativeCallError> {
+    if args.len() != 1 && args.len() != 2 {
+        return Err(format!("sorted() expects 0 or 1 arguments, got {}", args.len() - 1).into());
+    }
+
+    let array_ref = extract_receiver!(args, Array, "sorted")?;
+    let copy = RefCell::new(array_ref.borrow().clone());
+    sort_in_place(vm, &copy, args.get(1), "sorted")?;
+    Ok(Value::new_array(copy.into_inner()))
 }
 
 /// Stable merge sort driven by a user comparator.
@@ -214,15 +269,16 @@ fn merge_sort_by(
     vm: &mut dyn NativeContext,
     mut values: Vec<Value>,
     comparator: &Value,
+    method: &str,
 ) -> Result<Vec<Value>, NativeCallError> {
     if values.len() <= 1 {
         return Ok(values);
     }
 
     let right = values.split_off(values.len() / 2);
-    let left = merge_sort_by(vm, values, comparator)?;
-    let right = merge_sort_by(vm, right, comparator)?;
-    merge_by(vm, left, right, comparator)
+    let left = merge_sort_by(vm, values, comparator, method)?;
+    let right = merge_sort_by(vm, right, comparator, method)?;
+    merge_by(vm, left, right, comparator, method)
 }
 
 /// Merges two already-sorted runs, favoring the left run on a tie so the
@@ -233,13 +289,14 @@ fn merge_by(
     left: Vec<Value>,
     right: Vec<Value>,
     comparator: &Value,
+    method: &str,
 ) -> Result<Vec<Value>, NativeCallError> {
     let mut result = Vec::with_capacity(left.len() + right.len());
     let mut left = left.into_iter().peekable();
     let mut right = right.into_iter().peekable();
 
     while let (Some(a), Some(b)) = (left.peek(), right.peek()) {
-        let order = compare(vm, comparator, a, b)?;
+        let order = compare(vm, comparator, a, b, method)?;
         if order > 0.0 {
             result.push(right.next().expect("peek just confirmed Some"));
         } else {
@@ -518,13 +575,14 @@ pub fn native_array_windowed(args: &[Value]) -> Result<Value, String> {
     Ok(Value::new_array(windows))
 }
 
-/// Converts a comparator's return value to the signed number `sort()` needs.
-fn comparator_result_to_f64(value: Value) -> Result<f64, NativeCallError> {
+/// Converts a comparator's return value to the signed number sorting needs.
+fn comparator_result_to_f64(value: Value, method: &str) -> Result<f64, NativeCallError> {
     match value {
         Value::Number(n) => Ok(n),
         Value::Int(i) => Ok(i as f64),
         other => Err(format!(
-            "sort() comparator must return a number, got {}",
+            "{}() comparator must return a number, got {}",
+            method,
             other.type_name()
         )
         .into()),
@@ -537,8 +595,12 @@ fn compare(
     comparator: &Value,
     a: &Value,
     b: &Value,
+    method: &str,
 ) -> Result<f64, NativeCallError> {
-    comparator_result_to_f64(vm.call_value(comparator.clone(), &[a.clone(), b.clone()])?)
+    comparator_result_to_f64(
+        vm.call_value(comparator.clone(), &[a.clone(), b.clone()])?,
+        method,
+    )
 }
 
 /// Native implementation of Array.reverse()
@@ -559,6 +621,99 @@ pub fn native_array_reverse(args: &[Value]) -> Result<Value, String> {
     array.reverse();
 
     Ok(Value::Nil)
+}
+
+/// Native implementation of Array.reversed()
+/// Returns a new array with the elements in reverse order.
+pub fn native_array_reversed(args: &[Value]) -> Result<Value, String> {
+    if args.len() != 1 {
+        return Err(format!(
+            "reversed() expects no arguments, got {}",
+            args.len() - 1
+        ));
+    }
+
+    let array_ref = extract_receiver!(args, Array, "reversed")?;
+    let elements: Vec<Value> = array_ref.borrow().iter().rev().cloned().collect();
+
+    Ok(Value::new_array(elements))
+}
+
+/// Native implementation of Array.concat(other)
+/// Returns a new array of the receiver's elements followed by other's.
+pub fn native_array_concat(args: &[Value]) -> Result<Value, String> {
+    if args.len() != 2 {
+        return Err(format!(
+            "concat() expects 1 argument (other), got {}",
+            args.len() - 1
+        ));
+    }
+
+    let array_ref = extract_receiver!(args, Array, "concat")?;
+    let Value::Array(other_ref) = &args[1] else {
+        return Err(format!(
+            "concat() other must be an array, got {}",
+            args[1].type_name()
+        ));
+    };
+
+    let mut elements: Vec<Value> = array_ref.borrow().clone();
+    elements.extend(other_ref.borrow().iter().cloned());
+
+    Ok(Value::new_array(elements))
+}
+
+/// Native implementation of Array.toSet()
+/// Returns a set of the elements; each must be a valid set element.
+pub fn native_array_to_set(args: &[Value]) -> Result<Value, String> {
+    if args.len() != 1 {
+        return Err(format!(
+            "toSet() expects no arguments, got {}",
+            args.len() - 1
+        ));
+    }
+
+    let array_ref = extract_receiver!(args, Array, "toSet")?;
+    let mut set = BTreeSet::new();
+    for element in array_ref.borrow().iter() {
+        set.insert(MapKey::from_value(element, "set element")?);
+    }
+
+    Ok(Value::new_set(set))
+}
+
+/// Native implementation of Array.toMap()
+/// Builds a map from `[key, value]` elements; a later pair with the same key wins.
+pub fn native_array_to_map(args: &[Value]) -> Result<Value, String> {
+    if args.len() != 1 {
+        return Err(format!(
+            "toMap() expects no arguments, got {}",
+            args.len() - 1
+        ));
+    }
+
+    let array_ref = extract_receiver!(args, Array, "toMap")?;
+    let mut map = IndexMap::new();
+    for (index, element) in array_ref.borrow().iter().enumerate() {
+        let Value::Array(pair_ref) = element else {
+            return Err(format!(
+                "toMap() element at index {} must be a [key, value] array, got {}",
+                index,
+                element.type_name()
+            ));
+        };
+        let pair = pair_ref.borrow();
+        if pair.len() != 2 {
+            return Err(format!(
+                "toMap() element at index {} must be a [key, value] array of 2 elements, got {}",
+                index,
+                pair.len()
+            ));
+        }
+        map.insert(MapKey::from_value(&pair[0], "map key")?, pair[1].clone());
+    }
+
+    Ok(Value::new_map(map))
 }
 
 /// Native implementation of Array.slice(start, end)
@@ -654,18 +809,25 @@ pub fn native_array_index_of(args: &[Value]) -> Result<Value, String> {
     }
 }
 
-/// Native implementation of Array.sum()
-/// Sums numeric array (error if non-numeric)
-pub fn native_array_sum(args: &[Value]) -> Result<Value, String> {
+/// Folds a numeric array into one value: a float if any element is a float,
+/// otherwise an Int combined with `int_op` (None means overflow).
+fn fold_numeric(
+    args: &[Value],
+    method: &str,
+    int_identity: i64,
+    int_op: fn(i64, i64) -> Option<i64>,
+    overflow_message: &str,
+    float_fold: fn(&[f64]) -> f64,
+) -> Result<Value, String> {
     if args.len() != 1 {
         return Err(format!(
-            "sum() expects no arguments, got {}",
+            "{}() expects no arguments, got {}",
+            method,
             args.len() - 1
         ));
     }
 
-    // Extract the array
-    let array_ref = extract_receiver!(args, Array, "sum")?;
+    let array_ref = extract_receiver!(args, Array, method)?;
 
     let array = array_ref.borrow();
 
@@ -675,29 +837,52 @@ pub fn native_array_sum(args: &[Value]) -> Result<Value, String> {
             Some(n) => numbers.push(n),
             None => {
                 return Err(format!(
-                    "sum() requires all elements to be numbers, but element at index {} is not",
-                    i
+                    "{}() requires all elements to be numbers, but element at index {} is not",
+                    method, i
                 ));
             }
         }
     }
 
-    // Any float makes the sum a float.
     if numbers.iter().any(|n| matches!(n, Numeric::Float(_))) {
-        let sum = numbers.iter().map(|n| n.as_f64()).sum();
-        return Ok(Value::Number(sum));
+        let floats: Vec<f64> = numbers.iter().map(|n| n.as_f64()).collect();
+        return Ok(Value::Number(float_fold(&floats)));
     }
 
-    let mut sum: i64 = 0;
+    let mut acc = int_identity;
     for n in numbers {
         if let Numeric::Int(i) = n {
-            sum = sum
-                .checked_add(i)
-                .ok_or_else(|| "integer overflow in sum()".to_string())?;
+            acc = int_op(acc, i).ok_or_else(|| overflow_message.to_string())?;
         }
     }
 
-    Ok(Value::Int(sum))
+    Ok(Value::Int(acc))
+}
+
+/// Native implementation of Array.sum()
+/// Sums numeric array (error if non-numeric)
+pub fn native_array_sum(args: &[Value]) -> Result<Value, String> {
+    fold_numeric(
+        args,
+        "sum",
+        0,
+        i64::checked_add,
+        "integer overflow in sum()",
+        |floats| floats.iter().sum(),
+    )
+}
+
+/// Native implementation of Array.product()
+/// Multiplies a numeric array (1 if empty, error if non-numeric)
+pub fn native_array_product(args: &[Value]) -> Result<Value, String> {
+    fold_numeric(
+        args,
+        "product",
+        1,
+        i64::checked_mul,
+        "integer overflow in *",
+        |floats| floats.iter().product(),
+    )
 }
 
 /// Native implementation of Array.min()
@@ -1017,20 +1202,19 @@ pub fn native_array_reduce(
 }
 
 /// Calls predicate on each element, stopping as soon as one's truthiness
-/// matches `wanted` and returning it; `None` if none did. Shared by find,
-/// some and every, which only differ in `wanted` and how they read the
-/// result.
+/// matches `wanted` and returning its index and value; `None` if none did.
+/// Shared by find, findIndex, some and every.
 fn find_by_truthiness(
     vm: &mut dyn NativeContext,
     elements: Vec<Value>,
     predicate: &Value,
     wanted: bool,
-) -> Result<Option<Value>, NativeCallError> {
-    for element in elements {
+) -> Result<Option<(usize, Value)>, NativeCallError> {
+    for (index, element) in elements.into_iter().enumerate() {
         let result = vm.call_value(predicate.clone(), std::slice::from_ref(&element))?;
         let truthy = !is_false_like!(result);
         if truthy == wanted {
-            return Ok(Some(element));
+            return Ok(Some((index, element)));
         }
     }
     Ok(None)
@@ -1053,7 +1237,58 @@ pub fn native_array_find(
     let array_ref = extract_receiver!(args, Array, "find")?;
     let elements: Vec<Value> = array_ref.borrow().clone();
 
-    Ok(find_by_truthiness(vm, elements, &args[1], true)?.unwrap_or(Value::Nil))
+    Ok(
+        find_by_truthiness(vm, elements, &args[1], true)?
+            .map_or(Value::Nil, |(_, element)| element),
+    )
+}
+
+/// Native implementation of Array.count(fn)
+/// Returns how many elements fn is truthy for.
+pub fn native_array_count(
+    vm: &mut dyn NativeContext,
+    args: &[Value],
+) -> Result<Value, NativeCallError> {
+    if args.len() != 2 {
+        return Err(format!(
+            "count() expects 1 argument (predicate), got {}",
+            args.len() - 1
+        )
+        .into());
+    }
+
+    let array_ref = extract_receiver!(args, Array, "count")?;
+    let elements: Vec<Value> = array_ref.borrow().clone();
+
+    let mut count = 0;
+    for element in elements {
+        let result = vm.call_value(args[1].clone(), &[element])?;
+        if !is_false_like!(result) {
+            count += 1;
+        }
+    }
+    Ok(Value::Int(count))
+}
+
+/// Native implementation of Array.findIndex(fn)
+/// Returns the index of the first element fn is truthy for, or -1.
+pub fn native_array_find_index(
+    vm: &mut dyn NativeContext,
+    args: &[Value],
+) -> Result<Value, NativeCallError> {
+    if args.len() != 2 {
+        return Err(format!(
+            "findIndex() expects 1 argument (predicate), got {}",
+            args.len() - 1
+        )
+        .into());
+    }
+
+    let array_ref = extract_receiver!(args, Array, "findIndex")?;
+    let elements: Vec<Value> = array_ref.borrow().clone();
+
+    let found = find_by_truthiness(vm, elements, &args[1], true)?;
+    Ok(Value::Int(found.map_or(-1, |(index, _)| index as i64)))
 }
 
 /// Native implementation of Array.some(fn)

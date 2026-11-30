@@ -1,0 +1,6 @@
+// Expected:
+// 1
+// Expected runtime error: toMap() element at index 1 must be a [key, value] array of 2 elements, got 1
+
+print([["a", 1]].toMap().size())
+print([["a", 1], ["b"]].toMap())

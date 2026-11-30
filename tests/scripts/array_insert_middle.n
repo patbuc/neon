@@ -1,0 +1,6 @@
+// Expected:
+// [1, 9, 2, 3]
+
+val arr = [1, 2, 3]
+arr.insert(1, 9)
+print(arr)

@@ -1,0 +1,8 @@
+// Expected:
+// before
+
+// Expected runtime error: Array index out of bounds: index 3 (normalized: 3) on array of length 2.
+
+val arr = [1, 2]
+print("before")
+arr.insert(3, 0)

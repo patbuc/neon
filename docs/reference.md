@@ -1170,6 +1170,7 @@ for ch in "abc" {
 
 - `.push(value)` - Add element to end
 - `.pop()` - Remove and return the last element (`nil` if empty)
+- `.insert(index, value)` - Insert `value` before the element at `index`, shifting the rest right; `index` may equal `size()` to append, negative indices count from the end, out of range is a runtime error
 - `.remove(value)` - Remove the first element equal to `value` (same equality as `==`); returns `true` if one was removed, `false` otherwise
 - `.removeAt(index)` - Remove and return the element at `index`; negative indices count from the end, out of range is a runtime error
 - `.size()` - Get array length
@@ -1177,6 +1178,11 @@ for ch in "abc" {
 - `.contains(value)` - Check if contains value
 - `.indexOf(value)` - Position of the first match, or `-1`
 - `.sort()` / `.sort(cmp)` / `.reverse()` - Sort (returns the same array) / reverse in place
+- `.sorted()` / `.sorted(cmp)` / `.reversed()` - Like `sort` / `reverse`, but return a new array and leave the receiver unchanged
+- `.concat(other)` - New array of the receiver's elements followed by `other`'s (an array, else a runtime error); neither is changed
+- `.toSet()` - New set of the elements; an element that is not a valid set element is a runtime error
+- `.toMap()` - New map from `[key, value]` elements, a later pair with the same key winning; an element
+  that is not an array of exactly two elements, or whose key is not a valid map key, is a runtime error
 - `.sortBy(fn)` - New array sorted ascending by `fn`'s key for each element (stable); the receiver
   is unchanged. Keys must be all numbers or all strings
 - `.minBy(fn)` / `.maxBy(fn)` - First element with the smallest / largest key from `fn`, or `nil` on
@@ -1199,6 +1205,9 @@ for ch in "abc" {
 - `.sum()`, `.min()`, `.max()` - Sum, minimum, maximum of the elements. `.sum()` is an int if every
   element is an int, a float if any element is a float (an int sum outside `i64` raises an overflow
   error); `.min()`/`.max()` return the chosen element unchanged
+- `.product()` - Product of the elements, `1` for an empty array. Typed like `.sum()`: an int if every
+  element is an int, a float if any element is a float; an int product outside `i64` raises
+  `integer overflow in *`
 - `.map(fn)` - New array with `fn` applied to each element
 - `.filter(fn)` - New array of the elements for which `fn` is truthy
 - `.reduce(initial, fn)` - Fold the array from the left, calling `fn(accumulator, element)`
@@ -1206,6 +1215,8 @@ for ch in "abc" {
 - `.flatMap(fn)` - New array concatenating the arrays `fn` returns for each element; a `fn`
   returning a non-array is a runtime error (`flatMap() callback must return an array, got number`)
 - `.find(fn)` - First element for which `fn` is truthy, or `nil`
+- `.findIndex(fn)` - Index of the first element for which `fn` is truthy, or `-1`
+- `.count(fn)` - How many elements `fn` is truthy for
 - `.some(fn)` / `.every(fn)` - Whether `fn` is truthy for any / all elements; stop calling `fn` after
   the deciding element. `some` is `false` and `every` is `true` on an empty array
 - `.flat()` - New array with one level of nested arrays spliced in; other elements kept as they are

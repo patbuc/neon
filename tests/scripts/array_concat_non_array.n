@@ -1,0 +1,6 @@
+// Expected:
+// [1]
+// Expected runtime error: concat() other must be an array, got number
+
+print([1].concat([]))
+print([1].concat(2))
