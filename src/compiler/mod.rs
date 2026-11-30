@@ -1,3 +1,4 @@
+use crate::common::errors::CompilationError;
 use crate::compiler::token::TokenType;
 
 pub(crate) mod ast;
@@ -115,6 +116,27 @@ pub fn tokens_to_json(source: &str) -> String {
     }
     out.push(']');
     out
+}
+
+pub fn compile_errors_to_json(errors: &[CompilationError]) -> String {
+    let items: Vec<String> = errors
+        .iter()
+        .map(|error| {
+            let file = match &error.file {
+                Some(file) => json_string(&file.display().to_string()),
+                None => String::from("null"),
+            };
+            format!(
+                "{{\"file\":{},\"line\":{},\"column\":{},\"code\":{},\"message\":{}}}",
+                file,
+                error.location.line,
+                error.location.column,
+                json_string(error.kind.code()),
+                json_string(&error.message)
+            )
+        })
+        .collect();
+    format!("[{}]", items.join(","))
 }
 
 fn json_string(s: &str) -> String {

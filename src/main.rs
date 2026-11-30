@@ -33,11 +33,17 @@ fn main() {
                 print_tokens(&args[2]);
             }
             "--check" => {
-                if args.len() < 3 {
-                    eprintln!("Usage: neon --check <file>");
+                let json = args.get(2).map(String::as_str) == Some("--json");
+                let path = if json { args.get(3) } else { args.get(2) };
+                let Some(path) = path else {
+                    eprintln!("Usage: neon --check [--json] <file>");
                     exit(64);
+                };
+                if json {
+                    check_file_json(path);
+                } else {
+                    check_file(path);
                 }
-                check_file(&args[2]);
             }
             "-e" | "--eval" => {
                 if args.len() < 3 {
@@ -217,6 +223,30 @@ fn check_file(path: &str) {
     if vm.check_file(Path::new(path), source) == InterpretResult::CompileError {
         let formatted_errors = vm.get_formatted_errors(path);
         eprintln!("{}", formatted_errors);
+        exit(65);
+    }
+}
+
+#[allow(clippy::print_stdout, clippy::print_stderr)]
+fn check_file_json(path: &str) {
+    let mut vm = VirtualMachine::new();
+    let result = if path == "-" {
+        let source = read_stdin();
+        let dir = env::current_dir().unwrap_or_else(|err| {
+            eprintln!("Failed to get the current directory: {}", err);
+            exit(74);
+        });
+        vm.check_in(&dir, source)
+    } else {
+        let source = read_file(path);
+        vm.check_file(Path::new(path), source)
+    };
+
+    println!(
+        "{}",
+        neon::compiler::compile_errors_to_json(vm.get_compile_errors())
+    );
+    if result == InterpretResult::CompileError {
         exit(65);
     }
 }
@@ -414,6 +444,7 @@ fn print_help() {
     println!("  neon                     Start interactive REPL");
     println!("  neon <file.n> [args...]  Interpret source file");
     println!("  neon --check <file.n>    Compile without executing");
+    println!("  neon --check --json <file.n|->  Print compile errors as JSON");
     println!("  neon -e <code> [args...]  Run a snippet");
     println!("  neon - [args...]         Run a script read from stdin");
     println!("  neon fmt [--check] <paths...>  Format .n files in place");
