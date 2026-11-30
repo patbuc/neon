@@ -667,7 +667,10 @@ pub fn native_array_concat(args: &[Value]) -> Result<Value, String> {
 /// Returns a set of the elements; each must be a valid set element.
 pub fn native_array_to_set(args: &[Value]) -> Result<Value, String> {
     if args.len() != 1 {
-        return Err("toSet() expects no arguments".to_string());
+        return Err(format!(
+            "toSet() expects no arguments, got {}",
+            args.len() - 1
+        ));
     }
 
     let array_ref = extract_receiver!(args, Array, "toSet")?;
@@ -683,7 +686,10 @@ pub fn native_array_to_set(args: &[Value]) -> Result<Value, String> {
 /// Builds a map from `[key, value]` elements; a later pair with the same key wins.
 pub fn native_array_to_map(args: &[Value]) -> Result<Value, String> {
     if args.len() != 1 {
-        return Err("toMap() expects no arguments".to_string());
+        return Err(format!(
+            "toMap() expects no arguments, got {}",
+            args.len() - 1
+        ));
     }
 
     let array_ref = extract_receiver!(args, Array, "toMap")?;
