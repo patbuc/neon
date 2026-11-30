@@ -1651,7 +1651,7 @@ fn check_json_names_imported_module_file() {
     let output = run_check_json(&dir, "main.n");
     let expected = format!(
         "[{{\"file\":\"{}\",\"line\":1,\"column\":7,\"code\":\"E0013\",\"message\":\"Undefined variable 'q'\"}}]\n",
-        dir.join("bad.n").display()
+        dir.canonicalize().unwrap().join("bad.n").display()
     );
     fs::remove_dir_all(&dir).ok();
 
