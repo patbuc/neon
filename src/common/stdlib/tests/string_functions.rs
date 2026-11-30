@@ -489,6 +489,11 @@ fn test_string_lines_empty_lines() {
 }
 
 #[test]
+fn test_string_lines_lone_trailing_cr() {
+    assert_eq!("[a\r]", run_output(r#"print("a\r".lines())"#));
+}
+
+#[test]
 fn test_string_lines_empty_string() {
     assert_eq!("[]", run_output(r#"print("".lines())"#));
 }
@@ -517,6 +522,23 @@ fn test_string_ints_overflow() {
     );
     assert_eq!(
         "ints() number '99999999999999999999' does not fit in an integer",
+        vm.get_runtime_error().unwrap().message
+    );
+}
+
+#[test]
+fn test_string_ints_i64_min() {
+    assert_eq!(
+        "[-9223372036854775808]",
+        run_output(r#"print("-9223372036854775808".ints())"#)
+    );
+    let mut vm = VirtualMachine::new();
+    assert_eq!(
+        InterpretResult::RuntimeError,
+        vm.interpret(r#""-9223372036854775809".ints()"#.to_string())
+    );
+    assert_eq!(
+        "ints() number '-9223372036854775809' does not fit in an integer",
         vm.get_runtime_error().unwrap().message
     );
 }

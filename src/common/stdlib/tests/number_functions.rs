@@ -135,6 +135,18 @@ fn test_number_to_string_radix_errors() {
             "(5.5).toString(2)",
             "toString() with a radix requires an integer receiver",
         ),
+        (
+            "(5).toString(2, 3)",
+            "toString() expects 0 or 1 arguments (radix), got 2",
+        ),
+        (
+            "(5).toString(\"2\")",
+            "toString() radix must be an integer from 2 to 36",
+        ),
+        (
+            "\"10\".toInt(2, 3)",
+            "toInt() expects 0 or 1 arguments (radix), got 2",
+        ),
     ];
     for (program, message) in cases {
         let mut vm = VirtualMachine::new();

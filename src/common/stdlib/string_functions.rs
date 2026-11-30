@@ -569,7 +569,7 @@ pub fn string_chars_array(string: &str) -> Value {
 }
 
 /// Native implementation of String.lines()
-/// Splits on `\n`, strips a trailing `\r` from each line, and drops one trailing empty line
+/// Splits like `str::lines`: on `\n`, stripping a `\r` that precedes it, and dropping one trailing empty line
 pub fn native_string_lines(args: &[Value]) -> Result<Value, String> {
     if args.len() != 1 {
         return Err(format!(
@@ -579,14 +579,7 @@ pub fn native_string_lines(args: &[Value]) -> Result<Value, String> {
     }
 
     let string = extract_receiver!(args, String, "lines")?;
-    let mut lines: Vec<&str> = string.split('\n').collect();
-    if lines.last() == Some(&"") {
-        lines.pop();
-    }
-    let values = lines
-        .into_iter()
-        .map(|line| string!(line.strip_suffix('\r').unwrap_or(line)))
-        .collect();
+    let values = string.lines().map(|line| string!(line)).collect();
     Ok(Value::new_array(values))
 }
 
