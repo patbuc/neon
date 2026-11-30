@@ -1178,6 +1178,8 @@ for ch in "abc" {
 - `.contains(value)` - Check if contains value
 - `.indexOf(value)` - Position of the first match, or `-1`
 - `.sort()` / `.sort(cmp)` / `.reverse()` - Sort (returns the same array) / reverse in place
+- `.sorted()` / `.sorted(cmp)` / `.reversed()` - Like `sort` / `reverse`, but return a new array and leave the receiver unchanged
+- `.concat(other)` - New array of the receiver's elements followed by `other`'s (an array, else a runtime error); neither is changed
 - `.sortBy(fn)` - New array sorted ascending by `fn`'s key for each element (stable); the receiver
   is unchanged. Keys must be all numbers or all strings
 - `.minBy(fn)` / `.maxBy(fn)` - First element with the smallest / largest key from `fn`, or `nil` on

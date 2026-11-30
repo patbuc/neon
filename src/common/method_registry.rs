@@ -170,6 +170,15 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
     ),
     (
         "Array",
+        "sorted",
+        NativeCallable::InstanceMethodWithVm {
+            function: stdlib::array_functions::native_array_sorted,
+            arity: 1,
+            returns: Some(StaticType::Array),
+        },
+    ),
+    (
+        "Array",
         "sortBy",
         NativeCallable::InstanceMethodWithVm {
             function: stdlib::array_functions::native_array_sort_by,
@@ -274,6 +283,24 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
             function: stdlib::array_functions::native_array_reverse,
             arity: 0,
             returns: None,
+        },
+    ),
+    (
+        "Array",
+        "reversed",
+        NativeCallable::InstanceMethod {
+            function: stdlib::array_functions::native_array_reversed,
+            arity: 0,
+            returns: Some(StaticType::Array),
+        },
+    ),
+    (
+        "Array",
+        "concat",
+        NativeCallable::InstanceMethod {
+            function: stdlib::array_functions::native_array_concat,
+            arity: 1,
+            returns: Some(StaticType::Array),
         },
     ),
     (

@@ -1,0 +1,36 @@
+// Expected:
+// [1, 2, 3]
+// [3, 1, 2]
+// [3, 2, 1]
+// [3, 1, 2]
+// [2, 1, 3]
+// [3, 1, 2]
+// [2, 1, 3]
+// true
+// []
+// []
+// [1, 1, 3]
+// [3, 1, 2]
+
+val xs = [3, 1, 2]
+print(xs.sorted())
+print(xs)
+print(xs.sorted(fn(a, b) {
+    b - a
+}))
+print(xs)
+print(xs.reversed())
+print(xs)
+val r = xs.reversed()
+r.push(9)
+print(xs.reversed())
+print(xs.reversed().size() == 3)
+val e = []
+print(e.sorted())
+print(e.reversed())
+val s = xs.sorted()
+s[0] = 1
+s[2] = 3
+s[1] = 1
+print(s)
+print(xs)

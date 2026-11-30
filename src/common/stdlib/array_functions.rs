@@ -238,6 +238,22 @@ pub fn native_array_sort(
     Ok(args[0].clone())
 }
 
+/// Native implementation of Array.sorted() / Array.sorted(comparator)
+/// Sorts a copy with the same ordering as `sort`; the receiver is unchanged.
+pub fn native_array_sorted(
+    vm: &mut dyn NativeContext,
+    args: &[Value],
+) -> Result<Value, NativeCallError> {
+    if args.len() != 1 && args.len() != 2 {
+        return Err(format!("sorted() expects 0 or 1 arguments, got {}", args.len() - 1).into());
+    }
+
+    let array_ref = extract_receiver!(args, Array, "sorted")?;
+    let mut sort_args = args.to_vec();
+    sort_args[0] = Value::new_array(array_ref.borrow().clone());
+    native_array_sort(vm, &sort_args)
+}
+
 /// Stable merge sort driven by a user comparator.
 fn merge_sort_by(
     vm: &mut dyn NativeContext,
@@ -588,6 +604,46 @@ pub fn native_array_reverse(args: &[Value]) -> Result<Value, String> {
     array.reverse();
 
     Ok(Value::Nil)
+}
+
+/// Native implementation of Array.reversed()
+/// Returns a new array with the elements in reverse order.
+pub fn native_array_reversed(args: &[Value]) -> Result<Value, String> {
+    if args.len() != 1 {
+        return Err(format!(
+            "reversed() expects no arguments, got {}",
+            args.len() - 1
+        ));
+    }
+
+    let array_ref = extract_receiver!(args, Array, "reversed")?;
+    let elements: Vec<Value> = array_ref.borrow().iter().rev().cloned().collect();
+
+    Ok(Value::new_array(elements))
+}
+
+/// Native implementation of Array.concat(other)
+/// Returns a new array of the receiver's elements followed by other's.
+pub fn native_array_concat(args: &[Value]) -> Result<Value, String> {
+    if args.len() != 2 {
+        return Err(format!(
+            "concat() expects 1 argument (other), got {}",
+            args.len() - 1
+        ));
+    }
+
+    let array_ref = extract_receiver!(args, Array, "concat")?;
+    let Value::Array(other_ref) = &args[1] else {
+        return Err(format!(
+            "concat() other must be an array, got {}",
+            args[1].type_name()
+        ));
+    };
+
+    let mut elements: Vec<Value> = array_ref.borrow().clone();
+    elements.extend(other_ref.borrow().iter().cloned());
+
+    Ok(Value::new_array(elements))
 }
 
 /// Native implementation of Array.slice(start, end)
