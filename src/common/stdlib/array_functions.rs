@@ -683,18 +683,25 @@ pub fn native_array_index_of(args: &[Value]) -> Result<Value, String> {
     }
 }
 
-/// Native implementation of Array.sum()
-/// Sums numeric array (error if non-numeric)
-pub fn native_array_sum(args: &[Value]) -> Result<Value, String> {
+/// Folds a numeric array into one value: a float if any element is a float,
+/// otherwise an Int combined with `int_op` (None means overflow).
+fn fold_numeric(
+    args: &[Value],
+    method: &str,
+    int_identity: i64,
+    int_op: fn(i64, i64) -> Option<i64>,
+    overflow_message: &str,
+    float_fold: fn(&[f64]) -> f64,
+) -> Result<Value, String> {
     if args.len() != 1 {
         return Err(format!(
-            "sum() expects no arguments, got {}",
+            "{}() expects no arguments, got {}",
+            method,
             args.len() - 1
         ));
     }
 
-    // Extract the array
-    let array_ref = extract_receiver!(args, Array, "sum")?;
+    let array_ref = extract_receiver!(args, Array, method)?;
 
     let array = array_ref.borrow();
 
@@ -704,74 +711,52 @@ pub fn native_array_sum(args: &[Value]) -> Result<Value, String> {
             Some(n) => numbers.push(n),
             None => {
                 return Err(format!(
-                    "sum() requires all elements to be numbers, but element at index {} is not",
-                    i
+                    "{}() requires all elements to be numbers, but element at index {} is not",
+                    method, i
                 ));
             }
         }
     }
 
-    // Any float makes the sum a float.
     if numbers.iter().any(|n| matches!(n, Numeric::Float(_))) {
-        let sum = numbers.iter().map(|n| n.as_f64()).sum();
-        return Ok(Value::Number(sum));
+        let floats: Vec<f64> = numbers.iter().map(|n| n.as_f64()).collect();
+        return Ok(Value::Number(float_fold(&floats)));
     }
 
-    let mut sum: i64 = 0;
+    let mut acc = int_identity;
     for n in numbers {
         if let Numeric::Int(i) = n {
-            sum = sum
-                .checked_add(i)
-                .ok_or_else(|| "integer overflow in sum()".to_string())?;
+            acc = int_op(acc, i).ok_or_else(|| overflow_message.to_string())?;
         }
     }
 
-    Ok(Value::Int(sum))
+    Ok(Value::Int(acc))
+}
+
+/// Native implementation of Array.sum()
+/// Sums numeric array (error if non-numeric)
+pub fn native_array_sum(args: &[Value]) -> Result<Value, String> {
+    fold_numeric(
+        args,
+        "sum",
+        0,
+        i64::checked_add,
+        "integer overflow in sum()",
+        |floats| floats.iter().sum(),
+    )
 }
 
 /// Native implementation of Array.product()
 /// Multiplies a numeric array (1 if empty, error if non-numeric)
 pub fn native_array_product(args: &[Value]) -> Result<Value, String> {
-    if args.len() != 1 {
-        return Err(format!(
-            "product() expects no arguments, got {}",
-            args.len() - 1
-        ));
-    }
-
-    let array_ref = extract_receiver!(args, Array, "product")?;
-
-    let array = array_ref.borrow();
-
-    let mut numbers = Vec::with_capacity(array.len());
-    for (i, value) in array.iter().enumerate() {
-        match Numeric::from_value(value) {
-            Some(n) => numbers.push(n),
-            None => {
-                return Err(format!(
-                    "product() requires all elements to be numbers, but element at index {} is not",
-                    i
-                ));
-            }
-        }
-    }
-
-    // Any float makes the product a float.
-    if numbers.iter().any(|n| matches!(n, Numeric::Float(_))) {
-        let product = numbers.iter().map(|n| n.as_f64()).product();
-        return Ok(Value::Number(product));
-    }
-
-    let mut product: i64 = 1;
-    for n in numbers {
-        if let Numeric::Int(i) = n {
-            product = product
-                .checked_mul(i)
-                .ok_or_else(|| "integer overflow in *".to_string())?;
-        }
-    }
-
-    Ok(Value::Int(product))
+    fold_numeric(
+        args,
+        "product",
+        1,
+        i64::checked_mul,
+        "integer overflow in *",
+        |floats| floats.iter().product(),
+    )
 }
 
 /// Native implementation of Array.min()
