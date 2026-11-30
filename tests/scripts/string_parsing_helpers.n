@@ -1,0 +1,18 @@
+// Expected:
+// [a, b, , c]
+// [3, -14]
+// [1, -2]
+// []
+// true
+// false
+// false
+// cba
+
+print("a\r\nb\n\nc\n".lines())
+print("x=3, y=-14".ints())
+print("1-2".ints())
+print("no digits".ints())
+print("0123".isDigit())
+print("".isDigit())
+print("-1".isDigit())
+print("abc".reverse())

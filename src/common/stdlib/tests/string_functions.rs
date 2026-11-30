@@ -452,3 +452,93 @@ fn test_string_contains_wrong_arg_count() {
         vm.interpret(program.to_string())
     );
 }
+
+// ============================================================================
+// String.lines(), ints(), isDigit(), reverse()
+// ============================================================================
+
+fn run_output(program: &str) -> String {
+    let mut vm = VirtualMachine::new();
+    assert_eq!(InterpretResult::Ok, vm.interpret(program.to_string()));
+    vm.get_output()
+}
+
+#[test]
+fn test_string_lines_crlf() {
+    let program = r#"
+        print("a\r\nb\nc".lines())
+    "#;
+    assert_eq!("[a, b, c]", run_output(program));
+}
+
+#[test]
+fn test_string_lines_empty_lines() {
+    let program = r#"
+        print("a\n\nb\n".lines().size())
+        print("\n".lines().size())
+    "#;
+    assert_eq!("3\n1", run_output(program));
+}
+
+#[test]
+fn test_string_lines_empty_string() {
+    assert_eq!("[]", run_output(r#"print("".lines())"#));
+}
+
+#[test]
+fn test_string_ints_in_order() {
+    assert_eq!("[3, -14]", run_output(r#"print("x=3, y=-14".ints())"#));
+}
+
+#[test]
+fn test_string_ints_minus_before_digit() {
+    assert_eq!("[1, -2]", run_output(r#"print("1-2".ints())"#));
+}
+
+#[test]
+fn test_string_ints_none() {
+    assert_eq!("[]", run_output(r#"print("a - b".ints())"#));
+}
+
+#[test]
+fn test_string_ints_overflow() {
+    let mut vm = VirtualMachine::new();
+    assert_eq!(
+        InterpretResult::RuntimeError,
+        vm.interpret(r#""99999999999999999999".ints()"#.to_string())
+    );
+}
+
+#[test]
+fn test_string_is_digit() {
+    assert_eq!(
+        "true\ntrue",
+        run_output(
+            r#"print("0123".isDigit())
+print("7".isDigit())"#
+        )
+    );
+}
+
+#[test]
+fn test_string_is_digit_false() {
+    let program = r#"
+        print("".isDigit())
+        print("-1".isDigit())
+        print("1a".isDigit())
+    "#;
+    assert_eq!("false\nfalse\nfalse", run_output(program));
+}
+
+#[test]
+fn test_string_reverse() {
+    let program = r#"
+        print("abc".reverse())
+        print("".reverse())
+        print("héllo".reverse())
+    "#;
+    assert_eq!(
+        "cba\n\nollé h".replace("ollé h", "olléh"),
+        run_output(program)
+    );
+}

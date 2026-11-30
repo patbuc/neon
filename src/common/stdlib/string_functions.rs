@@ -557,3 +557,94 @@ pub fn string_chars_array(string: &str) -> Value {
     let chars: Vec<Value> = string.chars().map(|c| string!(c.to_string())).collect();
     Value::new_array(chars)
 }
+
+/// Native implementation of String.lines()
+/// Splits on `\n`, strips a trailing `\r` from each line, and drops one trailing empty line
+pub fn native_string_lines(args: &[Value]) -> Result<Value, String> {
+    if args.len() != 1 {
+        return Err(format!(
+            "lines() expects no arguments, got {}",
+            args.len() - 1
+        ));
+    }
+
+    let string = extract_receiver!(args, String, "lines")?;
+    let mut lines: Vec<&str> = string.split('\n').collect();
+    if lines.last() == Some(&"") {
+        lines.pop();
+    }
+    let values = lines
+        .into_iter()
+        .map(|line| string!(line.strip_suffix('\r').unwrap_or(line)))
+        .collect();
+    Ok(Value::new_array(values))
+}
+
+/// Native implementation of String.ints()
+/// Returns every match of `-?\d+` (ASCII digits) as an Int
+pub fn native_string_ints(args: &[Value]) -> Result<Value, String> {
+    if args.len() != 1 {
+        return Err(format!(
+            "ints() expects no arguments, got {}",
+            args.len() - 1
+        ));
+    }
+
+    let string = extract_receiver!(args, String, "ints")?;
+    let bytes = string.as_bytes();
+    let mut values = Vec::new();
+    let mut i = 0;
+    while i < bytes.len() {
+        if !bytes[i].is_ascii_digit() {
+            i += 1;
+            continue;
+        }
+        let start = if i > 0 && bytes[i - 1] == b'-' {
+            i - 1
+        } else {
+            i
+        };
+        let mut end = i;
+        while end < bytes.len() && bytes[end].is_ascii_digit() {
+            end += 1;
+        }
+        let text = &string[start..end];
+        let n = text
+            .parse::<i64>()
+            .map_err(|_| format!("ints() number '{}' does not fit in an integer", text))?;
+        values.push(Value::Int(n));
+        i = end;
+    }
+    Ok(Value::new_array(values))
+}
+
+/// Native implementation of String.isDigit()
+/// True for a non-empty string of ASCII digits only
+pub fn native_string_is_digit(args: &[Value]) -> Result<Value, String> {
+    if args.len() != 1 {
+        return Err(format!(
+            "isDigit() expects no arguments, got {}",
+            args.len() - 1
+        ));
+    }
+
+    let string = extract_receiver!(args, String, "isDigit")?;
+    Ok(Value::Boolean(
+        !string.is_empty() && string.bytes().all(|b| b.is_ascii_digit()),
+    ))
+}
+
+/// Native implementation of String.reverse()
+/// Returns the characters in reverse order
+pub fn native_string_reverse(args: &[Value]) -> Result<Value, String> {
+    if args.len() != 1 {
+        return Err(format!(
+            "reverse() expects no arguments, got {}",
+            args.len() - 1
+        ));
+    }
+
+    let string = extract_receiver!(args, String, "reverse")?;
+    let reversed: String = string.chars().rev().collect();
+    Ok(string!(reversed))
+}

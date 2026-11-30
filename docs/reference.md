@@ -1132,6 +1132,10 @@ print(queue.pop())   // a
 - `.toFloat()` - Convert to float
 - `.toBool()` - Convert to boolean (case-insensitive)
 - `.trim()` - Remove leading and trailing whitespace
+- `.lines()` - Split on `\n`, stripping a trailing `\r` from each line and dropping one trailing empty line
+- `.ints()` - Every integer in the string (`-?\d+`, ASCII digits) as an array of ints; a number that does not fit `i64` is a runtime error
+- `.isDigit()` - True for a non-empty string of ASCII digits only
+- `.reverse()` - The characters in reverse order
 - `.startsWith(prefix)` / `.endsWith(suffix)` - Check prefix / suffix
 - `.indexOf(substring)` - Position of the first occurrence, or `-1`
 - `.charCodeAt(index)` - Unicode code point of the character at `index`

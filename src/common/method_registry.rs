@@ -930,6 +930,42 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
     ),
     (
         "String",
+        "lines",
+        NativeCallable::InstanceMethod {
+            function: stdlib::string_functions::native_string_lines,
+            arity: 0,
+            returns: None,
+        },
+    ),
+    (
+        "String",
+        "ints",
+        NativeCallable::InstanceMethod {
+            function: stdlib::string_functions::native_string_ints,
+            arity: 0,
+            returns: None,
+        },
+    ),
+    (
+        "String",
+        "isDigit",
+        NativeCallable::InstanceMethod {
+            function: stdlib::string_functions::native_string_is_digit,
+            arity: 0,
+            returns: None,
+        },
+    ),
+    (
+        "String",
+        "reverse",
+        NativeCallable::InstanceMethod {
+            function: stdlib::string_functions::native_string_reverse,
+            arity: 0,
+            returns: Some(StaticType::String),
+        },
+    ),
+    (
+        "String",
         "startsWith",
         NativeCallable::InstanceMethod {
             function: stdlib::string_functions::native_string_starts_with,
