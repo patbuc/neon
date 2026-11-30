@@ -126,10 +126,13 @@ pub fn native_string_to_int(args: &[Value]) -> Result<Value, String> {
     };
     match parsed {
         Ok(num) => Ok(Value::Int(num)),
-        Err(_) => Err(format!(
-            "toInt() failed: '{}' is not a valid integer",
-            string
-        )),
+        Err(_) => Err(match args.get(1) {
+            Some(Value::Int(radix)) => format!(
+                "toInt() failed: '{}' is not a valid base-{} integer",
+                string, radix
+            ),
+            _ => format!("toInt() failed: '{}' is not a valid integer", string),
+        }),
     }
 }
 

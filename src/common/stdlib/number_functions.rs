@@ -1,12 +1,13 @@
 use crate::common::{Value, f64_fits_i64};
 use crate::{extract_receiver, string};
 
+#[allow(clippy::expect_used)]
 fn int_to_radix(n: i64, radix: u64) -> String {
     let mut magnitude = n.unsigned_abs();
     let mut digits = Vec::new();
     loop {
         let digit = (magnitude % radix) as u32;
-        digits.push(char::from_digit(digit, radix as u32).unwrap_or('0'));
+        digits.push(char::from_digit(digit, radix as u32).expect("digit is below the radix"));
         magnitude /= radix;
         if magnitude == 0 {
             break;
@@ -20,7 +21,8 @@ fn int_to_radix(n: i64, radix: u64) -> String {
 
 /// Native implementation of Number.toString()
 /// Converts a number to its string representation
-/// Handles edge case: removes trailing ".0" for integer values
+/// Removes the trailing ".0" for integer values; an int receiver with a
+/// radix argument (2 to 36) is written in that base
 pub fn native_number_to_string(args: &[Value]) -> Result<Value, String> {
     if args.len() > 2 {
         return Err(format!(

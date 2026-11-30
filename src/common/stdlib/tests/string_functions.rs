@@ -585,7 +585,7 @@ fn test_string_to_int_radix_errors() {
         ),
         (
             "\"12\".toInt(2)",
-            "toInt() failed: '12' is not a valid integer",
+            "toInt() failed: '12' is not a valid base-2 integer",
         ),
     ];
     for (program, message) in cases {
