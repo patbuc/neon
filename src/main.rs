@@ -6,6 +6,7 @@ use std::fs::{self, File};
 use std::path::Path;
 use std::{env, io};
 
+use neon::compiler::module_graph::EntryLocation;
 use neon::vm::{InterpretResult, VirtualMachine};
 
 #[allow(clippy::print_stderr)]
@@ -220,7 +221,9 @@ fn check_file(path: &str) {
     let source = read_file(path);
     let mut vm = VirtualMachine::new();
 
-    if vm.check_file(Path::new(path), source) == InterpretResult::CompileError {
+    if vm.check(EntryLocation::File(Path::new(path).to_path_buf()), source)
+        == InterpretResult::CompileError
+    {
         let formatted_errors = vm.get_formatted_errors(path);
         eprintln!("{}", formatted_errors);
         exit(65);
@@ -236,10 +239,10 @@ fn check_file_json(path: &str) {
             eprintln!("Failed to get the current directory: {}", err);
             exit(74);
         });
-        vm.check_in(&dir, source)
+        vm.check(EntryLocation::Directory(dir), source)
     } else {
         let source = read_file(path);
-        vm.check_file(Path::new(path), source)
+        vm.check(EntryLocation::File(Path::new(path).to_path_buf()), source)
     };
 
     println!(
