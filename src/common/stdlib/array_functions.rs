@@ -1396,6 +1396,46 @@ pub fn native_array_take(args: &[Value]) -> Result<Value, String> {
     Ok(Value::new_array(array[..end].to_vec()))
 }
 
+/// Native implementation of Array.combinations(k)
+/// Returns every k-element subset of the positions in index order.
+pub fn native_array_combinations(args: &[Value]) -> Result<Value, String> {
+    if args.len() != 2 {
+        return Err(format!(
+            "combinations() expects 1 argument (k), got {}",
+            args.len() - 1
+        ));
+    }
+
+    let array_ref = extract_receiver!(args, Array, "combinations")?;
+    let k = extract_integer_arg(args, 1, "k", "combinations")?;
+    if k < 0 {
+        return Err(format!("combinations() k must be non-negative, got {}", k));
+    }
+
+    let array = array_ref.borrow();
+    let n = array.len();
+    let k = usize::try_from(k).unwrap_or(usize::MAX);
+    let mut result = Vec::new();
+    if k > n {
+        return Ok(Value::new_array(result));
+    }
+
+    let mut indices: Vec<usize> = (0..k).collect();
+    loop {
+        result.push(Value::new_array(
+            indices.iter().map(|&i| array[i].clone()).collect(),
+        ));
+        let Some(pos) = (0..k).rev().find(|&i| indices[i] != i + n - k) else {
+            break;
+        };
+        indices[pos] += 1;
+        for j in pos + 1..k {
+            indices[j] = indices[j - 1] + 1;
+        }
+    }
+    Ok(Value::new_array(result))
+}
+
 /// Native implementation of Array.drop(n)
 /// Returns a new array with the first n elements removed, clamped to the
 /// array's length.

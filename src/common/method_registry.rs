@@ -503,6 +503,15 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
     ),
     (
         "Array",
+        "combinations",
+        NativeCallable::InstanceMethod {
+            function: stdlib::array_functions::native_array_combinations,
+            arity: 1,
+            returns: Some(StaticType::Array),
+        },
+    ),
+    (
+        "Array",
         "drop",
         NativeCallable::InstanceMethod {
             function: stdlib::array_functions::native_array_drop,

@@ -1490,3 +1490,37 @@ fn test_array_group_by_invalid_key_errors() {
         errors
     );
 }
+
+// ============================================================================
+// Array.combinations()
+// ============================================================================
+
+#[test]
+fn test_array_combinations_negative_errors() {
+    let mut vm = VirtualMachine::new();
+    assert_eq!(
+        InterpretResult::RuntimeError,
+        vm.interpret("[1, 2, 3].combinations(-1)".to_string())
+    );
+    let errors = vm.get_runtime_errors();
+    assert!(
+        errors.contains("combinations() k must be non-negative, got -1"),
+        "{}",
+        errors
+    );
+}
+
+#[test]
+fn test_array_combinations_non_integer_errors() {
+    let mut vm = VirtualMachine::new();
+    assert_eq!(
+        InterpretResult::RuntimeError,
+        vm.interpret("[1, 2, 3].combinations(1.5)".to_string())
+    );
+    let errors = vm.get_runtime_errors();
+    assert!(
+        errors.contains("combinations() k must be an integer, got 1.5"),
+        "{}",
+        errors
+    );
+}
