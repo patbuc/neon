@@ -934,7 +934,7 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
         NativeCallable::InstanceMethod {
             function: stdlib::string_functions::native_string_lines,
             arity: 0,
-            returns: None,
+            returns: Some(StaticType::Array),
         },
     ),
     (
@@ -943,7 +943,7 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
         NativeCallable::InstanceMethod {
             function: stdlib::string_functions::native_string_ints,
             arity: 0,
-            returns: None,
+            returns: Some(StaticType::Array),
         },
     ),
     (
@@ -952,7 +952,7 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
         NativeCallable::InstanceMethod {
             function: stdlib::string_functions::native_string_is_digit,
             arity: 0,
-            returns: None,
+            returns: Some(StaticType::Boolean),
         },
     ),
     (

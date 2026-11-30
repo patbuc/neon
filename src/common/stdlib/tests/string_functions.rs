@@ -472,6 +472,14 @@ fn test_string_lines_crlf() {
 }
 
 #[test]
+fn test_string_lines_strips_one_cr() {
+    let program = r#"
+        print("a\r\r\n".lines())
+    "#;
+    assert_eq!("[a\r]", run_output(program));
+}
+
+#[test]
 fn test_string_lines_empty_lines() {
     let program = r#"
         print("a\n\nb\n".lines().size())
@@ -507,6 +515,10 @@ fn test_string_ints_overflow() {
         InterpretResult::RuntimeError,
         vm.interpret(r#""99999999999999999999".ints()"#.to_string())
     );
+    assert_eq!(
+        "ints() number '99999999999999999999' does not fit in an integer",
+        vm.get_runtime_error().unwrap().message
+    );
 }
 
 #[test]
@@ -526,8 +538,10 @@ fn test_string_is_digit_false() {
         print("".isDigit())
         print("-1".isDigit())
         print("1a".isDigit())
+        print("٣".isDigit())
+        print("½".isDigit())
     "#;
-    assert_eq!("false\nfalse\nfalse", run_output(program));
+    assert_eq!("false\nfalse\nfalse\nfalse\nfalse", run_output(program));
 }
 
 #[test]
@@ -537,8 +551,5 @@ fn test_string_reverse() {
         print("".reverse())
         print("héllo".reverse())
     "#;
-    assert_eq!(
-        "cba\n\nollé h".replace("ollé h", "olléh"),
-        run_output(program)
-    );
+    assert_eq!("cba\n\nolléh", run_output(program));
 }
