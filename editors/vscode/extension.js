@@ -119,6 +119,26 @@ function diagnosticRange(lineText, line, column) {
   return new vscode.Range(new vscode.Position(line - 1, start), new vscode.Position(line - 1, end));
 }
 
+// An error neon reports at line 0 or column 0 has no location, so it goes at the start of its file. A file
+// that cannot be read keeps neon's column as it is.
+function rangeOf(checked, checkedLines, line, column) {
+  if (line < 1 || column < 1) {
+    return new vscode.Range(new vscode.Position(0, 0), new vscode.Position(0, 0));
+  }
+  if (!checkedLines.has(checked)) {
+    try {
+      checkedLines.set(checked, fs.readFileSync(checked, 'utf8').split('\n'));
+    } catch {
+      checkedLines.set(checked, null);
+    }
+  }
+  const lines = checkedLines.get(checked);
+  if (lines === null) {
+    return new vscode.Range(new vscode.Position(line - 1, column - 1), new vscode.Position(line - 1, column));
+  }
+  return diagnosticRange(lines[line - 1] ?? '', line, column);
+}
+
 function createChecker(diagnostics) {
   const contributions = new Map();
   const latestCheck = new Map();
@@ -158,13 +178,8 @@ function createChecker(diagnostics) {
     for (const { file, line, column, code, message } of errors) {
       const open = file === null ? document : openDocumentFor(file);
       const uri = open?.uri ?? vscode.Uri.file(file);
-      const checked = file ?? document.uri.fsPath;
-      if (!checkedLines.has(checked)) {
-        checkedLines.set(checked, fs.readFileSync(checked, 'utf8').split('\n'));
-      }
-      const lineText = checkedLines.get(checked)[line - 1] ?? '';
       const diagnostic = new vscode.Diagnostic(
-        diagnosticRange(lineText, line, column),
+        rangeOf(file ?? document.uri.fsPath, checkedLines, line, column),
         message,
         vscode.DiagnosticSeverity.Error,
       );
@@ -186,6 +201,7 @@ function createChecker(diagnostics) {
     if (latestCheck.get(key) !== run) {
       return;
     }
+    latestCheck.delete(key);
     setContributions(key, new Map());
     if (notifyFailure(neonPath, result, 'checking')) {
       return;
@@ -204,7 +220,7 @@ function createChecker(diagnostics) {
 
   function close(document) {
     const key = document.uri.toString();
-    latestCheck.set(key, ++runs);
+    latestCheck.delete(key);
     setContributions(key, new Map());
   }
 

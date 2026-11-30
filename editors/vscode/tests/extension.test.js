@@ -337,12 +337,8 @@ test('reports a formatter that dies from a signal', async () => {
   }
 });
 
-function neonDocument(file, text) {
-  return {
-    languageId: 'neon',
-    uri: Uri.file(file),
-    lineAt: (line) => ({ text: (text ?? fs.readFileSync(file, 'utf8')).split('\n')[line] }),
-  };
+function neonDocument(file) {
+  return { languageId: 'neon', uri: Uri.file(file) };
 }
 
 async function until(condition) {
@@ -684,6 +680,103 @@ test('places a module\'s error from the file on disk, not its unsaved buffer', a
     const [diagnostic] = entries.get(m.uri.toString());
     assert.deepStrictEqual(diagnostic.range.start, new Position(2, 13));
     assert.deepStrictEqual(diagnostic.range.end, new Position(2, 14));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('places an error without a location at the start of its file', async () => {
+  const dir = writeProject({ 'main.n': 'print(1)\n' });
+  try {
+    const entries = activateExtension();
+    neonPath = stubNeon(
+      dir,
+      'neon',
+      `echo '[{"file":null,"line":0,"column":0,"code":"E0001","message":"bad"}]'\nexit 65`,
+    );
+    const document = neonDocument(path.join(dir, 'main.n'));
+    await handlers.save(document);
+    const [diagnostic] = entries.get(document.uri.toString());
+    assert.deepStrictEqual(diagnostic.range.start, new Position(0, 0));
+    assert.deepStrictEqual(diagnostic.range.end, new Position(0, 0));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('places an error in a file that cannot be read without converting its column', async () => {
+  const dir = writeProject({ 'main.n': 'print(1)\n' });
+  try {
+    const entries = activateExtension();
+    const gone = path.join(dir, 'gone.n');
+    neonPath = stubNeon(
+      dir,
+      'neon',
+      `echo '[{"file":"${gone}","line":3,"column":5,"code":"E0001","message":"bad"}]'\nexit 65`,
+    );
+    await handlers.save(neonDocument(path.join(dir, 'main.n')));
+    const [diagnostic] = entries.get(Uri.file(gone).toString());
+    assert.deepStrictEqual(diagnostic.range.start, new Position(2, 4));
+    assert.deepStrictEqual(diagnostic.range.end, new Position(2, 5));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('reports a checker that dies from a signal', async () => {
+  const dir = writeProject({ 'main.n': 'print(1)\n' });
+  try {
+    const entries = activateExtension();
+    neonPath = stubNeon(dir, 'neon', 'kill -SEGV $$');
+    await handlers.save(neonDocument(path.join(dir, 'main.n')));
+    assert.strictEqual(entries.size, 0);
+    assert.strictEqual(errors.length, 1);
+    assert.match(errors[0], /SIGSEGV.*checking/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('reports a checker that exits with a foreign code', async () => {
+  const dir = writeProject({ 'main.n': 'print(1)\n' });
+  try {
+    const entries = activateExtension();
+    neonPath = stubNeon(dir, 'neon', 'exit 2');
+    await handlers.save(neonDocument(path.join(dir, 'main.n')));
+    assert.strictEqual(entries.size, 0);
+    assert.strictEqual(errors.length, 1);
+    assert.match(errors[0], /exited with code 2 while checking/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('reports check output that is not a JSON array', async () => {
+  const dir = writeProject({ 'main.n': 'print(1)\n' });
+  try {
+    const entries = activateExtension();
+    neonPath = stubNeon(dir, 'neon', `echo '{}'`);
+    await handlers.save(neonDocument(path.join(dir, 'main.n')));
+    assert.strictEqual(entries.size, 0);
+    assert.strictEqual(errors.length, 1);
+    assert.match(errors[0], /Could not read the output.*expected a JSON array/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('shows a check failure again after a clean check', async () => {
+  const dir = writeProject({ 'main.n': 'print(1)\n' });
+  try {
+    activateExtension();
+    const mode = path.join(dir, 'mode');
+    neonPath = stubNeon(dir, 'neon', `code=$(cat '${mode}')\n[ "$code" = 0 ] && echo '[]'\nexit $code`);
+    const document = neonDocument(path.join(dir, 'main.n'));
+    for (const code of ['2', '2', '0', '2']) {
+      fs.writeFileSync(mode, code);
+      await handlers.save(document);
+    }
+    assert.strictEqual(errors.length, 2);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
