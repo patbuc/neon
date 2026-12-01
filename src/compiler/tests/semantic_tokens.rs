@@ -432,6 +432,22 @@ fn types_trailing_block_parameters() {
 }
 
 #[test]
+fn leaves_hidden_tuple_parameter_out() {
+    let found = tokens("[[1, 2]].forEach { (a, b) -> print(a + b) }\n");
+
+    assert_eq!(
+        vec![
+            "1:21 1 variable [declaration, readonly]",
+            "1:24 1 variable [declaration, readonly]",
+            "1:30 5 function [defaultLibrary]",
+            "1:36 1 variable [readonly]",
+            "1:40 1 variable [readonly]",
+        ],
+        found
+    );
+}
+
+#[test]
 fn types_lambda_parameters() {
     let found = tokens("val f = fn(p, q) { p + q }\n");
 

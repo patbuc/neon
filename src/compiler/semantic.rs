@@ -10,8 +10,8 @@ use crate::common::static_type::StaticType;
 /// and resolves every name use to where it lives at runtime.
 use crate::compiler::ast::{
     Binding, EnumVariant, Expr, IfExprElse, InterpolationPart, MatchArm, MatchArmBody,
-    MatchPattern, NamedArgument, NodeId, Param, Pattern, Stmt, StructField, UnaryOp,
-    default_field_names, positional_minimum, val_field_names,
+    MatchPattern, NamedArgument, NodeId, Param, Pattern, Stmt, StructField, TUPLE_PARAM_PREFIX,
+    UnaryOp, default_field_names, positional_minimum, val_field_names,
 };
 use crate::compiler::exports::{Export, ExportTable};
 use crate::compiler::global_env::GlobalEnv;
@@ -350,7 +350,7 @@ impl SemanticAnalyzer {
         info: TokenInfo,
         declaration: bool,
     ) {
-        if !self.record_tokens {
+        if !self.record_tokens || name.starts_with(TUPLE_PARAM_PREFIX) {
             return;
         }
         let token = SemanticToken {
