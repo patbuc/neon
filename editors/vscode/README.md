@@ -65,8 +65,9 @@ number token lands in the wrong scope. The differential test looks for the Neon 
 `target/debug/neon`; set `NEON_BIN` to point at a different build.
 
 `npm test` also runs `tests/extension.test.js` with `node --test`. Like the differential test, the
-extension tests use the binary at `target/debug/neon`, or `NEON_BIN` when set. `tests/snippets.test.js` expands every snippet with its
-placeholder defaults and checks that `neon --check` accepts the result and `neon fmt` leaves it unchanged.
+extension tests use the binary at `target/debug/neon`, or `NEON_BIN` when set.
+`tests/snippets.test.js` expands every snippet with its placeholder defaults and checks that
+`neon --check` accepts the result and `neon fmt` leaves it unchanged.
 
 ## Release
 
