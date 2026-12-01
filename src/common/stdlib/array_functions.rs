@@ -1396,6 +1396,119 @@ pub fn native_array_take(args: &[Value]) -> Result<Value, String> {
     Ok(Value::new_array(array[..end].to_vec()))
 }
 
+/// C(n, k) for k <= n, stopping early once it passes MAX_ARRAY_LEN.
+fn combination_count(n: usize, k: usize) -> u64 {
+    let k = k.min(n - k) as u64;
+    let n = n as u64;
+    let mut count = 1;
+    for i in 0..k {
+        count = count * (n - i) / (i + 1);
+        if count > MAX_ARRAY_LEN as u64 {
+            break;
+        }
+    }
+    count
+}
+
+/// n!, stopping early once it passes MAX_ARRAY_LEN.
+fn permutation_count(n: usize) -> u64 {
+    let mut count = 1;
+    for i in 2..=n as u64 {
+        count *= i;
+        if count > MAX_ARRAY_LEN as u64 {
+            break;
+        }
+    }
+    count
+}
+
+/// Native implementation of Array.combinations(k)
+/// Returns every k-element subset of the positions in index order.
+pub fn native_array_combinations(args: &[Value]) -> Result<Value, String> {
+    if args.len() != 2 {
+        return Err(format!(
+            "combinations() expects 1 argument (k), got {}",
+            args.len() - 1
+        ));
+    }
+
+    let array_ref = extract_receiver!(args, Array, "combinations")?;
+    let k = extract_integer_arg(args, 1, "k", "combinations")?;
+    if k < 0 {
+        return Err(format!("combinations() k must be non-negative, got {}", k));
+    }
+
+    let array = array_ref.borrow();
+    let n = array.len();
+    let k = usize::try_from(k).unwrap_or(usize::MAX);
+    let mut result = Vec::new();
+    if k > n {
+        return Ok(Value::new_array(result));
+    }
+
+    if combination_count(n, k) > MAX_ARRAY_LEN as u64 {
+        return Err(format!(
+            "combinations() result exceeds {} arrays",
+            MAX_ARRAY_LEN
+        ));
+    }
+
+    let mut indices: Vec<usize> = (0..k).collect();
+    loop {
+        result.push(Value::new_array(
+            indices.iter().map(|&i| array[i].clone()).collect(),
+        ));
+        let Some(pos) = (0..k).rev().find(|&i| indices[i] != i + n - k) else {
+            break;
+        };
+        indices[pos] += 1;
+        for j in pos + 1..k {
+            indices[j] = indices[j - 1] + 1;
+        }
+    }
+    Ok(Value::new_array(result))
+}
+
+/// Native implementation of Array.permutations()
+/// Returns every ordering of the positions in index order.
+pub fn native_array_permutations(args: &[Value]) -> Result<Value, String> {
+    if args.len() != 1 {
+        return Err(format!(
+            "permutations() expects 0 arguments, got {}",
+            args.len() - 1
+        ));
+    }
+
+    let array_ref = extract_receiver!(args, Array, "permutations")?;
+    let array = array_ref.borrow();
+    let n = array.len();
+    if permutation_count(n) > MAX_ARRAY_LEN as u64 {
+        return Err(format!(
+            "permutations() result exceeds {} arrays",
+            MAX_ARRAY_LEN
+        ));
+    }
+
+    let mut indices: Vec<usize> = (0..n).collect();
+    let mut result = Vec::new();
+    loop {
+        result.push(Value::new_array(
+            indices.iter().map(|&i| array[i].clone()).collect(),
+        ));
+        let Some(pivot) = (1..n).rev().find(|&i| indices[i - 1] < indices[i]) else {
+            break;
+        };
+        let pivot = pivot - 1;
+        let mut swap = n - 1;
+        while indices[swap] < indices[pivot] {
+            swap -= 1;
+        }
+        indices.swap(pivot, swap);
+        indices[pivot + 1..].reverse();
+    }
+    Ok(Value::new_array(result))
+}
+
 /// Native implementation of Array.drop(n)
 /// Returns a new array with the first n elements removed, clamped to the
 /// array's length.
