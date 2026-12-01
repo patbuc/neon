@@ -22,6 +22,17 @@ pub(crate) struct Compiled {
     pub(crate) env: GlobalEnv,
 }
 
+/// The import graph with every imported module compiled, ready for the
+/// entry module to be compiled or analyzed against `env` and `exports`.
+struct CompiledImports {
+    graph: ModuleGraph,
+    entry_file: Option<Rc<str>>,
+    env: GlobalEnv,
+    exports: HashMap<PathBuf, ExportTable>,
+    modules: Vec<Chunk>,
+    module_slot_counts: Vec<u32>,
+}
+
 impl Compiler {
     pub fn new() -> Compiler {
         Compiler::default()
@@ -56,6 +67,32 @@ impl Compiler {
         entry: EntryLocation,
         env: &GlobalEnv,
     ) -> Option<Compiled> {
+        let imports = self.compile_imports(source, entry, env)?;
+        let (entry_module, _) = Self::split_entry(&imports.graph);
+        let (entry, mut env, _) = match self.compile_unit(
+            entry_module,
+            &imports.env,
+            &imports.exports,
+            imports.entry_file.clone(),
+        ) {
+            Ok(unit) => unit,
+            Err(errors) => return self.fail(errors),
+        };
+        env.modules = imports.exports;
+        Some(Compiled {
+            modules: imports.modules,
+            module_slot_counts: imports.module_slot_counts,
+            entry,
+            env,
+        })
+    }
+
+    fn compile_imports(
+        &mut self,
+        source: &str,
+        entry: EntryLocation,
+        env: &GlobalEnv,
+    ) -> Option<CompiledImports> {
         // Pass 1: Resolve the module graph (parses every module)
         // Pass 2: Semantic analysis
         // Pass 3: Code generation
@@ -77,7 +114,7 @@ impl Compiler {
         let mut exports = std::mem::take(&mut env.modules);
         let mut modules = Vec::new();
         let mut module_slot_counts = Vec::new();
-        let (entry_module, imported) = Self::split_entry(&graph);
+        let (_, imported) = Self::split_entry(&graph);
         for module in imported {
             if exports.contains_key(&module.path) {
                 continue;
@@ -127,17 +164,13 @@ impl Compiler {
             module_slot_counts.push(env.slot_count);
         }
 
-        let (entry, mut env, _) = match self.compile_unit(entry_module, &env, &exports, entry_file)
-        {
-            Ok(unit) => unit,
-            Err(errors) => return self.fail(errors),
-        };
-        env.modules = exports;
-        Some(Compiled {
+        Some(CompiledImports {
+            graph,
+            entry_file,
+            env,
+            exports,
             modules,
             module_slot_counts,
-            entry,
-            env,
         })
     }
 
@@ -148,16 +181,8 @@ impl Compiler {
         exports: &HashMap<PathBuf, ExportTable>,
         file: Option<Rc<str>>,
     ) -> CompilationResult<(Chunk, GlobalEnv, ExportTable)> {
-        let imports = module
-            .imports
-            .iter()
-            .filter_map(|(id, path)| Some((*id, exports.get(path)?.clone())))
-            .collect();
-
         // Phase 2: Semantic analysis
-        let mut analyzer = SemanticAnalyzer::new();
-        analyzer.seed(env);
-        analyzer.seed_imports(imports);
+        let mut analyzer = Self::analyzer(module, env, exports);
         let resolutions = analyzer.analyze(&module.ast)?;
 
         // Phase 3: Code generation
@@ -175,6 +200,22 @@ impl Compiler {
         );
         let new_env = analyzer.snapshot_env(resolutions, decl_slots, env.slot_count);
         Ok((chunk, new_env, table))
+    }
+
+    fn analyzer(
+        module: &Module,
+        env: &GlobalEnv,
+        exports: &HashMap<PathBuf, ExportTable>,
+    ) -> SemanticAnalyzer {
+        let imports = module
+            .imports
+            .iter()
+            .filter_map(|(id, path)| Some((*id, exports.get(path)?.clone())))
+            .collect();
+        let mut analyzer = SemanticAnalyzer::new();
+        analyzer.seed(env);
+        analyzer.seed_imports(imports);
+        analyzer
     }
 
     fn file_name(path: &Path) -> Rc<str> {

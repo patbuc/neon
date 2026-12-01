@@ -10,8 +10,8 @@ use crate::common::static_type::StaticType;
 /// and resolves every name use to where it lives at runtime.
 use crate::compiler::ast::{
     Binding, EnumVariant, Expr, IfExprElse, InterpolationPart, MatchArm, MatchArmBody,
-    MatchPattern, NamedArgument, NodeId, Pattern, Stmt, StructField, UnaryOp, default_field_names,
-    positional_minimum, val_field_names,
+    MatchPattern, NamedArgument, NodeId, Param, Pattern, Stmt, StructField, UnaryOp,
+    default_field_names, positional_minimum, val_field_names,
 };
 use crate::compiler::exports::{Export, ExportTable};
 use crate::compiler::global_env::GlobalEnv;
@@ -593,7 +593,7 @@ impl SemanticAnalyzer {
                 continue;
             }
 
-            let takes_self = params.first().map(String::as_str) == Some("self");
+            let takes_self = params.first().map(|p| p.name.as_str()) == Some("self");
             if is_builtin_type && !takes_self {
                 self.push_error(CompilationError::new(
                     CompilationPhase::Semantic,
@@ -1301,6 +1301,7 @@ impl SemanticAnalyzer {
                 field,
                 optional,
                 location,
+                ..
             } => {
                 self.resolve_get_field(object, field, *optional, *location);
             }
@@ -1309,6 +1310,7 @@ impl SemanticAnalyzer {
                 field,
                 value,
                 location,
+                ..
             }
             | Expr::CompoundAssignField {
                 object,
@@ -1696,7 +1698,7 @@ impl SemanticAnalyzer {
     fn resolve_function_declaration(
         &mut self,
         id: NodeId,
-        params: &[String],
+        params: &[Param],
         body: &[Stmt],
         location: SourceLocation,
     ) {
@@ -1743,7 +1745,7 @@ impl SemanticAnalyzer {
     fn resolve_function_body(
         &mut self,
         id: NodeId,
-        params: &[String],
+        params: &[Param],
         body: &[Stmt],
         location: SourceLocation,
         self_type: Option<&str>,
@@ -1775,16 +1777,15 @@ impl SemanticAnalyzer {
         // except a leading `self` inside an impl method, which is typed as
         // the struct being implemented.
         for (i, param) in params.iter().enumerate() {
-            let param_location = location; // Use function location for params
-            let param_type = if i == 0 && param == "self" {
+            let param_type = if i == 0 && param.name == "self" {
                 self_type.map(StaticType::from_name)
             } else {
                 None
             };
             let is_typed_self = param_type.is_some();
-            self.define_type(param, param_type);
+            self.define_type(&param.name, param_type);
             let decl_id =
-                self.define_symbol(param.clone(), SymbolKind::Parameter, false, param_location);
+                self.define_symbol(param.name.clone(), SymbolKind::Parameter, false, location);
             if is_typed_self {
                 self.fixed_decls.insert(decl_id);
             }
@@ -3696,8 +3697,8 @@ fn unknown_method_error(
 
 /// True when `params`/`implicit_it` make a function own the name `it` in
 /// its own scope, hiding any enclosing block's `it` from its body.
-fn owns_it(params: &[String], implicit_it: bool) -> bool {
-    implicit_it || params.iter().any(|param| param == "it")
+fn owns_it(params: &[Param], implicit_it: bool) -> bool {
+    implicit_it || params.iter().any(|param| param.name == "it")
 }
 
 /// Whether a trailing block's own body - not a nested block's or function's,

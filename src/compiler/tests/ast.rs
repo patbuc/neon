@@ -1,5 +1,5 @@
 use super::helpers::dummy_location;
-use crate::compiler::ast::{BinaryOp, Binding, Expr, NodeId, Pattern, Stmt};
+use crate::compiler::ast::{BinaryOp, Binding, Expr, NodeId, Param, Pattern, Stmt};
 
 #[test]
 fn test_expr_binary() {
@@ -55,7 +55,12 @@ fn test_stmt_val() {
 fn test_stmt_fn() {
     let stmt = Stmt::Fn {
         name: "foo".to_string(),
-        params: vec!["a".to_string(), "b".to_string()],
+        params: ["a", "b"]
+            .map(|name| Param {
+                name: name.to_string(),
+                location: dummy_location(),
+            })
+            .to_vec(),
         body: vec![],
         id: NodeId(0),
         location: dummy_location(),
