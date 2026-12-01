@@ -1,0 +1,7 @@
+// Expected:
+// before
+// Expected runtime error: Cannot assign to a range index: slice assignment is not supported.
+
+print("before")
+val a = [1, 2, 3]
+a[0..2] = [9]

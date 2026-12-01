@@ -223,7 +223,7 @@ The `std/` entries are builtin modules: `use "std/math"` binds `math`,
 then call `math.abs(x)`. Exports are values: `val abs = math.abs`, `xs.map(math.abs)`.
 
 - **Global:** `print(a, b, ...)`, `write(a, b, ...)` (print without the newline), `assert(cond)` / `assert(cond, message)` (runtime error unless `cond` is truthy), `sleep(ms)`, `args` (array of script arguments, strings)
-- **String:** `size`, `isEmpty`, `substring(start, end)`, `replace(old, new)`,
+- **String:** `size`, `isEmpty`, `substring(start, end)` (a range index does the same), `replace(old, new)`,
   `split()` (on Unicode whitespace) / `split(sep)`, `trim`, `startsWith`, `endsWith`, `indexOf`,
   `lastIndexOf`, `contains`, `charCodeAt(index)`, `String.fromCharCode(n)`,
   `repeat(n)`, `padStart(len, fill)`, `padEnd(len, fill)`, `chars()`,
@@ -232,7 +232,7 @@ then call `math.abs(x)`. Exports are values: `val abs = math.abs`, `xs.map(math.
 - **Number:** `toString` / `toString(radix)` (int only), `toInt`, `toFloat`
 - **Boolean:** `toString`
 - **Array:** `Array(n, init)`, `push`, `pop`, `removeAt`, `insert(i, x)`, `remove`, `size`, `isEmpty`, `contains`, `sort()` / `sort(cmp)`,
-  `reverse`, `sorted()` / `sorted(cmp)`, `reversed`, `concat(other)`, `toSet()`, `toMap()`, `slice(start, end)`, `join(sep)`, `indexOf`, `sum`, `product`, `min`, `max`,
+  `reverse`, `sorted()` / `sorted(cmp)`, `reversed`, `concat(other)`, `toSet()`, `toMap()`, `slice(start, end)` (a range index does the same), `join(sep)`, `indexOf`, `sum`, `product`, `min`, `max`,
   `map(fn)`, `filter(fn)`, `reduce(initial, fn)`, `forEach(fn)`, `flatMap(fn)`,
   `find(fn)`, `findIndex(fn)`, `count(fn)`, `some(fn)`, `every(fn)`, `flat()`, `copy()`, `take(n)`, `drop(n)`,
   `combinations(k)`, `permutations()`, `first()`, `last()`, `chunked(n)`, `zip(other)`, `withIndex()`, `sortBy(fn)`,

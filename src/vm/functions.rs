@@ -1,6 +1,8 @@
 use crate::common::constants::{MAX_FRAMES, MAX_NATIVE_CALL_DEPTH};
 use crate::common::method_registry::NativeCallable;
 use crate::common::runtime_error::RuntimeError;
+use crate::common::stdlib::array_functions::native_array_slice;
+use crate::common::stdlib::string_functions::native_string_substring;
 use crate::common::{
     GeneratorState, MapKey, NativeCallError, NativeContext, ObjError, ObjGenerator, ObjInstance,
     ObjNativeFunction, ObjStruct, Value, compare_int_and_float, compare_ordered, f64_fits_i64,
@@ -2360,6 +2362,25 @@ impl VirtualMachine {
         let collection_value = self.pop();
 
         match &collection_value {
+            Value::Array(_) | Value::String(_) if matches!(index_value, Value::Range(_)) => {
+                let Value::Range(range) = &index_value else {
+                    return Err(self.runtime_error("Expected a range index.".to_string()));
+                };
+                // An inclusive end of -1 means "through the last element", so it
+                // can't become 0 by adding one.
+                let end = match (range.inclusive, range.end) {
+                    (false, end) => end,
+                    (true, -1) => i64::MAX,
+                    (true, end) => end.saturating_add(1),
+                };
+                let args = [collection_value.clone(), int!(range.start), int!(end)];
+                let result = match &collection_value {
+                    Value::Array(_) => native_array_slice(&args),
+                    _ => native_string_substring(&args),
+                };
+                self.push(result.map_err(|m| self.runtime_error(m))?);
+                Ok(())
+            }
             Value::Map(map_ref) => {
                 let key = MapKey::from_value(&index_value, "map key")
                     .map_err(|m| self.runtime_error(m))?;
@@ -2415,6 +2436,12 @@ impl VirtualMachine {
         let collection_value = self.pop();
 
         match &collection_value {
+            Value::Array(_) | Value::String(_) if matches!(index_value, Value::Range(_)) => {
+                Err(self.runtime_error(
+                    "Cannot assign to a range index: slice assignment is not supported."
+                        .to_string(),
+                ))
+            }
             Value::Map(map_ref) => {
                 let key = MapKey::from_value(&index_value, "map key")
                     .map_err(|m| self.runtime_error(m))?;
