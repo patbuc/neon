@@ -1543,3 +1543,33 @@ fn test_array_permutations_argument_errors() {
         errors
     );
 }
+
+#[test]
+fn test_array_permutations_too_many_errors() {
+    let mut vm = VirtualMachine::new();
+    assert_eq!(
+        InterpretResult::RuntimeError,
+        vm.interpret("Array(12, 0).permutations()".to_string())
+    );
+    let errors = vm.get_runtime_errors();
+    assert!(
+        errors.contains("permutations() result exceeds 100000000 arrays"),
+        "{}",
+        errors
+    );
+}
+
+#[test]
+fn test_array_combinations_too_many_errors() {
+    let mut vm = VirtualMachine::new();
+    assert_eq!(
+        InterpretResult::RuntimeError,
+        vm.interpret("Array(40, 0).combinations(20)".to_string())
+    );
+    let errors = vm.get_runtime_errors();
+    assert!(
+        errors.contains("combinations() result exceeds 100000000 arrays"),
+        "{}",
+        errors
+    );
+}

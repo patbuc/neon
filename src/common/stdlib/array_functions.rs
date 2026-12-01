@@ -1396,6 +1396,32 @@ pub fn native_array_take(args: &[Value]) -> Result<Value, String> {
     Ok(Value::new_array(array[..end].to_vec()))
 }
 
+/// C(n, k) for k <= n, stopping early once it passes MAX_ARRAY_LEN.
+fn combination_count(n: usize, k: usize) -> u64 {
+    let k = k.min(n - k) as u64;
+    let n = n as u64;
+    let mut count = 1;
+    for i in 0..k {
+        count = count * (n - i) / (i + 1);
+        if count > MAX_ARRAY_LEN as u64 {
+            break;
+        }
+    }
+    count
+}
+
+/// n!, stopping early once it passes MAX_ARRAY_LEN.
+fn permutation_count(n: usize) -> u64 {
+    let mut count = 1;
+    for i in 2..=n as u64 {
+        count *= i;
+        if count > MAX_ARRAY_LEN as u64 {
+            break;
+        }
+    }
+    count
+}
+
 /// Native implementation of Array.combinations(k)
 /// Returns every k-element subset of the positions in index order.
 pub fn native_array_combinations(args: &[Value]) -> Result<Value, String> {
@@ -1418,6 +1444,13 @@ pub fn native_array_combinations(args: &[Value]) -> Result<Value, String> {
     let mut result = Vec::new();
     if k > n {
         return Ok(Value::new_array(result));
+    }
+
+    if combination_count(n, k) > MAX_ARRAY_LEN as u64 {
+        return Err(format!(
+            "combinations() result exceeds {} arrays",
+            MAX_ARRAY_LEN
+        ));
     }
 
     let mut indices: Vec<usize> = (0..k).collect();
@@ -1449,6 +1482,13 @@ pub fn native_array_permutations(args: &[Value]) -> Result<Value, String> {
     let array_ref = extract_receiver!(args, Array, "permutations")?;
     let array = array_ref.borrow();
     let n = array.len();
+    if permutation_count(n) > MAX_ARRAY_LEN as u64 {
+        return Err(format!(
+            "permutations() result exceeds {} arrays",
+            MAX_ARRAY_LEN
+        ));
+    }
+
     let mut indices: Vec<usize> = (0..n).collect();
     let mut result = Vec::new();
     loop {
