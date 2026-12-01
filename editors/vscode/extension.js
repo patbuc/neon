@@ -1,6 +1,7 @@
 'use strict';
 
 const { execFile } = require('child_process');
+const fs = require('fs');
 const vscode = require('vscode');
 
 const PARSE_ERROR_EXIT = 65;
@@ -15,11 +16,11 @@ function notifyOnce(neonPath, key, message) {
   vscode.window.showErrorMessage(message);
 }
 
-function runNeonFmt(neonPath, text, token) {
+function runNeon(neonPath, args, input, token) {
   return new Promise((resolve) => {
     let sub;
     let cancelled = false;
-    const child = execFile(neonPath, ['fmt', '-'], { maxBuffer: 64 * 1024 * 1024 }, (error, stdout) => {
+    const child = execFile(neonPath, args, { maxBuffer: 64 * 1024 * 1024 }, (error, stdout) => {
       sub?.dispose();
       if (error && typeof error.code !== 'number' && !error.signal) {
         resolve({ code: null, signal: null, cancelled, stdout: '', error });
@@ -35,38 +36,51 @@ function runNeonFmt(neonPath, text, token) {
     }
     // A child that exits without reading all of stdin fails this write with EPIPE; its exit, reported above, decides the outcome.
     child.stdin.on('error', () => {});
-    child.stdin.end(text);
+    child.stdin.end(input);
   });
 }
 
-async function provideDocumentFormattingEdits(document, options, token) {
-  const neonPath = vscode.workspace.getConfiguration('neon').get('path');
-  const text = document.getText();
-  const { code, signal, cancelled, stdout, error } = await runNeonFmt(neonPath, text, token);
+function notifySpawnError(neonPath, error) {
+  const message =
+    error.code === 'ENOENT'
+      ? `Could not run "${neonPath}". Set the neon.path setting to the neon binary.`
+      : error.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER'
+        ? `The output of "${neonPath}" was too large to use.`
+        : `Could not run "${neonPath}": ${error.message}`;
+  notifyOnce(neonPath, error.code, message);
+}
+
+// Reports a failed run and returns true, or returns false when the exit is 0 or a parse error (65).
+function notifyFailure(neonPath, { code, signal, cancelled, error }, verb) {
   if (error) {
-    const message =
-      error.code === 'ENOENT'
-        ? `Could not run "${neonPath}". Set the neon.path setting to the neon binary.`
-        : error.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER'
-          ? `The output of "${neonPath}" was too large to use.`
-          : `Could not run "${neonPath}": ${error.message}`;
-    notifyOnce(neonPath, error.code, message);
-    return [];
+    notifySpawnError(neonPath, error);
+    return true;
   }
   if (signal) {
     if (!cancelled) {
-      notifyOnce(neonPath, signal, `"${neonPath}" was killed by ${signal} while formatting.`);
+      notifyOnce(neonPath, signal, `"${neonPath}" was killed by ${signal} while ${verb}.`);
     }
-    return [];
+    return true;
   }
   if (code !== 0 && code !== PARSE_ERROR_EXIT) {
     notifyOnce(
       neonPath,
       code,
-      `"${neonPath}" exited with code ${code} while formatting. Check the neon.path setting and the binary.`,
+      `"${neonPath}" exited with code ${code} while ${verb}. Check the neon.path setting and the binary.`,
     );
+    return true;
+  }
+  return false;
+}
+
+async function provideDocumentFormattingEdits(document, options, token) {
+  const neonPath = vscode.workspace.getConfiguration('neon').get('path');
+  const text = document.getText();
+  const result = await runNeon(neonPath, ['fmt', '-'], text, token);
+  if (notifyFailure(neonPath, result, 'formatting')) {
     return [];
   }
+  const { code, stdout } = result;
   notified = undefined;
   if (code !== 0 || stdout === text) {
     return [];
@@ -75,7 +89,159 @@ async function provideDocumentFormattingEdits(document, options, token) {
   return [vscode.TextEdit.replace(new vscode.Range(new vscode.Position(0, 0), end), stdout)];
 }
 
+function parseCheckOutput(stdout) {
+  const errors = JSON.parse(stdout);
+  if (!Array.isArray(errors)) {
+    throw new Error('expected a JSON array');
+  }
+  return errors;
+}
+
+function isNeonFile(document) {
+  return document.languageId === 'neon' && document.uri.scheme === 'file';
+}
+
+function openDocumentFor(file) {
+  return vscode.workspace.textDocuments.find((document) => {
+    try {
+      return isNeonFile(document) && fs.realpathSync(document.uri.fsPath) === file;
+    } catch {
+      return false;
+    }
+  });
+}
+
+// neon columns count Unicode characters; VS Code positions count UTF-16 units.
+function diagnosticRange(lineText, line, column) {
+  const chars = Array.from(lineText);
+  const start = chars.slice(0, column - 1).join('').length;
+  const end = start + (chars[column - 1]?.length ?? 1);
+  return new vscode.Range(new vscode.Position(line - 1, start), new vscode.Position(line - 1, end));
+}
+
+// An error neon reports at line 0 or column 0 has no location, so it goes at the start of its file. A file
+// that cannot be read keeps neon's column as it is.
+function rangeOf(checked, checkedLines, line, column) {
+  if (line < 1 || column < 1) {
+    return new vscode.Range(new vscode.Position(0, 0), new vscode.Position(0, 0));
+  }
+  if (!checkedLines.has(checked)) {
+    try {
+      checkedLines.set(checked, fs.readFileSync(checked, 'utf8').split('\n'));
+    } catch {
+      checkedLines.set(checked, null);
+    }
+  }
+  const lines = checkedLines.get(checked);
+  if (lines === null) {
+    return new vscode.Range(new vscode.Position(line - 1, column - 1), new vscode.Position(line - 1, column));
+  }
+  return diagnosticRange(lines[line - 1] ?? '', line, column);
+}
+
+function createChecker(diagnostics) {
+  const contributions = new Map();
+  const latestCheck = new Map();
+  let runs = 0;
+
+  function setContributions(key, next) {
+    const previous = contributions.get(key) ?? new Map();
+    if (next.size > 0) {
+      contributions.set(key, next);
+    } else {
+      contributions.delete(key);
+    }
+    for (const uriKey of new Set([...previous.keys(), ...next.keys()])) {
+      const { uri } = next.get(uriKey) ?? previous.get(uriKey);
+      const items = [];
+      const seen = new Set();
+      for (const byUri of contributions.values()) {
+        for (const item of byUri.get(uriKey)?.items ?? []) {
+          const id = JSON.stringify([item.range.start.line, item.range.start.character, item.code, item.message]);
+          if (!seen.has(id)) {
+            seen.add(id);
+            items.push(item);
+          }
+        }
+      }
+      if (items.length > 0) {
+        diagnostics.set(uri, items);
+      } else {
+        diagnostics.delete(uri);
+      }
+    }
+  }
+
+  function toDiagnostics(document, errors) {
+    const byUri = new Map();
+    const checkedLines = new Map();
+    for (const { file, line, column, code, message } of errors) {
+      const open = file === null ? document : openDocumentFor(file);
+      const uri = open?.uri ?? vscode.Uri.file(file);
+      const diagnostic = new vscode.Diagnostic(
+        rangeOf(file ?? document.uri.fsPath, checkedLines, line, column),
+        message,
+        vscode.DiagnosticSeverity.Error,
+      );
+      diagnostic.source = 'neon';
+      diagnostic.code = code;
+      const entry = byUri.get(uri.toString()) ?? { uri, items: [] };
+      entry.items.push(diagnostic);
+      byUri.set(uri.toString(), entry);
+    }
+    return byUri;
+  }
+
+  async function check(document) {
+    const key = document.uri.toString();
+    const run = ++runs;
+    latestCheck.set(key, run);
+    const neonPath = vscode.workspace.getConfiguration('neon').get('path');
+    const result = await runNeon(neonPath, ['--check', '--json', document.uri.fsPath]);
+    if (latestCheck.get(key) !== run) {
+      return;
+    }
+    latestCheck.delete(key);
+    setContributions(key, new Map());
+    if (notifyFailure(neonPath, result, 'checking')) {
+      return;
+    }
+    const { stdout } = result;
+    let errors;
+    try {
+      errors = parseCheckOutput(stdout);
+    } catch (e) {
+      notifyOnce(neonPath, 'output', `Could not read the output of "${neonPath}" while checking: ${e.message}`);
+      return;
+    }
+    notified = undefined;
+    setContributions(key, toDiagnostics(document, errors));
+  }
+
+  function close(document) {
+    const key = document.uri.toString();
+    latestCheck.delete(key);
+    setContributions(key, new Map());
+  }
+
+  return { check, close };
+}
+
 function activate(context) {
+  const diagnostics = vscode.languages.createDiagnosticCollection('neon');
+  const checker = createChecker(diagnostics);
+  const ifNeonFile = (handler) => (document) => {
+    if (isNeonFile(document)) {
+      return handler(document);
+    }
+  };
+  context.subscriptions.push(
+    diagnostics,
+    vscode.workspace.onDidOpenTextDocument(ifNeonFile(checker.check)),
+    vscode.workspace.onDidSaveTextDocument(ifNeonFile(checker.check)),
+    vscode.workspace.onDidCloseTextDocument(ifNeonFile(checker.close)),
+  );
+  vscode.workspace.textDocuments.forEach(ifNeonFile(checker.check));
   context.subscriptions.push(
     vscode.languages.registerDocumentFormattingEditProvider('neon', { provideDocumentFormattingEdits }),
   );

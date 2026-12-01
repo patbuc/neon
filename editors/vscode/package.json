@@ -1,7 +1,7 @@
 {
   "name": "neon",
   "displayName": "Neon",
-  "description": "Syntax highlighting and formatting for the Neon language",
+  "description": "Syntax highlighting, formatting, and compile-error diagnostics for the Neon language",
   "version": "0.1.0",
   "publisher": "patbuc",
   "license": "MIT",
@@ -62,7 +62,7 @@
           "type": "string",
           "default": "neon",
           "scope": "machine",
-          "description": "Path to the neon binary used to format documents. A bare name is looked up on PATH. A relative path resolves against the extension host's working directory, so use a bare name on PATH or an absolute path."
+          "description": "Path to the neon binary used to format and check documents. A bare name is looked up on PATH. A relative path resolves against the extension host's working directory, so use a bare name on PATH or an absolute path."
         }
       }
     }

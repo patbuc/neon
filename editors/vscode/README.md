@@ -17,6 +17,16 @@ value and failure, and again after a run that formatted the document or reported
 (exit 0 or 65). A cancelled run leaves the document unchanged. The extension
 does not run in Restricted Mode, but the grammar still colors files.
 
+Compile errors show as diagnostics (red squiggles and entries in the Problems panel). Opening or
+saving a Neon file runs `neon --check --json` on it with the same `neon.path` binary. An error in
+an imported module appears on that module's file (on its open editor when it is open). Positions
+come from the files on disk, which is what neon checked, even when an editor holds unsaved edits.
+Each check replaces that file's previous contribution, and closing the file drops it; a module's
+diagnostics are the union of what every open file's check reports for it. A binary that cannot be
+run, dies from a signal, exits with a code other than 0 or 65, or prints unreadable output shows
+one error notification (under the same once-per-value rule as formatting) and leaves no
+diagnostics for that file.
+
 ## Install
 
 Download `neon-X.Y.Z.vsix` from the [GitHub Releases page](https://github.com/patbuc/neon/releases),
