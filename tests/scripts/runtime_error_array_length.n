@@ -1,0 +1,13 @@
+// Reading length on an array points to size()
+
+// Expected:
+// before
+
+// Expected runtime error: Array has no field 'length'. Call size().
+
+fn len(a) {
+    return a.length
+}
+
+print("before")
+len([1])

@@ -1,0 +1,17 @@
+// A struct's own length field is still readable
+
+// Expected:
+// 3
+// 3
+
+struct Segment {
+    val length
+}
+
+fn read(s) {
+    return s.length
+}
+
+val s = Segment(3)
+print(s.length)
+print(read(s))
