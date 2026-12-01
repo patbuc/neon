@@ -2699,7 +2699,7 @@ impl NativeContext for VirtualMachine {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::common::method_registry::BUILTIN_TYPE_NAMES;
+    use crate::common::method_registry::{BUILTIN_TYPE_NAMES, get_native_method_index};
 
     #[test]
     fn builtin_symbol_consts_match_builtin_type_names() {
@@ -2717,5 +2717,17 @@ mod tests {
         );
         assert_eq!(BUILTIN_TYPE_NAMES[DEQUE_SYMBOL as usize], "Deque");
         assert_eq!(BUILTIN_TYPE_NAMES[ERROR_SYMBOL as usize], "Error");
+    }
+
+    #[test]
+    fn print_and_write_indices_match_registry() {
+        assert_eq!(
+            get_native_method_index("", "print"),
+            Some(PRINT_METHOD_INDEX as usize)
+        );
+        assert_eq!(
+            get_native_method_index("", "write"),
+            Some(WRITE_METHOD_INDEX as usize)
+        );
     }
 }
