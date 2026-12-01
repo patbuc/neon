@@ -1204,9 +1204,9 @@ for ch in "abc" {
 - `.toMap()` - New map from `[key, value]` elements, a later pair with the same key winning; an element
   that is not an array of exactly two elements, or whose key is not a valid map key, is a runtime error
 - `.sortBy(fn)` - New array sorted ascending by `fn`'s key for each element (stable); the receiver
-  is unchanged. Keys must be all numbers or all strings
+  is unchanged. Keys must be all numbers, all strings or all arrays (arrays order lexicographically)
 - `.minBy(fn)` / `.maxBy(fn)` - First element with the smallest / largest key from `fn`, or `nil` on
-  an empty array. Keys must be all numbers or all strings
+  an empty array. Keys must be all numbers, all strings or all arrays
 - `.groupBy(fn)` - Map from each element's key (from `fn`) to an array of the elements that produced
   it, in first-key insertion order. Keys must be valid map keys
 - `.tally()` - Map from each distinct element to how many times it occurs, in first-occurrence order.
@@ -1224,7 +1224,8 @@ for ch in "abc" {
 - `.join(delimiter)` - Join the elements into a string
 - `.sum()`, `.min()`, `.max()` - Sum, minimum, maximum of the elements. `.sum()` is an int if every
   element is an int, a float if any element is a float (an int sum outside `i64` raises an overflow
-  error); `.min()`/`.max()` return the chosen element unchanged
+  error); `.min()`/`.max()` return the chosen element unchanged. They compare numbers, strings or
+  arrays (lexicographically, a prefix is less)
 - `.product()` - Product of the elements, `1` for an empty array. Typed like `.sum()`: an int if every
   element is an int, a float if any element is a float; an int product outside `i64` raises
   `integer overflow in *`
@@ -1289,8 +1290,8 @@ lambda, and can call back into other Neon functions (including nested
 overflow" error.
 
 With no argument, `sort()` sorts in place (numbers ascending among
-themselves, strings alphabetically among themselves) and returns the same
-array. With a comparator `sort(fn(a, b) { ... })`, the function is called
+themselves, strings alphabetically among themselves, arrays lexicographically
+with a prefix first) and returns the same array. With a comparator `sort(fn(a, b) { ... })`, the function is called
 with pairs of elements; a negative result puts `a` first, a positive result
 puts `b` first, and `0` keeps their existing order (the sort is stable). The
 comparator must return a number.

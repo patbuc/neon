@@ -260,7 +260,8 @@ then call `math.abs(x)`. Exports are values: `val abs = math.abs`, `xs.map(math.
 The source of truth is `src/common/method_registry.rs`; if it disagrees
 with this list, trust the registry.
 
-`sort()` sorts in place and returns the same array (not a copy). With a
+`sort()` sorts in place and returns the same array (not a copy); with no comparator, arrays sort
+lexicographically (a prefix first), as do `sortBy`/`minBy`/`maxBy` keys and `min()`/`max()`. With a
 comparator, `sort(fn(a, b) { ... })` calls it for pairs of elements: negative
 puts `a` first, positive puts `b` first, `0` keeps their order (the sort is
 stable). The comparator must return a number.

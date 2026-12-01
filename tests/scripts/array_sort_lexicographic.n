@@ -1,0 +1,38 @@
+// Expected:
+// [[1, 2], [2, 1]]
+// [[1], [1, 0], [1, 2], [2]]
+// [[1, 1], [2, 0], [2, 5]]
+// [[[1]], [[1, 5]], [[2], [1]]]
+// [3, [1, 2], a, [0]]
+// [1, 2, a, b]
+// [0, 2, 3]
+// 0
+// 3
+// [1, 2]
+// [3]
+// [1, 0]
+// 2
+
+struct P {
+    val x
+    val y
+}
+
+print([[2, 1], [1, 2]].sort())
+print([[1, 2], [1], [2], [1, 0]].sorted())
+print([[2, 5], [1, 1], [2, 0]].sorted())
+print([[[2], [1]], [[1, 5]], [[1]]].sorted())
+print([[1, 2], "a", 3, [0]].sorted())
+print([2, "b", 1, "a"].sorted())
+val ps = [P(3, 1), P(0, 0), P(2, 0)]
+print(ps.sortBy { p -> [p.y, p.x] }.map { p -> p.x })
+print(ps.minBy { p -> [p.y, p.x] }.x)
+print(ps.maxBy { p -> [p.y, p.x] }.x)
+print([[3], [1, 2]].min())
+print([[3], [1, 2]].max())
+print([[1], [1, 0]].max())
+val a = [1]
+a.push(a)
+val b = [1]
+b.push(b)
+print([a, b].sorted().size())

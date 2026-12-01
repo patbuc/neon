@@ -1,10 +1,11 @@
 use crate::common::NativeContext;
 use crate::common::stdlib::extraction_macros::extract_integer_arg;
-use crate::common::{MapKey, NativeCallError, Numeric, Value, compare_numeric};
+use crate::common::{MapKey, NativeCallError, Numeric, Value, compare_numeric, compare_ordered};
 use crate::{extract_arg, extract_receiver, extract_string_value, is_false_like};
 use indexmap::IndexMap;
 use std::cell::RefCell;
 use std::collections::BTreeSet;
+use std::rc::Rc;
 
 /// Native implementation of Array.push(value)
 /// Adds an element to the end of the array and returns nil
@@ -198,12 +199,41 @@ fn compare_numeric_nan_last(a: Numeric, b: Numeric) -> std::cmp::Ordering {
 
 /// Default ascending order shared by `sort()`'s no-comparator path,
 /// `sortBy`, `minBy`, and `maxBy`: numbers compare by value (NaN last),
-/// strings compare lexically, anything else falls back to `sort_rank`.
+/// strings compare lexically, arrays compare element by element (a prefix
+/// first), anything else falls back to `sort_rank`.
 fn default_order(a: &Value, b: &Value) -> std::cmp::Ordering {
+    default_order_with_seen(a, b, &mut Vec::new())
+}
+
+/// `seen` holds the array pairs being compared further up the call stack; a
+/// pair met again counts as equal, so a cycle moves on to later elements.
+fn default_order_with_seen(
+    a: &Value,
+    b: &Value,
+    seen: &mut Vec<(*const (), *const ())>,
+) -> std::cmp::Ordering {
     match (Numeric::from_value(a), Numeric::from_value(b)) {
         (Some(na), Some(nb)) => compare_numeric_nan_last(na, nb),
         _ => match (a, b) {
             (Value::String(s1), Value::String(s2)) => s1.cmp(s2),
+            (Value::Array(x), Value::Array(y)) => {
+                let key = (Rc::as_ptr(x) as *const (), Rc::as_ptr(y) as *const ());
+                if seen.contains(&key) {
+                    return std::cmp::Ordering::Equal;
+                }
+                seen.push(key);
+                let (xs, ys) = (x.borrow(), y.borrow());
+                let mut result = xs.len().cmp(&ys.len());
+                for (ex, ey) in xs.iter().zip(ys.iter()) {
+                    let ordering = default_order_with_seen(ex, ey, seen);
+                    if ordering != std::cmp::Ordering::Equal {
+                        result = ordering;
+                        break;
+                    }
+                }
+                seen.pop();
+                result
+            }
             _ => sort_rank(a).cmp(&sort_rank(b)),
         },
     }
@@ -310,7 +340,7 @@ fn merge_by(
 }
 
 /// Calls `callback` with each element to produce its sort/min/max key, then
-/// checks the keys are all numbers or all strings.
+/// checks the keys are all numbers, all strings or all arrays.
 fn compute_and_validate_keys(
     vm: &mut dyn NativeContext,
     elements: &[Value],
@@ -324,7 +354,8 @@ fn compute_and_validate_keys(
 
     let all_numbers = keys.iter().all(|k| Numeric::from_value(k).is_some());
     let all_strings = keys.iter().all(|k| matches!(k, Value::String(_)));
-    if !all_numbers && !all_strings {
+    let all_arrays = keys.iter().all(|k| matches!(k, Value::Array(_)));
+    if !all_numbers && !all_strings && !all_arrays {
         return Err(format!("{}() keys must be all numbers or all strings", method).into());
     }
 
@@ -912,7 +943,10 @@ pub fn native_array_min(args: &[Value]) -> Result<Value, String> {
             (Some(a), Some(b)) => compare_numeric(a, b) == Some(std::cmp::Ordering::Less),
             _ => match (value, min) {
                 (Value::String(s1), Value::String(s2)) => s1 < s2,
-                _ => return Err("min() can only compare numbers or strings".to_string()),
+                (Value::Array(_), Value::Array(_)) => {
+                    compare_ordered(value, min)? == Some(std::cmp::Ordering::Less)
+                }
+                _ => return Err("min() can only compare numbers, strings or arrays".to_string()),
             },
         };
 
@@ -951,7 +985,10 @@ pub fn native_array_max(args: &[Value]) -> Result<Value, String> {
             (Some(a), Some(b)) => compare_numeric(a, b) == Some(std::cmp::Ordering::Greater),
             _ => match (value, max) {
                 (Value::String(s1), Value::String(s2)) => s1 > s2,
-                _ => return Err("max() can only compare numbers or strings".to_string()),
+                (Value::Array(_), Value::Array(_)) => {
+                    compare_ordered(value, max)? == Some(std::cmp::Ordering::Greater)
+                }
+                _ => return Err("max() can only compare numbers, strings or arrays".to_string()),
             },
         };
 

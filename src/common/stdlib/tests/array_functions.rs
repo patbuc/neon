@@ -1573,3 +1573,35 @@ fn test_array_combinations_too_many_errors() {
         errors
     );
 }
+
+#[test]
+fn test_array_min_max_arrays() {
+    let program = r#"
+        print([[1, 2], [3]].min())
+        print([[1, 2], [3]].max())
+    "#;
+
+    let mut vm = VirtualMachine::new();
+    assert_eq!(InterpretResult::Ok, vm.interpret(program.to_string()));
+    assert_eq!("[1, 2]\n[3]", vm.get_output());
+}
+
+#[test]
+fn test_array_min_arrays_incomparable_errors() {
+    let mut vm = VirtualMachine::new();
+    assert_eq!(
+        InterpretResult::RuntimeError,
+        vm.interpret("print([[1], [nil]].min())".to_string())
+    );
+}
+
+#[test]
+fn test_array_sort_arrays() {
+    let program = r#"
+        print([[2, 1], [1, 2], [1]].sort())
+    "#;
+
+    let mut vm = VirtualMachine::new();
+    assert_eq!(InterpretResult::Ok, vm.interpret(program.to_string()));
+    assert_eq!("[[1], [1, 2], [2, 1]]", vm.get_output());
+}
