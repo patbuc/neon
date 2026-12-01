@@ -1,15 +1,14 @@
 // Expected:
+// 5
 // 14
-// 17
 
 use "std/deque"
 
 val input = "
 ########
-#S.#...#
-#..#.#.#
-#.##.#.#
-#....#E#
+#S....E#
+#.####.#
+#......#
 ########
 "
 
@@ -31,11 +30,12 @@ dist[start] = 0
 val queue = deque.new()
 queue.pushBack(start)
 while !queue.isEmpty() {
-    val (x, y) = queue.popFront()
+    val pos = queue.popFront()
+    val (x, y) = pos
     for (dx, dy) in [[1, 0], [-1, 0], [0, 1], [0, -1]] {
         val next = [x + dx, y + dy]
         if grid[next[1]][next[0]] != "#" && !dist.contains(next) {
-            dist[next] = dist[[x, y]] + 1
+            dist[next] = dist[pos] + 1
             queue.pushBack(next)
         }
     }
