@@ -99,6 +99,15 @@
 //          ^ variable.parameter.neon
 //             ^ variable.parameter.neon
 //                 ^ variable.parameter.neon
+  xs.map {  (a, b) -> a }
+//   ^^^ entity.name.function.neon
+//           ^ variable.parameter.neon
+//              ^ variable.parameter.neon
+  xs.fold(0) { acc,  (a, b) -> a }
+//   ^^^^ entity.name.function.neon
+//              ^ variable.parameter.neon
+//                    ^ variable.parameter.neon
+//                       ^ variable.parameter.neon
   xs.map { x if x > max(a, b) -> 2 }
 //                     ^ - variable.parameter.neon
 //                        ^ - variable.parameter.neon
