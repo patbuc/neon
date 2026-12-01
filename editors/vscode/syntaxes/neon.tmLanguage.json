@@ -77,7 +77,7 @@
     },
     "builtins": {
       "patterns": [
-        { "match": "\\b(?:print|sleep)\\b(?=\\s*\\()", "name": "support.function.builtin.neon" },
+        { "match": "\\b(?:print|sleep|write|assert)\\b(?=\\s*\\()", "name": "support.function.builtin.neon" },
         { "match": "\\bargs\\b", "name": "variable.language.neon" }
       ]
     },
