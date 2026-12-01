@@ -62,6 +62,9 @@ python3 benches/run.py fib strings   # name filter
 python3 benches/run.py --runs 10     # timed runs per benchmark (default 5)
 ```
 
+`run.py` needs Python 3.11+: it runs each Python bench with `-P`, so `benches/` is not on `sys.path` (a bench named
+like a stdlib module would otherwise shadow it).
+
 Prints a Markdown table (mean, stddev, min, median per language, and the Neon/Python ratio) and writes
 `bench-results.json` in `benchmark-action/github-action-benchmark`'s `customSmallerIsBetter` format. Exits non-zero
 naming the benchmark if the Neon and Python checksums differ.
