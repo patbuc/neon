@@ -403,8 +403,8 @@ fn bad_operand_type_errors() {
             "Operands of a comparison must be two numbers or two strings, got number and string",
         ),
         (
-            "print([1] > [2])",
-            "Operands of a comparison must be two numbers or two strings, got array and array",
+            "print([1] > [nil])",
+            "Operands of a comparison must be two numbers or two strings, got number and nil",
         ),
         (
             r#"print(1 <= "a")"#,

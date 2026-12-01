@@ -413,6 +413,32 @@ pub(crate) fn compare_numeric(a: Numeric, b: Numeric) -> Option<std::cmp::Orderi
     }
 }
 
+/// Orders two values for `<`, `<=`, `>` and `>=`: numbers by value, strings
+/// lexically, arrays element by element (a prefix is less). `None` means
+/// unordered (NaN); incomparable operands give the error message.
+pub(crate) fn compare_ordered(a: &Value, b: &Value) -> Result<Option<std::cmp::Ordering>, String> {
+    if let (Some(x), Some(y)) = (Numeric::from_value(a), Numeric::from_value(b)) {
+        return Ok(compare_numeric(x, y));
+    }
+    match (a, b) {
+        (Value::String(x), Value::String(y)) => Ok(Some(x.cmp(y))),
+        (Value::Array(x), Value::Array(y)) => {
+            let (x, y) = (x.borrow(), y.borrow());
+            for (ex, ey) in x.iter().zip(y.iter()) {
+                if ex != ey {
+                    return compare_ordered(ex, ey);
+                }
+            }
+            Ok(Some(x.len().cmp(&y.len())))
+        }
+        _ => Err(format!(
+            "Operands of a comparison must be two numbers or two strings, got {} and {}",
+            a.type_name(),
+            b.type_name()
+        )),
+    }
+}
+
 #[derive(Clone)]
 pub enum Value {
     Number(f64),

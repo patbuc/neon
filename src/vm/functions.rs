@@ -908,6 +908,9 @@ impl VirtualMachine {
                 Comparison::Less => **sa < **sb,
                 Comparison::LessEqual => **sa <= **sb,
             },
+            (Value::Array(_), Value::Array(_)) => {
+                Self::ordering_matches(crate::common::compare_ordered(a, b)?, wanted)
+            }
             _ => {
                 return Err(format!(
                     "Operands of a comparison must be two numbers or two strings, got {} and {}",

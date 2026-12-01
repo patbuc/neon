@@ -632,6 +632,11 @@ for integer floor division.
 Ints and floats compare by exact numeric value (`1 == 1.0` is `true`), and an int is the same map key or
 set element as an equal integral float.
 
+Arrays order lexicographically under `<`, `<=`, `>` and `>=`: element by element, the first pair that
+differs decides, and a prefix is less than the longer array. Nested arrays recurse. Equal elements are
+skipped; the first differing pair must be two numbers, two strings or two arrays, else the comparison
+error is raised. A NaN in that pair makes all four comparisons false.
+
 **Logical:**
 - `&&` Logical AND (short-circuit)
 - `||` Logical OR (short-circuit)
