@@ -736,6 +736,9 @@ and only named arguments may follow it. The copy is shallow (fields holding
 arrays or instances stay shared with `base`), and it can replace `val` fields.
 A `base` that isn't an instance of the same struct is a runtime error (`'..' expects a Point but got String.`).
 
+An instance prints as its struct name and field values in declaration order,
+`Point(10, 25)`; an instance already being printed shows as `Point(...)`.
+
 A struct can't be named after a builtin type (`Array`, `String`, `Map`,
 `Set`, `Number`, `Boolean`, `File`, `PriorityQueue`, `Deque`, `Error`).
 

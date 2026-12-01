@@ -1,0 +1,15 @@
+// Expected:
+// C([C(...)])
+// C(C(...))
+
+struct C {
+    var next
+}
+
+val a = C(nil)
+a.next = [a]
+print(a)
+
+val b = C(nil)
+b.next = b
+print(b)
