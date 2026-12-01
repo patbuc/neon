@@ -94,6 +94,14 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
             arity: VARIADIC_ARITY,
         },
     ),
+    (
+        "",
+        "assert",
+        NativeCallable::StaticMethod {
+            function: stdlib::system_functions::native_system_assert,
+            arity: VARIADIC_ARITY,
+        },
+    ),
     // Array instance methods
     (
         "Array",

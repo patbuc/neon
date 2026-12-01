@@ -1,6 +1,5 @@
 use crate::common::Value;
-#[cfg(not(target_arch = "wasm32"))]
-use crate::extract_arg;
+use crate::{extract_arg, is_false_like};
 
 /// Joins print() arguments with spaces, the shared formatting used for both
 /// stdout output and the in-VM output buffer (used in tests and on wasm).
@@ -40,6 +39,26 @@ pub fn native_system_write(args: &[Value]) -> Result<Value, String> {
         let mut stdout = std::io::stdout();
         write!(stdout, "{}", format_print_args(args)).map_err(|e| e.to_string())?;
         stdout.flush().map_err(|e| e.to_string())?;
+    }
+
+    Ok(Value::Nil)
+}
+
+/// Native implementation of assert(cond, message): errors unless `cond` is truthy.
+pub fn native_system_assert(args: &[Value]) -> Result<Value, String> {
+    if args.is_empty() || args.len() > 2 {
+        return Err(format!(
+            "assert() expects 1 or 2 arguments, got {}",
+            args.len()
+        ));
+    }
+
+    let message = match args.get(1) {
+        Some(_) => Some(extract_arg!(args, 1, String, "message", "assert")?),
+        None => None,
+    };
+    if is_false_like!(args[0]) {
+        return Err(message.map_or_else(|| "assertion failed".to_string(), |m| m.to_string()));
     }
 
     Ok(Value::Nil)
@@ -104,6 +123,47 @@ mod tests {
         let result = native_system_write(&[]);
 
         assert_eq!(result.unwrap_err(), "write() expects at least 1 argument");
+    }
+
+    #[test]
+    fn test_assert_truthy_returns_nil() {
+        for cond in [boolean!(true), number!(0.0), string!("")] {
+            assert_eq!(native_system_assert(&[cond]).unwrap(), Value::Nil);
+        }
+    }
+
+    #[test]
+    fn test_assert_falsy_fails() {
+        for cond in [boolean!(false), Value::Nil] {
+            assert_eq!(
+                native_system_assert(&[cond]).unwrap_err(),
+                "assertion failed"
+            );
+        }
+    }
+
+    #[test]
+    fn test_assert_message() {
+        let args = [boolean!(false), string!("boom")];
+        assert_eq!(native_system_assert(&args).unwrap_err(), "boom");
+    }
+
+    #[test]
+    fn test_assert_bad_arguments() {
+        assert_eq!(
+            native_system_assert(&[]).unwrap_err(),
+            "assert() expects 1 or 2 arguments, got 0"
+        );
+        let args = [boolean!(true), number!(1.0)];
+        assert_eq!(
+            native_system_assert(&args).unwrap_err(),
+            "assert() message must be a string"
+        );
+        let args = [boolean!(true), string!("a"), string!("b")];
+        assert_eq!(
+            native_system_assert(&args).unwrap_err(),
+            "assert() expects 1 or 2 arguments, got 3"
+        );
     }
 
     #[test]

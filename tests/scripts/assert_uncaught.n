@@ -1,0 +1,7 @@
+// Expected:
+// before
+// Expected runtime error: assertion failed
+
+print("before")
+assert(false)
+print("after")
