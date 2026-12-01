@@ -1777,7 +1777,6 @@ impl SemanticAnalyzer {
         // except a leading `self` inside an impl method, which is typed as
         // the struct being implemented.
         for (i, param) in params.iter().enumerate() {
-            let param_location = location;
             let param_type = if i == 0 && param.name == "self" {
                 self_type.map(StaticType::from_name)
             } else {
@@ -1785,12 +1784,8 @@ impl SemanticAnalyzer {
             };
             let is_typed_self = param_type.is_some();
             self.define_type(&param.name, param_type);
-            let decl_id = self.define_symbol(
-                param.name.clone(),
-                SymbolKind::Parameter,
-                false,
-                param_location,
-            );
+            let decl_id =
+                self.define_symbol(param.name.clone(), SymbolKind::Parameter, false, location);
             if is_typed_self {
                 self.fixed_decls.insert(decl_id);
             }
