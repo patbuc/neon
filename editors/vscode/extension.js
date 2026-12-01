@@ -2,6 +2,7 @@
 
 const { execFile } = require('child_process');
 const fs = require('fs');
+const path = require('path');
 const vscode = require('vscode');
 
 const PARSE_ERROR_EXIT = 65;
@@ -16,11 +17,11 @@ function notifyOnce(neonPath, key, message) {
   vscode.window.showErrorMessage(message);
 }
 
-function runNeon(neonPath, args, input, token) {
+function runNeon(neonPath, args, input, token, cwd) {
   return new Promise((resolve) => {
     let sub;
     let cancelled = false;
-    const child = execFile(neonPath, args, { maxBuffer: 64 * 1024 * 1024 }, (error, stdout) => {
+    const child = execFile(neonPath, args, { maxBuffer: 64 * 1024 * 1024, cwd }, (error, stdout) => {
       sub?.dispose();
       if (error && typeof error.code !== 'number' && !error.signal) {
         resolve({ code: null, signal: null, cancelled, stdout: '', error });
@@ -139,6 +140,52 @@ function rangeOf(checked, checkedLines, line, column) {
   return diagnosticRange(lines[line - 1] ?? '', line, column);
 }
 
+const TOKEN_TYPES = ['function', 'parameter', 'variable', 'struct', 'enum', 'enumMember', 'namespace'];
+const TOKEN_MODIFIERS = ['declaration', 'readonly', 'defaultLibrary'];
+const legend = new vscode.SemanticTokensLegend(TOKEN_TYPES, TOKEN_MODIFIERS);
+
+// Any failure throws CancellationError, so VS Code keeps the last good colors.
+async function provideDocumentSemanticTokens(document, token) {
+  const neonPath = vscode.workspace.getConfiguration('neon').get('path');
+  const text = document.getText();
+  const cwd = document.uri.scheme === 'file' ? path.dirname(document.uri.fsPath) : undefined;
+  const { code, signal, cancelled, error, stdout } = await runNeon(
+    neonPath,
+    ['--semantic-tokens', '-'],
+    text,
+    token,
+    cwd,
+  );
+  if (error || signal || cancelled || code !== 0) {
+    throw new vscode.CancellationError();
+  }
+  let tokens;
+  try {
+    tokens = parseJsonArray(stdout);
+  } catch {
+    throw new vscode.CancellationError();
+  }
+  const lines = text.split('\n');
+  const builder = new vscode.SemanticTokensBuilder(legend);
+  for (const { line, column, length, type, modifiers } of tokens) {
+    const typeIndex = TOKEN_TYPES.indexOf(type);
+    if (typeIndex < 0) {
+      throw new vscode.CancellationError();
+    }
+    const start = Array.from(lines[line - 1] ?? '').slice(0, column - 1).join('').length;
+    let bits = 0;
+    for (const name of modifiers) {
+      const modifierIndex = TOKEN_MODIFIERS.indexOf(name);
+      if (modifierIndex < 0) {
+        throw new vscode.CancellationError();
+      }
+      bits |= 1 << modifierIndex;
+    }
+    builder.push(line - 1, start, length, typeIndex, bits);
+  }
+  return builder.build();
+}
+
 function createChecker(diagnostics) {
   const contributions = new Map();
   const latestCheck = new Map();
@@ -244,7 +291,8 @@ function activate(context) {
   vscode.workspace.textDocuments.forEach(ifNeonFile(checker.check));
   context.subscriptions.push(
     vscode.languages.registerDocumentFormattingEditProvider('neon', { provideDocumentFormattingEdits }),
+    vscode.languages.registerDocumentSemanticTokensProvider('neon', { provideDocumentSemanticTokens }, legend),
   );
 }
 
-module.exports = { activate, provideDocumentFormattingEdits };
+module.exports = { activate, provideDocumentFormattingEdits, provideDocumentSemanticTokens, legend };
