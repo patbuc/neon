@@ -1,0 +1,7 @@
+// Expected:
+// before
+// Expected runtime error: Invalid map key type: 0..2. Only strings, numbers, booleans, arrays, and enum variants can be used as map keys.
+
+print("before")
+val m = {"a": 1}
+print(m[0..2])

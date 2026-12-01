@@ -1198,7 +1198,7 @@ print(d.popFront())   // 0
 Strings are indexable by character: `s[i]` returns the character at index `i` as a one-character
 string, and a negative index counts from the end (`s[-1]` is the last character). An index outside
 the string's bounds is a runtime error. Strings are immutable, so index assignment (`s[i] = v`) is
-also a runtime error. `for ch in s` iterates the string's characters in the same order as `.chars()`.
+also a runtime error. Indexing with a range slices like `substring`, and an inclusive range includes its end. `for ch in s` iterates the string's characters in the same order as `.chars()`.
 
 **Example:**
 ```neon
@@ -1249,6 +1249,7 @@ for ch in "abc" {
 - `.dropWhile(fn)` - New array of the elements from the first one for which `fn` is falsy onwards
 - `.partition(fn)` - `[matching, nonMatching]`: two new arrays split by whether `fn` is truthy
 - `.slice(start, end)` - New array of the elements from `start` up to `end` (supports negative indices)
+- Indexing with a range (exclusive or inclusive) is the same as `.slice(start, end)`; an inclusive end of -1 runs through the last element. Assigning to a range index is a runtime error
 - `.join(delimiter)` - Join the elements into a string
 - `.sum()`, `.min()`, `.max()` - Sum, minimum, maximum of the elements. `.sum()` is an int if every
   element is an int, a float if any element is a float (an int sum outside `i64` raises an overflow

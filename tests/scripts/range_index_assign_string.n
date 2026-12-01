@@ -1,0 +1,7 @@
+// Expected:
+// before
+// Expected runtime error: Cannot assign to a range index: slice assignment is not supported.
+
+print("before")
+var s = "hello"
+s[0..2] = "x"
