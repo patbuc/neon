@@ -1,0 +1,6 @@
+// Expected:
+// before
+// Expected runtime error: Cannot destructure number into 2 names
+
+print("before")
+print([5].map { (a, b) -> a })

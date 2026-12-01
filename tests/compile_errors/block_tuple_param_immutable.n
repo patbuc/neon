@@ -1,0 +1,4 @@
+// Expected compile error: 3:5 E0015 Cannot assign to immutable variable 'a'
+[[1, 2]].map { (a, b) ->
+    a = 5
+}

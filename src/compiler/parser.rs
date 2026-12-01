@@ -7,7 +7,7 @@ use crate::common::errors::{
 /// This parser builds an Abstract Syntax Tree instead of emitting bytecode directly
 use crate::compiler::ast::{
     BinaryOp, Binding, EnumVariant, Expr, IfExprElse, MatchArm, MatchArmBody, MatchPattern,
-    NamedArgument, NodeId, Pattern, Stmt, StructField, UnaryOp,
+    NamedArgument, NodeId, Pattern, Stmt, StructField, TUPLE_PARAM_PREFIX, UnaryOp,
 };
 use crate::compiler::token::TokenType;
 use crate::compiler::{Scanner, Token};
@@ -2175,14 +2175,15 @@ impl Parser {
     }
 
     /// Parses a trailing block's body, already past its opening `{`: an
-    /// optional `name, name -> ` parameter header, then statements up to
+    /// optional `name, (a, b) -> ` parameter header, then statements up to
     /// the closing `}`. Produces the same `Expr::Function` node as `fn(...)
     /// { ... }`, so name resolution treats it identically.
     fn block_lambda(&mut self) -> Option<Expr> {
         let location = self.current_location();
-        let params = self.parse_block_lambda_params()?;
+        let (params, mut destructures) = self.parse_block_lambda_params()?;
         let implicit_it = params.is_empty();
-        let body = self.parse_block_body()?;
+        destructures.extend(self.parse_block_body()?);
+        let body = destructures;
         let end_location = self.current_location();
         let id = self.next_id();
         self.end_locations.insert(id, end_location);
@@ -2195,23 +2196,42 @@ impl Parser {
         })
     }
 
-    /// Parses the optional `name, name ->` header of a trailing block,
+    /// Parses the optional `name, (a, b) ->` header of a trailing block,
     /// looked ahead for with `looks_like_block_lambda_params` so a body
     /// that happens to start with an identifier isn't mistaken for one.
-    fn parse_block_lambda_params(&mut self) -> Option<Vec<String>> {
+    /// A tuple parameter becomes a hidden parameter plus a leading
+    /// `val (a, b) = <hidden>` statement, returned alongside the names.
+    fn parse_block_lambda_params(&mut self) -> Option<(Vec<String>, Vec<Stmt>)> {
         if !self
             .scanner
             .looks_like_block_lambda_params(self.current_token.offset)
         {
-            return Some(Vec::new());
+            return Some((Vec::new(), Vec::new()));
         }
 
         let mut params = Vec::new();
+        let mut destructures = Vec::new();
         loop {
-            if !self.consume(TokenType::Identifier, "Expect parameter name.") {
-                return None;
+            if self.check(TokenType::LeftParen) {
+                let location = self.current_location();
+                let slots = self.parse_tuple_pattern()?;
+                let name = format!("{}{}", TUPLE_PARAM_PREFIX, params.len());
+                destructures.push(Stmt::Val {
+                    pattern: Pattern::Tuple(slots),
+                    initializer: Some(Expr::Variable {
+                        name: name.clone(),
+                        id: self.next_id(),
+                        location,
+                    }),
+                    location,
+                });
+                params.push(name);
+            } else {
+                if !self.consume(TokenType::Identifier, "Expect parameter name.") {
+                    return None;
+                }
+                params.push(self.previous_token.token.clone());
             }
-            params.push(self.previous_token.token.clone());
             if !self.match_token(TokenType::Comma) {
                 break;
             }
@@ -2219,7 +2239,7 @@ impl Parser {
         if !self.consume(TokenType::Arrow, "Expect '->' after block parameters.") {
             return None;
         }
-        Some(params)
+        Some((params, destructures))
     }
 
     /// Parses `if cond { ... } else if cond { ... } else { ... }` in

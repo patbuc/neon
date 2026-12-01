@@ -1,0 +1,4 @@
+// Expected:
+// [3]
+
+print([[1, 2]].map { (a, b) -> a + b })

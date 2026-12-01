@@ -1,0 +1,6 @@
+// Expected:
+// before
+// Expected runtime error: Cannot destructure array of size 3 into 2 names
+
+print("before")
+print([[1, 2, 3]].map { (a, b) -> a })

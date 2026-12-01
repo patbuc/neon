@@ -1,0 +1,2 @@
+// Expected compile error: 2:17 E0005 Expecting a name in tuple pattern.
+[[1, 2]].map { ((a, b), c) -> a }
