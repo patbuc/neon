@@ -17,6 +17,42 @@ fn test_range_step() {
 }
 
 #[test]
+fn test_range_step_negative() {
+    let program = r#"
+        print((5..0).step(-1))
+        print((5..=0).step(-1))
+        print((10..0).step(-3))
+        print((0..5).step(-1))
+        print((0..5).step(-1).size())
+        print((5..0).step(1))
+        print((0..=0).step(-1))
+    "#;
+
+    let mut vm = VirtualMachine::new();
+    assert_eq!(InterpretResult::Ok, vm.interpret(program.to_string()));
+    assert_eq!(
+        "[5, 4, 3, 2, 1]\n[5, 4, 3, 2, 1, 0]\n[10, 7, 4, 1]\n[]\n0\n[]\n[0]",
+        vm.get_output()
+    );
+}
+
+#[test]
+fn test_range_step_negative_near_i64_min() {
+    let program = r#"
+        val lo = -9223372036854775807 - 1
+        print((lo + 2..=lo).step(-1))
+        print((lo + 1..lo).step(-9223372036854775807))
+    "#;
+
+    let mut vm = VirtualMachine::new();
+    assert_eq!(InterpretResult::Ok, vm.interpret(program.to_string()));
+    assert_eq!(
+        "[-9223372036854775806, -9223372036854775807, -9223372036854775808]\n[-9223372036854775807]",
+        vm.get_output()
+    );
+}
+
+#[test]
 fn test_range_step_zero_is_runtime_error() {
     let program = r#"
         val r = 0..10
@@ -29,11 +65,7 @@ fn test_range_step_zero_is_runtime_error() {
         vm.interpret(program.to_string())
     );
     let errors = vm.get_runtime_errors();
-    assert!(
-        errors.contains("step() k must be >= 1, got 0"),
-        "{}",
-        errors
-    );
+    assert!(errors.contains("step() k must not be 0"), "{}", errors);
 }
 
 // ============================================================================

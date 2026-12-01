@@ -78,7 +78,8 @@ pub fn native_range_to_array(args: &[Value]) -> Result<Value, String> {
 
 /// Native implementation of Range.step(k)
 /// Returns an array of the range's values, starting at its start and
-/// advancing by k each time, honoring the inclusive/exclusive end.
+/// advancing by k each time, honoring the inclusive/exclusive end. A
+/// negative k walks down from the start toward the end.
 pub fn native_range_step(args: &[Value]) -> Result<Value, String> {
     if args.len() != 2 {
         return Err(format!(
@@ -89,8 +90,19 @@ pub fn native_range_step(args: &[Value]) -> Result<Value, String> {
 
     let range = extract_receiver!(args, Range, "step")?;
     let k = extract_integer_arg(args, 1, "k", "step")?;
-    if k < 1 {
-        return Err(format!("step() k must be >= 1, got {}", k));
+    if k == 0 {
+        return Err("step() k must not be 0".to_string());
+    }
+
+    if k < 0 {
+        let end = i128::from(range.end);
+        let mut values = Vec::new();
+        let mut current = i128::from(range.start);
+        while current > end || (range.inclusive && current == end) {
+            values.push(Value::Int(current as i64));
+            current += i128::from(k);
+        }
+        return Ok(Value::new_array(values));
     }
 
     let len = range.len();

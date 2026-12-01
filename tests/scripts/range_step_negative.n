@@ -1,0 +1,12 @@
+// Expected:
+// 3
+// 2
+// 1
+// [0, 5]
+// [3, 0]
+
+for i in (3..0).step(-1) {
+    print(i)
+}
+print((0..10).step(5))
+print((3..=0).step(-3))
