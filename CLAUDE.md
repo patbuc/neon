@@ -65,6 +65,7 @@ python3 benches/run.py --runs 10     # timed runs per benchmark (default 5)
 Prints a Markdown table (mean, stddev, min, median per language, and the Neon/Python ratio) and writes
 `bench-results.json` in `benchmark-action/github-action-benchmark`'s `customSmallerIsBetter` format. Exits non-zero
 naming the benchmark if the Neon and Python checksums differ.
+`run.py` needs Python 3.11+.
 
 It also prints `CPU: <model>` above the table (and in the GitHub step summary) and sets `"extra": "CPU: <model>"` on
 every JSON entry, so the chart tooltip names the runner's CPU. Shared runners vary in hardware, so compare points
@@ -285,7 +286,7 @@ enforces these edges in `cargo test`.
 **Value System** (`src/common/mod.rs`)
 
 - Scalars (Number, Int, Boolean, Nil) are stored inline
-- Every heap variant (String, Function, Closure, NativeFunction, Struct, Instance, Array, Map, Set, File, Range, EnumVariant) holds a single `Rc`; collections and instances use `Rc<RefCell<..>>` for interior mutability
+- Every heap variant (String, Function, Closure, NativeFunction, Struct, Instance, Array, Map, Set, File, Range, Deque, EnumVariant) holds a single `Rc`; collections and instances use `Rc<RefCell<..>>` for interior mutability
 - Strings are `Rc<String>` so `Value` stays 16 bytes
 - `Uninitialized` marks a hoisted global/block-level slot before its declaration runs
 - Range is an immutable `Rc<ObjRange>` of integer bounds; for-in iterates it without allocating an array
@@ -299,7 +300,7 @@ enforces these edges in `cargo test`.
 **Standard Library** (`src/common/stdlib/`)
 
 - Native functions for built-in types
-- Builtin `std/` modules (`std/math`, `std/file`, `std/stdin`, `std/pq`), registered as `std/<name>` rows in the
+- Builtin `std/` modules (`std/math`, `std/file`, `std/stdin`, `std/pq`, `std/deque`), registered as `std/<name>` rows in the
   method registry
 - String/Array/Map/Set/Range methods via method registry
 - Method registry (`src/common/method_registry.rs`) maps type+method to function index

@@ -81,6 +81,7 @@ const RANGE_SYMBOL: u16 = 7;
 const PRIORITY_QUEUE_SYMBOL: u16 = 8;
 const ERROR_SYMBOL: u16 = 9;
 const GENERATOR_SYMBOL: u16 = 10;
+const DEQUE_SYMBOL: u16 = 11;
 
 /// A receiver's type name for method dispatch: a fixed symbol id for
 /// builtin types, or the struct definition for an instance (cloning the
@@ -2467,8 +2468,8 @@ impl VirtualMachine {
 
     /// GetIterator: Convert a collection to an iterator
     /// Pops the collection and pushes two hidden locals: the iterable
-    /// collection (arrays and ranges as-is, map keys or set elements
-    /// collected into a new array) followed by the starting index, 0. A
+    /// collection (arrays and ranges as-is, map keys, set elements or deque
+    /// elements collected into a new array) followed by the starting index, 0. A
     /// generator is kept as-is, and its second slot stashes the value
     /// `IteratorDone` resumed it for.
     #[inline(always)]
@@ -2500,10 +2501,13 @@ impl VirtualMachine {
 
                 Value::new_array(elements)
             }
+            Value::Deque(deque_ref) => {
+                Value::new_array(deque_ref.borrow().iter().cloned().collect())
+            }
             Value::String(s) => crate::common::stdlib::string_functions::string_chars_array(s),
             _ => {
                 return Err(self.runtime_error(format!(
-                    "Cannot iterate over type: {}. Only arrays, maps, sets, ranges, strings, and generators are iterable.",
+                    "Cannot iterate over type: {}. Only arrays, maps, sets, deques, ranges, strings, and generators are iterable.",
                     collection
                 )));
             }
@@ -2619,6 +2623,7 @@ impl VirtualMachine {
             Value::PriorityQueue(_) => Some(TypeName::Builtin(PRIORITY_QUEUE_SYMBOL)),
             Value::Error(_) => Some(TypeName::Builtin(ERROR_SYMBOL)),
             Value::Generator(_) => Some(TypeName::Builtin(GENERATOR_SYMBOL)),
+            Value::Deque(_) => Some(TypeName::Builtin(DEQUE_SYMBOL)),
             Value::Instance(inst) => Some(TypeName::Struct(Rc::clone(&inst.borrow().r#struct))),
             // The struct value itself (e.g. `Point` in `Point.origin()`)
             // dispatches static methods under the struct's own name.
@@ -2709,6 +2714,7 @@ mod tests {
             BUILTIN_TYPE_NAMES[PRIORITY_QUEUE_SYMBOL as usize],
             "PriorityQueue"
         );
+        assert_eq!(BUILTIN_TYPE_NAMES[DEQUE_SYMBOL as usize], "Deque");
         assert_eq!(BUILTIN_TYPE_NAMES[ERROR_SYMBOL as usize], "Error");
     }
 }

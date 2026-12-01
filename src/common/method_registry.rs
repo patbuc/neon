@@ -1692,6 +1692,86 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
             arity: 0,
         },
     ),
+    (
+        "std/deque",
+        "new",
+        NativeCallable::StaticMethod {
+            function: stdlib::deque_functions::native_deque_constructor,
+            arity: 0,
+        },
+    ),
+    (
+        "Deque",
+        "pushBack",
+        NativeCallable::InstanceMethod {
+            function: stdlib::deque_functions::native_deque_push_back,
+            arity: 1,
+            returns: None,
+        },
+    ),
+    (
+        "Deque",
+        "pushFront",
+        NativeCallable::InstanceMethod {
+            function: stdlib::deque_functions::native_deque_push_front,
+            arity: 1,
+            returns: None,
+        },
+    ),
+    (
+        "Deque",
+        "popFront",
+        NativeCallable::InstanceMethod {
+            function: stdlib::deque_functions::native_deque_pop_front,
+            arity: 0,
+            returns: None,
+        },
+    ),
+    (
+        "Deque",
+        "popBack",
+        NativeCallable::InstanceMethod {
+            function: stdlib::deque_functions::native_deque_pop_back,
+            arity: 0,
+            returns: None,
+        },
+    ),
+    (
+        "Deque",
+        "peekFront",
+        NativeCallable::InstanceMethod {
+            function: stdlib::deque_functions::native_deque_peek_front,
+            arity: 0,
+            returns: None,
+        },
+    ),
+    (
+        "Deque",
+        "peekBack",
+        NativeCallable::InstanceMethod {
+            function: stdlib::deque_functions::native_deque_peek_back,
+            arity: 0,
+            returns: None,
+        },
+    ),
+    (
+        "Deque",
+        "size",
+        NativeCallable::InstanceMethod {
+            function: stdlib::deque_functions::native_deque_size,
+            arity: 0,
+            returns: None,
+        },
+    ),
+    (
+        "Deque",
+        "isEmpty",
+        NativeCallable::InstanceMethod {
+            function: stdlib::deque_functions::native_deque_is_empty,
+            arity: 0,
+            returns: Some(StaticType::Boolean),
+        },
+    ),
     // Error instance methods
     (
         "Error",
@@ -1803,7 +1883,7 @@ pub fn get_methods_for_type(type_name: &str) -> Vec<&'static str> {
 /// builtin values. A struct may not be declared under one of these names -
 /// the semantic pass infers types by name alone, so a user instance and a
 /// builtin value would otherwise be indistinguishable.
-pub const BUILTIN_TYPE_NAMES: [&str; 11] = [
+pub const BUILTIN_TYPE_NAMES: [&str; 12] = [
     "Array",
     "String",
     "Map",
@@ -1815,6 +1895,7 @@ pub const BUILTIN_TYPE_NAMES: [&str; 11] = [
     "PriorityQueue",
     "Error",
     "Generator",
+    "Deque",
 ];
 
 /// The paths of the builtin `std/` modules, sorted.

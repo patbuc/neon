@@ -1,0 +1,102 @@
+// std_deque.n - a Deque from the builtin std/deque module
+
+// Expected:
+// 1
+// 2
+// 3
+// 2
+// 1
+// 3
+// 1
+// nil
+// nil
+// nil
+// nil
+// 1
+// 3
+// 2
+// 0
+// true
+// 2
+// false
+// Deque[1, 2]
+// Deque[a, 2]
+// Deque[]
+// Deque[Deque[...]]
+// Deque[[Deque[...]]]
+// 2
+// 1
+// 3
+// 3
+// Deque[2, 1, 3]
+// done
+
+use "std/deque"
+
+val d = deque.new()
+d.pushBack(1)
+d.pushBack(2)
+d.pushBack(3)
+print(d.popFront())
+print(d.popFront())
+print(d.popFront())
+
+d.pushFront(1)
+d.pushFront(2)
+print(d.popFront())
+print(d.popFront())
+
+d.pushBack(1)
+d.pushBack(3)
+print(d.popBack())
+print(d.popBack())
+print(d.popFront())
+print(d.popBack())
+print(d.peekFront())
+print(d.peekBack())
+
+d.pushBack(1)
+d.pushBack(3)
+print(d.peekFront())
+print(d.peekBack())
+print(d.size())
+
+val e = deque.new()
+print(e.size())
+print(e.isEmpty())
+e.pushBack(1)
+e.pushBack(2)
+print(e.size())
+print(e.isEmpty())
+print(e)
+e.popFront()
+e.pushFront("a")
+print(e)
+e.popFront()
+e.popBack()
+print(e)
+
+val s = deque.new()
+s.pushBack(s)
+print(s)
+
+val t = deque.new()
+val arr = [t]
+t.pushBack(arr)
+print(t)
+
+val order = deque.new()
+order.pushBack(1)
+order.pushFront(2)
+order.pushBack(3)
+for x in order {
+    print(x)
+}
+print(order.size())
+print(order)
+
+val none = deque.new()
+for x in none {
+    print("never")
+}
+print("done")
