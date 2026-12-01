@@ -27,6 +27,7 @@
         { "include": "#function-call" },
         { "include": "#named-argument" },
         { "include": "#block-parameters" },
+        { "include": "#implicit-it" },
         { "include": "#member-access" },
         { "include": "#constant" },
         { "include": "#type-name" },
@@ -172,6 +173,10 @@
     "block-parameters": {
       "match": "\\b(?!(?:break|catch|continue|else|enum|false|fn|for|if|impl|in|match|nil|pub|return|struct|throw|true|try|use|val|var|while|yield)\\b)([A-Za-z_][A-Za-z0-9_]*)(?=\\s*(?:,\\s*[A-Za-z_][A-Za-z0-9_]*\\s*)*->)",
       "name": "variable.parameter.neon"
+    },
+    "implicit-it": {
+      "match": "(?<![.\\w])(?<!val )(?<!var )(?<!for )it\\b",
+      "name": "variable.language.it.neon"
     },
     "enum-member": {
       "match": "\\b([A-Z][A-Za-z0-9_]*)(\\.)([A-Z][A-Za-z0-9_]*)\\b",

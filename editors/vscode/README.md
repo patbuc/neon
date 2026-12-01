@@ -2,7 +2,7 @@
 
 TextMate grammar and language configuration for Neon (`.n` files): highlighting
 for keywords, strings, numbers, and operators, plus function and method calls,
-parameters, `self`, properties, type names, enum variants, struct fields, and
+parameters, `self`, the implicit `it` of a trailing block, properties, type names, enum variants, struct fields, and
 invalid string escapes; comment toggling, bracket matching/auto-closing, and
 indentation on brackets. `.n` files get the Ne icon in the explorer and tabs when the active file
 icon theme has none of its own. Fenced code blocks tagged `neon` in Markdown are highlighted too.
