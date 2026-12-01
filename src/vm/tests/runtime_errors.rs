@@ -1894,3 +1894,53 @@ fn error_in_fused_local_field_operand_on_string_field_reports_the_operator_locat
         error.to_string()
     );
 }
+
+fn runtime_error_message(program: &str) -> String {
+    let mut vm = VirtualMachine::new();
+    let result = vm.interpret(program.to_string());
+    assert_eq!(InterpretResult::RuntimeError, result);
+    vm.get_runtime_error().unwrap().message.clone()
+}
+
+#[test]
+fn length_on_collections_points_to_size() {
+    for (value, type_name) in [
+        ("[1]", "Array"),
+        ("\"abc\"", "String"),
+        ("{}", "Map"),
+        ("#{1}", "Set"),
+        ("1..3", "Range"),
+    ] {
+        let global = format!("val a = {}\nprint(a.length)", value);
+        let local = format!("fn f() {{\n  val a = {}\n  return a.length\n}}\nf()", value);
+        let expected = format!("{} has no field 'length'. Call size().", type_name);
+        assert_eq!(expected, runtime_error_message(&global));
+        assert_eq!(expected, runtime_error_message(&local));
+    }
+}
+
+#[test]
+fn optional_length_on_array_points_to_size() {
+    let message = runtime_error_message("val a = [1]\nprint(a?.length)");
+    assert_eq!("Array has no field 'length'. Call size().", message);
+}
+
+#[test]
+fn other_field_on_array_is_not_an_instance_error() {
+    assert_eq!(
+        "Only instances have fields.",
+        runtime_error_message("print([1].foo)")
+    );
+    assert_eq!(
+        "Only instances have fields.",
+        runtime_error_message("fn f() {\n  val a = [1]\n  return a.foo\n}\nf()")
+    );
+}
+
+#[test]
+fn length_on_number_is_not_an_instance_error() {
+    assert_eq!(
+        "Only instances have fields.",
+        runtime_error_message("print((5).length)")
+    );
+}

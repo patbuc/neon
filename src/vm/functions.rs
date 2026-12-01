@@ -2085,7 +2085,7 @@ impl VirtualMachine {
                 }
             },
             Value::Error(error) => self.error_field(error, symbol)?,
-            _ => return Err(self.runtime_error("Only instances have fields.")),
+            other => return Err(self.non_instance_field_error(other, symbol)),
         };
 
         // Plain assignment drops the old top while `value` is still live,
@@ -2122,7 +2122,7 @@ impl VirtualMachine {
                 }
             },
             Value::Error(error) => self.error_field(error, symbol)?,
-            _ => return Err(self.runtime_error("Only instances have fields.")),
+            other => return Err(self.non_instance_field_error(other, symbol)),
         };
 
         self.push(value);
@@ -2229,6 +2229,22 @@ impl VirtualMachine {
             "Cannot assign to field '{}' of an enum variant.",
             name
         ))
+    }
+
+    fn non_instance_field_error(&self, value: &Value, symbol: u16) -> RuntimeError {
+        let type_name = match value {
+            Value::Array(_) => "Array",
+            Value::String(_) => "String",
+            Value::Map(_) => "Map",
+            Value::Set(_) => "Set",
+            Value::Range(_) => "Range",
+            _ => return self.runtime_error("Only instances have fields."),
+        };
+        if &*self.symbol_name(symbol) == "length" {
+            self.runtime_error(format!("{} has no field 'length'. Call size().", type_name))
+        } else {
+            self.runtime_error("Only instances have fields.")
+        }
     }
 
     fn error_field(&self, error: &ObjError, symbol: u16) -> Result<Value, RuntimeError> {
