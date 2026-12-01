@@ -1909,12 +1909,12 @@ fn length_on_collections_points_to_size() {
         ("\"abc\"", "String"),
         ("{}", "Map"),
         ("#{1}", "Set"),
-        ("1..3", "Range"),
+        ("(1..3)", "Range"),
     ] {
-        let global = format!("val a = {}\nprint(a.length)", value);
+        let direct = format!("print({}.length)", value);
         let local = format!("fn f() {{\n  val a = {}\n  return a.length\n}}\nf()", value);
         let expected = format!("{} has no field 'length'. Call size().", type_name);
-        assert_eq!(expected, runtime_error_message(&global));
+        assert_eq!(expected, runtime_error_message(&direct));
         assert_eq!(expected, runtime_error_message(&local));
     }
 }

@@ -2233,17 +2233,18 @@ impl VirtualMachine {
 
     fn non_instance_field_error(&self, value: &Value, symbol: u16) -> RuntimeError {
         let type_name = match value {
-            Value::Array(_) => "Array",
-            Value::String(_) => "String",
-            Value::Map(_) => "Map",
-            Value::Set(_) => "Set",
-            Value::Range(_) => "Range",
-            _ => return self.runtime_error("Only instances have fields."),
+            Value::Array(_) => Some("Array"),
+            Value::String(_) => Some("String"),
+            Value::Map(_) => Some("Map"),
+            Value::Set(_) => Some("Set"),
+            Value::Range(_) => Some("Range"),
+            _ => None,
         };
-        if &*self.symbol_name(symbol) == "length" {
-            self.runtime_error(format!("{} has no field 'length'. Call size().", type_name))
-        } else {
-            self.runtime_error("Only instances have fields.")
+        match type_name {
+            Some(type_name) if &*self.symbol_name(symbol) == "length" => {
+                self.runtime_error(format!("{} has no field 'length'. Call size().", type_name))
+            }
+            _ => self.runtime_error("Only instances have fields."),
         }
     }
 
