@@ -731,7 +731,7 @@ arrays or instances stay shared with `base`), and it can replace `val` fields.
 A `base` that isn't an instance of the same struct is a runtime error (`'..' expects a Point but got String.`).
 
 A struct can't be named after a builtin type (`Array`, `String`, `Map`,
-`Set`, `Number`, `Boolean`, `File`, `PriorityQueue`, `Error`).
+`Set`, `Number`, `Boolean`, `File`, `PriorityQueue`, `Deque`, `Error`).
 
 #### Methods
 
@@ -1409,7 +1409,8 @@ print(queue.pop())   // nil
 - `.size()` - Number of elements
 - `.isEmpty()` - Whether the deque has no elements
 
-`for x in d` visits the elements front to back and leaves the deque unchanged. Prints the elements front to back, e.g. `Deque[1, 2]`. Equality is identity.
+`for x in d` visits the elements front to back and leaves the deque unchanged.
+Prints the elements front to back, e.g. `Deque[1, 2]`. Equality is identity.
 
 **Example:**
 ```neon

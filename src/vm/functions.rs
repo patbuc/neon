@@ -2468,8 +2468,8 @@ impl VirtualMachine {
 
     /// GetIterator: Convert a collection to an iterator
     /// Pops the collection and pushes two hidden locals: the iterable
-    /// collection (arrays and ranges as-is, map keys or set elements
-    /// collected into a new array) followed by the starting index, 0. A
+    /// collection (arrays and ranges as-is, map keys, set elements or deque
+    /// elements collected into a new array) followed by the starting index, 0. A
     /// generator is kept as-is, and its second slot stashes the value
     /// `IteratorDone` resumed it for.
     #[inline(always)]
