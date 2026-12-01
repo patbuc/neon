@@ -58,6 +58,12 @@
 //     ^^ - variable.language.it.neon
   val (it, b) = f()
 //     ^^ - variable.language.it.neon
+  val (a, it) = f()
+//        ^^ - variable.language.it.neon
+  for (it, v) in m {}
+//     ^^ - variable.language.it.neon
+  for (k, it) in m {}
+//        ^^ - variable.language.it.neon
   try { f() } catch (it) { g() }
 //                   ^^ - variable.language.it.neon
   xs.map { 0..it }
