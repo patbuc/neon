@@ -103,7 +103,7 @@ file.n`; the same hook runs it after the compile check and blocks on an unformat
   Exports are reached as `utils.name` (or the `as` alias) and are
   read-only from outside the module. An unknown export, a module used as a value (`print(utils)`) and a
   wrong-arity call of an exported function are compile errors. Each module runs once, before its
-  importers. `use "std/math"` (also `std/file`, `std/stdin`, `std/pq`, `std/deque`) binds a builtin module;
+  importers. `use "std/math"` (also `std/file`, `std/stdin`, `std/pq`, `std/deque`, `std/time`) binds a builtin module;
   any other `std/` path is a compile error.
   `pub` goes before a top-level `fn`, `val`, `var`, `struct` or `enum` (one
   plain name for `val`/`var`; not `impl`).
@@ -221,7 +221,7 @@ helper with `impl Array { fn name(self) { ... } }` if you need one.
 The `std/` entries are builtin modules: `use "std/math"` binds `math`,
 then call `math.abs(x)`. Exports are values: `val abs = math.abs`, `xs.map(math.abs)`.
 
-- **Global:** `print(a, b, ...)`, `sleep(ms)`, `args` (array of script arguments, strings)
+- **Global:** `print(a, b, ...)`, `write(a, b, ...)` (print without the newline), `assert(cond)` / `assert(cond, message)` (runtime error unless `cond` is truthy), `sleep(ms)`, `args` (array of script arguments, strings)
 - **String:** `size`, `isEmpty`, `substring(start, end)`, `replace(old, new)`,
   `split()` (on Unicode whitespace) / `split(sep)`, `trim`, `startsWith`, `endsWith`, `indexOf`,
   `lastIndexOf`, `contains`, `charCodeAt(index)`, `String.fromCharCode(n)`,
@@ -258,6 +258,7 @@ then call `math.abs(x)`. Exports are values: `val abs = math.abs`, `xs.map(math.
 - **std/stdin:** `stdin.read()`, `stdin.readLines()` - read to EOF; `read()` after EOF returns `""`
 - **std/pq:** `pq.new()` - returns a PriorityQueue
 - **std/deque:** `deque.new()` - returns a Deque
+- **std/time:** `time.millis()` - monotonic milliseconds as an Int, from an arbitrary start; errors in the browser build
 
 The source of truth is `src/common/method_registry.rs`; if it disagrees
 with this list, trust the registry.

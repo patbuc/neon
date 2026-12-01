@@ -1,0 +1,8 @@
+// Expected:
+// nil
+// nil
+// nil
+
+print(assert(true))
+print(assert(0, "zero is truthy"))
+print(assert(""))

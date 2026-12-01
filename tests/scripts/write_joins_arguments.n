@@ -1,0 +1,9 @@
+// Expected:
+// a 1 true
+// xy
+
+write("a", 1, true)
+print("")
+write("x")
+write("y")
+print("")

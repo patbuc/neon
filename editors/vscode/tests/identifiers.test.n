@@ -29,6 +29,10 @@
 //      ^^^^^ entity.name.type.neon
 //            ^ variable.parameter.neon
 //                   ^^^^ variable.language.neon
+  write(1)
+//^^^^^ support.function.builtin.neon
+  assert(true)
+//^^^^^^ support.function.builtin.neon
   val s = Shape.Rect(1, 2)
 //        ^^^^^ entity.name.type.neon
 //              ^^^^ variable.other.enummember.neon

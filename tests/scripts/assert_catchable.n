@@ -1,0 +1,26 @@
+// Expected:
+// Error: assertion failed
+// assertion failed
+// Error: assertion failed
+// Error: boom
+// boom
+
+try {
+    assert(nil)
+} catch (e) {
+    print(e)
+    print(e.message)
+}
+
+try {
+    assert(false)
+} catch (e) {
+    print(e)
+}
+
+try {
+    assert(1 > 2, "boom")
+} catch (e) {
+    print(e)
+    print(e.message)
+}

@@ -86,6 +86,22 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
             arity: 1,
         },
     ),
+    (
+        "",
+        "write",
+        NativeCallable::StaticMethod {
+            function: stdlib::system_functions::native_system_write,
+            arity: VARIADIC_ARITY,
+        },
+    ),
+    (
+        "",
+        "assert",
+        NativeCallable::StaticMethod {
+            function: stdlib::system_functions::native_system_assert,
+            arity: VARIADIC_ARITY,
+        },
+    ),
     // Array instance methods
     (
         "Array",
@@ -1673,6 +1689,14 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
         "readLines",
         NativeCallable::StaticMethod {
             function: stdlib::stdin_functions::native_stdin_read_lines,
+            arity: 0,
+        },
+    ),
+    (
+        "std/time",
+        "millis",
+        NativeCallable::StaticMethod {
+            function: stdlib::time_functions::native_time_millis,
             arity: 0,
         },
     ),

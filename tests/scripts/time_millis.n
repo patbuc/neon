@@ -1,0 +1,12 @@
+// Expected:
+// true
+// true
+// true
+
+use "std/time"
+
+val a = time.millis()
+val b = time.millis()
+print(a >= 0)
+print(b >= a)
+print(a.toString(10) == a.toString())

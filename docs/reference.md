@@ -905,7 +905,7 @@ print(math.square(5))     // 25
 - A path is relative to the importing file, and may start with `./`, `../` or
   `/`. `.n` is appended unless the path already ends in `.n`. In the REPL,
   paths resolve from the current directory. A `std/` path names one of the
-  builtin modules (`std/math`, `std/file`, `std/stdin`, `std/pq`, `std/deque`; see
+  builtin modules (`std/math`, `std/file`, `std/stdin`, `std/pq`, `std/deque`, `std/time`; see
   [Standard Library](#standard-library)); any other `std/` path is a compile error.
 - Exports are reached as `utils.name`. They are read-only from outside:
   `utils.counter = 5` and `utils.counter += 1` are compile errors. They are
@@ -1055,6 +1055,8 @@ shadows them, same as any other name. Math, files, standard input and priority q
 ### Global Functions
 
 - `print(value, ...)` - Output values to stdout (variadic)
+- `write(value, ...)` - Like `print`, but with no trailing newline (variadic)
+- `assert(cond)` / `assert(cond, message)` - Return `nil` if `cond` is truthy, else raise an `Error` (`assertion failed`, or `message`)
 - `sleep(ms)` - Block the current thread for `ms` milliseconds
 
 The builtin modules are imported like any other module and bound to their last path segment:
@@ -1110,6 +1112,20 @@ print(math.mod(-7, 3))     // 2
 use "std/stdin"
 
 print(stdin.readLines())   // [a, b]
+```
+
+### std/time Methods
+
+- `time.millis()` - Milliseconds on a monotonic clock, as an int. The start point is arbitrary, so only
+  differences are meaningful. A runtime error in the browser build.
+
+**Example:**
+```neon
+use "std/time"
+
+val start = time.millis()
+sleep(10)
+print(time.millis() - start >= 10)   // true
 ```
 
 ### std/pq Methods

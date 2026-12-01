@@ -1,0 +1,8 @@
+// Expected:
+// ab 12
+// next
+
+write("a")
+write("b", 1)
+print(2)
+print("next")
