@@ -1,5 +1,6 @@
-use crate::common::{MapKey, SetKey, Value};
-use crate::{extract_arg, extract_receiver};
+use crate::common::NativeContext;
+use crate::common::{MapKey, NativeCallError, SetKey, Value};
+use crate::{extract_arg, extract_receiver, is_false_like};
 use std::collections::BTreeSet;
 
 /// Native implementation of Set.add(element)
@@ -190,4 +191,117 @@ pub fn native_set_to_array(args: &[Value]) -> Result<Value, String> {
     let array_elements: Vec<Value> = set.iter().map(MapKey::to_value).collect();
 
     Ok(Value::new_array(array_elements))
+}
+
+/// Snapshots the set's elements in iteration order, so a callback that
+/// mutates the receiver doesn't change what is iterated.
+fn snapshot_elements(args: &[Value], name: &str) -> Result<(Vec<SetKey>, Value), NativeCallError> {
+    if args.len() != 2 {
+        return Err(format!(
+            "{}() expects 1 argument (function), got {}",
+            name,
+            args.len() - 1
+        )
+        .into());
+    }
+
+    let set_ref = extract_receiver!(args, Set, name)?;
+    let elements: Vec<SetKey> = set_ref.borrow().iter().cloned().collect();
+    Ok((elements, args[1].clone()))
+}
+
+/// Native implementation of Set.map(fn)
+/// Returns a new set of fn(element) for each element; duplicates collapse.
+pub fn native_set_map(
+    vm: &mut dyn NativeContext,
+    args: &[Value],
+) -> Result<Value, NativeCallError> {
+    let (elements, callback) = snapshot_elements(args, "map")?;
+    let mut mapped = BTreeSet::new();
+    for element in elements {
+        let result = vm.call_value(callback.clone(), &[element.to_value()])?;
+        mapped.insert(MapKey::from_value(&result, "set element")?);
+    }
+    Ok(Value::new_set(mapped))
+}
+
+/// Native implementation of Set.filter(fn)
+/// Returns a new set of the elements for which fn is truthy.
+pub fn native_set_filter(
+    vm: &mut dyn NativeContext,
+    args: &[Value],
+) -> Result<Value, NativeCallError> {
+    let (elements, callback) = snapshot_elements(args, "filter")?;
+    let mut kept = BTreeSet::new();
+    for element in elements {
+        let result = vm.call_value(callback.clone(), &[element.to_value()])?;
+        if !is_false_like!(result) {
+            kept.insert(element);
+        }
+    }
+    Ok(Value::new_set(kept))
+}
+
+/// Native implementation of Set.forEach(fn)
+/// Calls fn with each element in iteration order. Returns nil.
+pub fn native_set_for_each(
+    vm: &mut dyn NativeContext,
+    args: &[Value],
+) -> Result<Value, NativeCallError> {
+    let (elements, callback) = snapshot_elements(args, "forEach")?;
+    for element in elements {
+        vm.call_value(callback.clone(), &[element.to_value()])?;
+    }
+    Ok(Value::Nil)
+}
+
+/// Native implementation of Set.some(fn)
+/// True if fn is truthy for any element, stopping at the first. False on an
+/// empty set.
+pub fn native_set_some(
+    vm: &mut dyn NativeContext,
+    args: &[Value],
+) -> Result<Value, NativeCallError> {
+    let (elements, callback) = snapshot_elements(args, "some")?;
+    for element in elements {
+        let result = vm.call_value(callback.clone(), &[element.to_value()])?;
+        if !is_false_like!(result) {
+            return Ok(Value::Boolean(true));
+        }
+    }
+    Ok(Value::Boolean(false))
+}
+
+/// Native implementation of Set.every(fn)
+/// True if fn is truthy for every element, stopping at the first that isn't.
+/// True on an empty set.
+pub fn native_set_every(
+    vm: &mut dyn NativeContext,
+    args: &[Value],
+) -> Result<Value, NativeCallError> {
+    let (elements, callback) = snapshot_elements(args, "every")?;
+    for element in elements {
+        let result = vm.call_value(callback.clone(), &[element.to_value()])?;
+        if is_false_like!(result) {
+            return Ok(Value::Boolean(false));
+        }
+    }
+    Ok(Value::Boolean(true))
+}
+
+/// Native implementation of Set.count(fn)
+/// Returns how many elements fn is truthy for.
+pub fn native_set_count(
+    vm: &mut dyn NativeContext,
+    args: &[Value],
+) -> Result<Value, NativeCallError> {
+    let (elements, callback) = snapshot_elements(args, "count")?;
+    let mut count = 0;
+    for element in elements {
+        let result = vm.call_value(callback.clone(), &[element.to_value()])?;
+        if !is_false_like!(result) {
+            count += 1;
+        }
+    }
+    Ok(Value::Int(count))
 }

@@ -1341,6 +1341,11 @@ print(map["a"])           // 1
 - `.difference(other)` - Set difference
 - `.isSubset(other)` - Check if this set is a subset of another
 - `.toArray()` - Convert set to array
+- `.map(fn)` - New set of `fn(element)` for each element; duplicates collapse, and a result that is not a valid set element is a runtime error
+- `.filter(fn)` - New set of the elements `fn` is truthy for
+- `.forEach(fn)` - Call `fn` with each element; returns nil
+- `.some(fn)` / `.every(fn)` - Whether `fn` is truthy for any / every element (stops early; false / true on an empty set)
+- `.count(fn)` - How many elements `fn` is truthy for
 
 **Example:**
 ```neon

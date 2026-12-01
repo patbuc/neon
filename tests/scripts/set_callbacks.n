@@ -1,0 +1,63 @@
+// Expected:
+// 2
+// true
+// true
+// #{2, 3}
+// 3
+// 6
+// nil
+// false
+// true
+// true
+// false
+// 2
+// 3
+// true
+// false
+// true
+// true
+// 2
+// false
+// 2
+// #{1, 2, 3}
+
+val s = #{1, 2, 3}
+val mapped = #{1, 2, 3, 4}.map { it % 2 }
+print(mapped.size())
+print(mapped.contains(0))
+print(mapped.contains(1))
+print(s.filter { it > 1 })
+var calls = 0
+var total = 0
+val result = s.forEach {
+    calls += 1
+    total += it
+}
+print(calls)
+print(total)
+print(result)
+val empty = #{}
+print(empty.some { it > 0 })
+print(empty.every { it > 0 })
+print(s.some { it > 2 })
+print(s.every { it > 2 })
+print(s.count { it > 1 })
+print(s.size())
+print(s.map(fn(x) {
+    x * 2
+}).contains(2))
+print(s.some { it > 5 })
+print(s.every { it > 0 })
+var someCalls = 0
+print(s.some {
+    someCalls += 1
+    it > 1
+})
+print(someCalls)
+var everyCalls = 0
+print(s.every {
+    everyCalls += 1
+    it < 2
+})
+print(everyCalls)
+print(s)

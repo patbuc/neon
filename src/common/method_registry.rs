@@ -1338,6 +1338,60 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
     // Set instance methods
     (
         "Set",
+        "map",
+        NativeCallable::InstanceMethodWithVm {
+            function: stdlib::set_functions::native_set_map,
+            arity: 1,
+            returns: Some(StaticType::Set),
+        },
+    ),
+    (
+        "Set",
+        "filter",
+        NativeCallable::InstanceMethodWithVm {
+            function: stdlib::set_functions::native_set_filter,
+            arity: 1,
+            returns: Some(StaticType::Set),
+        },
+    ),
+    (
+        "Set",
+        "forEach",
+        NativeCallable::InstanceMethodWithVm {
+            function: stdlib::set_functions::native_set_for_each,
+            arity: 1,
+            returns: Some(StaticType::Nil),
+        },
+    ),
+    (
+        "Set",
+        "some",
+        NativeCallable::InstanceMethodWithVm {
+            function: stdlib::set_functions::native_set_some,
+            arity: 1,
+            returns: Some(StaticType::Boolean),
+        },
+    ),
+    (
+        "Set",
+        "every",
+        NativeCallable::InstanceMethodWithVm {
+            function: stdlib::set_functions::native_set_every,
+            arity: 1,
+            returns: Some(StaticType::Boolean),
+        },
+    ),
+    (
+        "Set",
+        "count",
+        NativeCallable::InstanceMethodWithVm {
+            function: stdlib::set_functions::native_set_count,
+            arity: 1,
+            returns: None,
+        },
+    ),
+    (
+        "Set",
         "add",
         NativeCallable::InstanceMethod {
             function: stdlib::set_functions::native_set_add,
