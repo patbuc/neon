@@ -1,0 +1,247 @@
+import contextlib
+import importlib.util
+import io
+import json
+import os
+import subprocess
+import tempfile
+import unittest
+from unittest import mock
+
+EVALS_DIR = os.path.dirname(os.path.abspath(__file__))
+
+
+def load_run():
+    spec = importlib.util.spec_from_file_location(
+        "eval_run", os.path.join(EVALS_DIR, "run.py")
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+run = load_run()
+REAL_NEON = run.NEON_BIN
+needs_neon = unittest.skipUnless(
+    os.path.exists(REAL_NEON), "target/release/neon missing; run cargo build --release"
+)
+
+OK = 'print("hi")\n'
+COMPILE_ERROR = "print(x)\nprint(y)\n"
+RUNTIME_ERROR = "var a = [1]\nprint(a[5])\n"
+SLOW = "while true {\n}\n"
+
+
+class EvalTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tasks_dir = os.path.join(tmp.name, "tasks")
+        self.results_dir = os.path.join(tmp.name, "results")
+        self.skill = os.path.join(tmp.name, "SKILL.md")
+        with open(self.skill, "w") as f:
+            f.write("skill text v1")
+        for attr, value in [
+            ("TASKS_DIR", self.tasks_dir),
+            ("RESULTS_DIR", self.results_dir),
+            ("SKILL_PATH", self.skill),
+            ("NEON_BIN", REAL_NEON),
+        ]:
+            patcher = mock.patch.object(run, attr, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def add_task(self, name, expected="hi\n"):
+        path = os.path.join(self.tasks_dir, name)
+        os.makedirs(path)
+        with open(os.path.join(path, "prompt.md"), "w") as f:
+            f.write(f"prompt for {name}")
+        with open(os.path.join(path, "expected.txt"), "w") as f:
+            f.write(expected)
+
+    def main(self, argv, replies=OK):
+        """Runs main with ask_claude mocked; returns (stdout, exit code)."""
+        if isinstance(replies, str):
+            side_effect = lambda *a: replies
+        else:
+            side_effect = lambda task, *a: replies[task]
+        out = io.StringIO()
+        code = 0
+        with mock.patch.object(run, "ask_claude", side_effect=side_effect):
+            with contextlib.redirect_stdout(out):
+                try:
+                    run.main(argv)
+                except SystemExit as e:
+                    code = e.code
+        return out.getvalue(), code
+
+    def results(self):
+        with open(os.path.join(self.results_dir, "results.json")) as f:
+            return json.load(f)
+
+    @needs_neon
+    def test_pass(self):
+        self.add_task("a")
+        out, code = self.main([])
+        self.assertEqual(code, 0)
+        self.assertEqual(self.results()[0]["result"], "pass")
+        self.assertIn("| a | pass |", out)
+
+    @needs_neon
+    def test_compile_error_codes(self):
+        self.add_task("a")
+        self.main([], COMPILE_ERROR)
+        self.assertEqual(
+            self.results()[0],
+            {"task": "a", "result": "compile error", "detail": "E0013, E0013"},
+        )
+
+    @needs_neon
+    def test_runtime_error_message(self):
+        self.add_task("a")
+        self.main([], RUNTIME_ERROR)
+        entry = self.results()[0]
+        self.assertEqual(entry["result"], "runtime error")
+        self.assertTrue(entry["detail"].startswith("Array index out of bounds"))
+
+    @needs_neon
+    def test_wrong_output(self):
+        self.add_task("a", expected="bye\n")
+        self.main([])
+        entry = self.results()[0]
+        self.assertEqual(entry["result"], "wrong output")
+        self.assertIn("hi", entry["detail"])
+
+    @needs_neon
+    def test_trailing_whitespace_ignored(self):
+        self.add_task("a", expected="hi\n\n\n")
+        self.main([])
+        self.assertEqual(self.results()[0]["result"], "pass")
+
+    @needs_neon
+    def test_timeout(self):
+        self.add_task("a")
+        with mock.patch.object(run, "TIMEOUT_SECONDS", 1):
+            self.main([], SLOW)
+        self.assertEqual(self.results()[0]["result"], "timeout")
+
+    @needs_neon
+    def test_fence_unwrapped(self):
+        self.add_task("a")
+        self.main([], f"\n ```neon\n{OK}```\n\n")
+        self.assertEqual(self.results()[0]["result"], "pass")
+        with open(os.path.join(self.results_dir, "a.n")) as f:
+            self.assertEqual(f.read().strip(), OK.strip())
+
+    def test_unwrap_fence_plain_reply(self):
+        self.assertEqual(run.unwrap_fence(OK), OK)
+        self.assertEqual(run.unwrap_fence("```\nx\n```"), "x")
+
+    def test_unexpected_exit_code(self):
+        self.add_task("a")
+        done = subprocess.CompletedProcess([], 3, stdout="", stderr="boom\n")
+        with mock.patch.object(run.subprocess, "run", return_value=done):
+            self.main([])
+        self.assertEqual(self.results()[0]["result"], "exit 3")
+
+    def test_claude_command_sends_skill_text(self):
+        self.add_task("a")
+        calls = []
+
+        def fake_run(cmd, **kwargs):
+            calls.append((cmd, kwargs))
+            return subprocess.CompletedProcess(cmd, 0, stdout=OK, stderr="")
+
+        with mock.patch.object(run.subprocess, "run", side_effect=fake_run):
+            with contextlib.redirect_stdout(io.StringIO()):
+                run.main(["--model", "opus"])
+        cmd, kwargs = calls[0]
+        self.assertEqual(cmd[:2], ["claude", "-p"])
+        self.assertEqual(cmd[cmd.index("--tools") + 1], "")
+        self.assertEqual(cmd[cmd.index("--system-prompt") + 1], "skill text v1")
+        self.assertEqual(cmd[cmd.index("--model") + 1], "opus")
+        self.assertEqual(kwargs["input"], "prompt for a")
+
+    def test_no_model_flag_by_default(self):
+        self.assertNotIn("--model", run.claude_command("s", None))
+
+    @needs_neon
+    def test_model_recorded_in_results(self):
+        self.add_task("a")
+        self.main(["--model", "opus"])
+        self.assertEqual(self.results()[0]["model"], "opus")
+
+    @needs_neon
+    def test_name_filter(self):
+        self.add_task("a")
+        self.add_task("b")
+        out, _ = self.main(["b"])
+        self.assertEqual([r["task"] for r in self.results()], ["b"])
+        self.assertEqual(out.splitlines()[-1], "1/1 passed")
+
+    def test_unknown_name(self):
+        self.add_task("a")
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            _, code = self.main(["nope"])
+        self.assertEqual(code, 1)
+        self.assertIn("nope", err.getvalue())
+
+    @needs_neon
+    def test_last_line_counts_passes(self):
+        self.add_task("a")
+        self.add_task("b", expected="bye\n")
+        out, code = self.main([])
+        self.assertEqual(out.splitlines()[-1], "1/2 passed")
+        self.assertEqual(code, 0)
+
+    @needs_neon
+    def test_failures_only_still_exit_0(self):
+        self.add_task("a", expected="bye\n")
+        out, code = self.main([])
+        self.assertEqual(code, 0)
+        self.assertEqual(out.splitlines()[-1], "0/1 passed")
+
+    @needs_neon
+    def test_files_written(self):
+        self.add_task("a")
+        self.main([])
+        self.assertTrue(os.path.exists(os.path.join(self.results_dir, "a.n")))
+        self.assertTrue(os.path.exists(os.path.join(self.results_dir, "results.json")))
+
+    def test_claude_failure_names_task(self):
+        self.add_task("a")
+        failed = subprocess.CompletedProcess([], 1, stdout="", stderr="no auth")
+        err = io.StringIO()
+        with mock.patch.object(run.subprocess, "run", return_value=failed):
+            with contextlib.redirect_stderr(err):
+                with self.assertRaises(SystemExit) as cm:
+                    run.main([])
+        self.assertEqual(cm.exception.code, 1)
+        self.assertIn("a", err.getvalue())
+
+    def test_claude_oserror_names_task(self):
+        self.add_task("taskname")
+        err = io.StringIO()
+        with mock.patch.object(run.subprocess, "run", side_effect=OSError("nope")):
+            with contextlib.redirect_stderr(err):
+                with self.assertRaises(SystemExit) as cm:
+                    run.main([])
+        self.assertEqual(cm.exception.code, 1)
+        self.assertIn("taskname", err.getvalue())
+
+    def test_missing_neon_says_build(self):
+        self.add_task("a")
+        err = io.StringIO()
+        with mock.patch.object(run, "NEON_BIN", "/nonexistent/neon"):
+            with mock.patch.object(run, "ask_claude") as ask:
+                with contextlib.redirect_stderr(err):
+                    with self.assertRaises(SystemExit) as cm:
+                        run.main([])
+        self.assertEqual(cm.exception.code, 1)
+        self.assertIn("cargo build --release", err.getvalue())
+        ask.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()
