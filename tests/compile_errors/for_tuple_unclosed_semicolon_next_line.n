@@ -1,0 +1,6 @@
+// Expected compile error: 4:11 E0005 Expect ')' after tuple pattern.
+// Expected compile error: 5:13 E0063 Neon has no ';'. A newline ends a statement.
+val m = {"a": 1}
+for (k, v in m {
+    print(1);
+}

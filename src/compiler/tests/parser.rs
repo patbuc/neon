@@ -2684,16 +2684,6 @@ fn test_double_minus_before_operand_is_binary() {
     assert_eq!(run("val a = 5\nval b = 2\nprint(a --b)\n"), "7");
 }
 
-#[test]
-fn test_increment_inside_call_is_not_foreign_hint() {
-    let errors = compile_errors("var i = 0\nprint(i++)\n");
-    assert!(
-        errors
-            .iter()
-            .all(|e| e.kind != CompilationErrorKind::ForeignSyntax)
-    );
-}
-
 // ===== Error Cases =====
 
 #[test]

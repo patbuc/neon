@@ -645,6 +645,9 @@ impl Parser {
                     _ => {}
                 }
             }
+            if self.current_token.token_type == TokenType::NewLine {
+                self.recovering = false;
+            }
             self.advance();
         }
     }
