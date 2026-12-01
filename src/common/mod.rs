@@ -3,7 +3,7 @@ use indexmap::IndexMap;
 use ordered_float::OrderedFloat;
 use std::cell::{Cell, OnceCell, RefCell};
 use std::cmp::Reverse;
-use std::collections::{BTreeSet, BinaryHeap};
+use std::collections::{BTreeSet, BinaryHeap, VecDeque};
 use std::fmt::{Display, Formatter};
 use std::rc::Rc;
 
@@ -436,6 +436,7 @@ pub enum Value {
     File(Rc<String>),
     Range(Rc<ObjRange>),
     PriorityQueue(Rc<RefCell<ObjPriorityQueue>>),
+    Deque(Rc<RefCell<VecDeque<Value>>>),
     Error(Rc<ObjError>),
     Generator(Rc<ObjGenerator>),
 }
@@ -917,6 +918,10 @@ impl Value {
         Value::PriorityQueue(Rc::new(RefCell::new(ObjPriorityQueue::new())))
     }
 
+    pub(crate) fn new_deque() -> Self {
+        Value::Deque(Rc::new(RefCell::new(VecDeque::new())))
+    }
+
     /// Name of this value's type, for runtime error messages.
     pub(crate) fn type_name(&self) -> &'static str {
         match self {
@@ -937,6 +942,7 @@ impl Value {
             Value::File(_) => "file",
             Value::Range(_) => "range",
             Value::PriorityQueue(_) => "priority queue",
+            Value::Deque(_) => "deque",
             Value::Error(_) => "error",
             Value::Generator(_) => "generator",
         }
@@ -1072,6 +1078,23 @@ impl Value {
                 }
             }
             Value::PriorityQueue(pq) => write!(f, "PriorityQueue(size={})", pq.borrow().len()),
+            Value::Deque(deque) => {
+                let ptr = Rc::as_ptr(deque) as *const ();
+                if seen.contains(&ptr) {
+                    return write!(f, "Deque[...]");
+                }
+                seen.push(ptr);
+                write!(f, "Deque[")?;
+                for (i, value) in deque.borrow().iter().enumerate() {
+                    if i > 0 {
+                        write!(f, ", ")?;
+                    }
+                    value.fmt_with_seen(f, seen)?;
+                }
+                write!(f, "]")?;
+                seen.pop();
+                Ok(())
+            }
             Value::Error(error) => write!(f, "Error: {}", error.message),
             Value::Generator(_) => write!(f, "<generator>"),
         }
@@ -1131,6 +1154,7 @@ impl Value {
             (Value::File(a), Value::File(b)) => a == b,
             (Value::Range(a), Value::Range(b)) => a == b,
             (Value::PriorityQueue(a), Value::PriorityQueue(b)) => Rc::ptr_eq(a, b),
+            (Value::Deque(a), Value::Deque(b)) => Rc::ptr_eq(a, b),
             (Value::Error(a), Value::Error(b)) => Rc::ptr_eq(a, b),
             (Value::Generator(a), Value::Generator(b)) => Rc::ptr_eq(a, b),
             _ => false,

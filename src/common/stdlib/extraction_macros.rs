@@ -134,6 +134,15 @@ macro_rules! extract_receiver {
         }
     };
 
+    // Deque extraction
+    ($args:expr, Deque, $method:expr) => {
+        match $args.get(0) {
+            Some(Value::Deque(deque)) => Ok(deque),
+            Some(_) => Err(format!("{}() can only be called on deques", $method)),
+            None => Err(format!("{}() can only be called on deques", $method)),
+        }
+    };
+
     // PriorityQueue extraction
     ($args:expr, PriorityQueue, $method:expr) => {
         match $args.get(0) {

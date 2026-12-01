@@ -896,7 +896,7 @@ print(math.square(5))     // 25
 - A path is relative to the importing file, and may start with `./`, `../` or
   `/`. `.n` is appended unless the path already ends in `.n`. In the REPL,
   paths resolve from the current directory. A `std/` path names one of the
-  builtin modules (`std/math`, `std/file`, `std/stdin`, `std/pq`; see
+  builtin modules (`std/math`, `std/file`, `std/stdin`, `std/pq`, `std/deque`; see
   [Standard Library](#standard-library)); any other `std/` path is a compile error.
 - Exports are reached as `utils.name`. They are read-only from outside:
   `utils.counter = 5` and `utils.counter += 1` are compile errors. They are
@@ -1116,6 +1116,21 @@ val queue = pq.new()
 queue.push(2, "b")
 queue.push(1, "a")
 print(queue.pop())   // a
+```
+
+### std/deque Methods
+
+- `deque.new()` - New, empty double-ended queue; returns a `Deque` (see
+  [Deque Methods](#deque-methods) for its methods)
+
+**Example:**
+```neon
+use "std/deque"
+
+val d = deque.new()
+d.pushBack(1)
+d.pushFront(0)
+print(d.popFront())   // 0
 ```
 
 ### String Methods
@@ -1384,6 +1399,29 @@ print(queue.pop())   // a
 print(queue.pop())   // b
 print(queue.pop())   // c
 print(queue.pop())   // nil
+```
+
+### Deque Methods
+
+- `.pushBack(value)` / `.pushFront(value)` - Add `value` at the back or front; returns `nil`
+- `.popFront()` / `.popBack()` - Remove and return the front or back value, or `nil` if empty
+- `.peekFront()` / `.peekBack()` - Same, but leave the deque unchanged
+- `.size()` - Number of elements
+- `.isEmpty()` - Whether the deque has no elements
+
+Prints the elements front to back, e.g. `Deque[1, 2]`. Equality is identity.
+
+**Example:**
+```neon
+use "std/deque"
+
+val d = deque.new()
+d.pushBack(1)
+d.pushBack(2)
+d.pushFront(0)
+print(d)             // Deque[0, 1, 2]
+print(d.popBack())   // 2
+print(d.popFront())  // 0
 ```
 
 ### Error Methods

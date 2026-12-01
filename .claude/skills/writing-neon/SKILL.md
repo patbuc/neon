@@ -101,7 +101,7 @@ file.n`; the same hook runs it after the compile check and blocks on an unformat
   Exports are reached as `utils.name` (or the `as` alias) and are
   read-only from outside the module. An unknown export, a module used as a value (`print(utils)`) and a
   wrong-arity call of an exported function are compile errors. Each module runs once, before its
-  importers. `use "std/math"` (also `std/file`, `std/stdin`, `std/pq`) binds a builtin module;
+  importers. `use "std/math"` (also `std/file`, `std/stdin`, `std/pq`, `std/deque`) binds a builtin module;
   any other `std/` path is a compile error.
   `pub` goes before a top-level `fn`, `val`, `var`, `struct` or `enum` (one
   plain name for `val`/`var`; not `impl`).
@@ -244,6 +244,8 @@ then call `math.abs(x)`. Exports are values: `val abs = math.abs`, `xs.map(math.
 - **File:** `read`, `readLines`, `write(text)` (creates the file; errors if it exists)
 - **PriorityQueue:** `push(priority, value)`, `pop`, `peek`, `size`, `isEmpty` -
   min-heap where priority must be a number; equal priorities pop in insertion order
+- **Deque:** `pushBack(v)`, `pushFront(v)`, `popFront`, `popBack`, `peekFront`, `peekBack`, `size`, `isEmpty` -
+  double-ended queue; pops and peeks on an empty deque return nil; prints elements front to back
 - **Generator:** `next()` - resumes a generator function until its next yield (returns the yielded value, or the body's return value, nil if none, at the end); error on a finished or running generator. `isDone()` - true once `next()` ran past the end
 - **Error:** `Error(message)` - an error value with message and line fields (line is nil until it is thrown) and a `trace()` method; prints as "Error: <message>"
 - **std/math:** `math.abs`, `math.floor`, `math.ceil`, `math.sqrt`, `math.min(...)`, `math.max(...)`,
@@ -251,6 +253,7 @@ then call `math.abs(x)`. Exports are values: `val abs = math.abs`, `xs.map(math.
 - **std/file:** `file.open(path)` - returns a File
 - **std/stdin:** `stdin.read()`, `stdin.readLines()` - read to EOF; `read()` after EOF returns `""`
 - **std/pq:** `pq.new()` - returns a PriorityQueue
+- **std/deque:** `deque.new()` - returns a Deque
 
 The source of truth is `src/common/method_registry.rs`; if it disagrees
 with this list, trust the registry.

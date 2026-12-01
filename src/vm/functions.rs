@@ -81,6 +81,7 @@ const RANGE_SYMBOL: u16 = 7;
 const PRIORITY_QUEUE_SYMBOL: u16 = 8;
 const ERROR_SYMBOL: u16 = 9;
 const GENERATOR_SYMBOL: u16 = 10;
+const DEQUE_SYMBOL: u16 = 11;
 
 /// A receiver's type name for method dispatch: a fixed symbol id for
 /// builtin types, or the struct definition for an instance (cloning the
@@ -2619,6 +2620,7 @@ impl VirtualMachine {
             Value::PriorityQueue(_) => Some(TypeName::Builtin(PRIORITY_QUEUE_SYMBOL)),
             Value::Error(_) => Some(TypeName::Builtin(ERROR_SYMBOL)),
             Value::Generator(_) => Some(TypeName::Builtin(GENERATOR_SYMBOL)),
+            Value::Deque(_) => Some(TypeName::Builtin(DEQUE_SYMBOL)),
             Value::Instance(inst) => Some(TypeName::Struct(Rc::clone(&inst.borrow().r#struct))),
             // The struct value itself (e.g. `Point` in `Point.origin()`)
             // dispatches static methods under the struct's own name.
@@ -2709,6 +2711,7 @@ mod tests {
             BUILTIN_TYPE_NAMES[PRIORITY_QUEUE_SYMBOL as usize],
             "PriorityQueue"
         );
+        assert_eq!(BUILTIN_TYPE_NAMES[DEQUE_SYMBOL as usize], "Deque");
         assert_eq!(BUILTIN_TYPE_NAMES[ERROR_SYMBOL as usize], "Error");
     }
 }
