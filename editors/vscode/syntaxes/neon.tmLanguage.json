@@ -18,6 +18,8 @@
         { "include": "#struct-declaration" },
         { "include": "#enum-declaration" },
         { "include": "#impl-declaration" },
+        { "include": "#tuple-declaration" },
+        { "include": "#it-declaration" },
         { "include": "#keywords-control" },
         { "include": "#keywords-storage" },
         { "include": "#constants-language" },
@@ -27,6 +29,7 @@
         { "include": "#function-call" },
         { "include": "#named-argument" },
         { "include": "#block-parameters" },
+        { "include": "#implicit-it" },
         { "include": "#member-access" },
         { "include": "#constant" },
         { "include": "#type-name" },
@@ -172,6 +175,27 @@
     "block-parameters": {
       "match": "\\b(?!(?:break|catch|continue|else|enum|false|fn|for|if|impl|in|match|nil|pub|return|struct|throw|true|try|use|val|var|while|yield)\\b)([A-Za-z_][A-Za-z0-9_]*)(?=\\s*(?:,\\s*[A-Za-z_][A-Za-z0-9_]*\\s*)*->)",
       "name": "variable.parameter.neon"
+    },
+    "tuple-declaration": {
+      "begin": "\\b(?:(val|var)|(for))\\s*\\(",
+      "end": "\\)",
+      "beginCaptures": {
+        "1": { "name": "storage.type.neon" },
+        "2": { "name": "keyword.control.neon" }
+      },
+      "patterns": [{ "include": "#comments" }, { "include": "#punctuation" }]
+    },
+    "it-declaration": {
+      "match": "\\b(?:(val|var)\\s+|(for)\\s+|(catch)\\s*\\(\\s*)it\\b",
+      "captures": {
+        "1": { "name": "storage.type.neon" },
+        "2": { "name": "keyword.control.neon" },
+        "3": { "name": "keyword.control.neon" }
+      }
+    },
+    "implicit-it": {
+      "match": "(?:(?<=\\.\\.)|(?<![.\\w]))it\\b",
+      "name": "variable.language.it.neon"
     },
     "enum-member": {
       "match": "\\b([A-Z][A-Za-z0-9_]*)(\\.)([A-Z][A-Za-z0-9_]*)\\b",

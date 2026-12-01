@@ -47,3 +47,37 @@
 //           ^ - variable.other.property.neon
   var e = "\q"
 //         ^^ invalid.illegal.unknown-escape.neon
+  xs.map { it * 2 }
+//   ^^^ entity.name.function.neon
+//         ^^ variable.language.it.neon
+  val it = 1
+//    ^^ - variable.language.it.neon
+  var it = 1
+//    ^^ - variable.language.it.neon
+  val  it = 1
+//     ^^ - variable.language.it.neon
+  val (it, b) = f()
+//     ^^ - variable.language.it.neon
+  val (a, it) = f()
+//        ^^ - variable.language.it.neon
+//      ^ punctuation.separator.comma.neon
+  for (it, v) in m {}
+//     ^^ - variable.language.it.neon
+  for (k, it) in m {}
+//        ^^ - variable.language.it.neon
+  try { f() } catch (it) { g() }
+//                   ^^ - variable.language.it.neon
+  xs.map { 0..it }
+//            ^^ variable.language.it.neon
+  for  it in xs { print(it) }
+//     ^^ - variable.language.it.neon
+  for it in xs { print(it) }
+//    ^^ - variable.language.it.neon
+//                     ^^ variable.language.it.neon
+  fn g(it) { it }
+//     ^^ - variable.language.it.neon
+//     ^^ variable.parameter.neon
+  xs.map { it -> it }
+//         ^^ - variable.language.it.neon
+  xs.fold { a, it -> a + it }
+//             ^^ - variable.language.it.neon
