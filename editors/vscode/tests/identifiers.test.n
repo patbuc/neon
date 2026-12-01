@@ -85,3 +85,17 @@
 //         ^^ - variable.language.it.neon
   xs.fold { a, it -> a + it }
 //             ^^ - variable.language.it.neon
+  xs.map { (a, b) -> a + b }
+//   ^^^ entity.name.function.neon
+//          ^ variable.parameter.neon
+//             ^ variable.parameter.neon
+  xs.fold(0) { acc, (a, _) -> acc + a }
+//   ^^^^ entity.name.function.neon
+//             ^^^ variable.parameter.neon
+//                   ^ variable.parameter.neon
+//                      ^ variable.parameter.neon
+  xs.map { (a, b), c -> a }
+//   ^^^ entity.name.function.neon
+//          ^ variable.parameter.neon
+//             ^ variable.parameter.neon
+//                 ^ variable.parameter.neon
