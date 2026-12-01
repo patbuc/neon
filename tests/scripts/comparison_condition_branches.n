@@ -23,7 +23,7 @@
 // value: true false
 // before
 
-// Expected runtime error: Operands of a comparison must be two numbers or two strings, got string and number
+// Expected runtime error: Operands of a comparison must be two numbers, two strings or two arrays, got string and number
 
 fn pick(c) = c ? "then" : "else"
 

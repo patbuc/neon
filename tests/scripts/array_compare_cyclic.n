@@ -1,0 +1,15 @@
+// Expected:
+// true
+// false
+// false
+// true
+var a = []
+a.push(a)
+a.push(1)
+var b = []
+b.push(b)
+b.push(2)
+print(a < b)
+print(a > b)
+print(a >= b)
+print(a <= b)

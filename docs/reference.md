@@ -632,6 +632,12 @@ for integer floor division.
 Ints and floats compare by exact numeric value (`1 == 1.0` is `true`), and an int is the same map key or
 set element as an equal integral float.
 
+Arrays order lexicographically under `<`, `<=`, `>` and `>=`: element by element, the first pair that
+differs decides, and a prefix is less than the longer array. Nested arrays recurse. Equal elements are
+skipped; the first differing pair must be two numbers, two strings or two arrays, else the comparison
+error is raised. A NaN in that pair makes all four comparisons false. `min()` and `max()` raise the same
+error; `sort()`, `sortBy`, `minBy` and `maxBy` never do (see Array Methods).
+
 **Logical:**
 - `&&` Logical AND (short-circuit)
 - `||` Logical OR (short-circuit)
@@ -1199,9 +1205,9 @@ for ch in "abc" {
 - `.toMap()` - New map from `[key, value]` elements, a later pair with the same key winning; an element
   that is not an array of exactly two elements, or whose key is not a valid map key, is a runtime error
 - `.sortBy(fn)` - New array sorted ascending by `fn`'s key for each element (stable); the receiver
-  is unchanged. Keys must be all numbers or all strings
+  is unchanged. Keys must be all numbers, all strings or all arrays (arrays order lexicographically)
 - `.minBy(fn)` / `.maxBy(fn)` - First element with the smallest / largest key from `fn`, or `nil` on
-  an empty array. Keys must be all numbers or all strings
+  an empty array. Keys must be all numbers, all strings or all arrays
 - `.groupBy(fn)` - Map from each element's key (from `fn`) to an array of the elements that produced
   it, in first-key insertion order. Keys must be valid map keys
 - `.tally()` - Map from each distinct element to how many times it occurs, in first-occurrence order.
@@ -1219,7 +1225,8 @@ for ch in "abc" {
 - `.join(delimiter)` - Join the elements into a string
 - `.sum()`, `.min()`, `.max()` - Sum, minimum, maximum of the elements. `.sum()` is an int if every
   element is an int, a float if any element is a float (an int sum outside `i64` raises an overflow
-  error); `.min()`/`.max()` return the chosen element unchanged
+  error); `.min()`/`.max()` return the chosen element unchanged. They compare numbers, strings or
+  arrays (lexicographically, a prefix is less)
 - `.product()` - Product of the elements, `1` for an empty array. Typed like `.sum()`: an int if every
   element is an int, a float if any element is a float; an int product outside `i64` raises
   `integer overflow in *`
@@ -1283,12 +1290,17 @@ lambda, and can call back into other Neon functions (including nested
 `reduce` or `sort` can nest at most 32 levels deep before reporting a "Stack
 overflow" error.
 
-With no argument, `sort()` sorts in place (numbers ascending among
-themselves, strings alphabetically among themselves) and returns the same
-array. With a comparator `sort(fn(a, b) { ... })`, the function is called
-with pairs of elements; a negative result puts `a` first, a positive result
-puts `b` first, and `0` keeps their existing order (the sort is stable). The
-comparator must return a number.
+With no argument, `sort()` sorts in place and returns the same array. Numbers
+sort ascending among themselves, strings alphabetically, and arrays
+lexicographically with a prefix first. Mixed elements fall into buckets in this
+order: numbers, then strings and other objects, then arrays, then booleans and
+`nil` (arrays have their own bucket, so they never mix with strings). Arrays nested
+in arrays order by this same default order, so `sort()`, `sortBy`, `minBy` and `maxBy`
+never raise an error on array contents. `min()` and `max()` use the `<` ordering, so
+they raise an error on elements it cannot compare. With a comparator `sort(fn(a, b) { ... })`, the
+function is called with pairs of elements; a negative result puts `a` first, a
+positive result puts `b` first, and `0` keeps their existing order (the sort is
+stable). The comparator must return a number.
 
 ### Range Methods
 

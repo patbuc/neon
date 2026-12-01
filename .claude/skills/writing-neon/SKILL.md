@@ -167,6 +167,8 @@ file.n`; the same hook runs it after the compile check and blocks on an unformat
 - Only `nil` and `false` are falsy; `0` and `""` are truthy. `&&`/`||`
   return an operand, not a boolean.
 - `==` compares arrays by value.
+- `<`, `<=`, `>`, `>=` order arrays lexicographically (a prefix is less); the first differing pair must be
+  numbers, strings or arrays.
 - `a ?? b` yields `a` unless `a` is nil, else `b`; only `nil` triggers the fallback
   (`false ?? x` is `false`). Precedence is between the ternary and `||`:
   `a ?? b || c` is `a ?? (b || c)`, `c ? a ?? b : d` is `c ? (a ?? b) : d`.
@@ -258,8 +260,10 @@ then call `math.abs(x)`. Exports are values: `val abs = math.abs`, `xs.map(math.
 The source of truth is `src/common/method_registry.rs`; if it disagrees
 with this list, trust the registry.
 
-`sort()` sorts in place and returns the same array (not a copy). With a
-comparator, `sort(fn(a, b) { ... })` calls it for pairs of elements: negative
+`sort()` sorts in place and returns the same array (not a copy); with no comparator, arrays sort
+lexicographically (a prefix first), as do `sortBy`/`minBy`/`maxBy` keys, never erroring on array contents (nested
+values use sort's default order); `min()`/`max()` use the `<` ordering and error on incomparable elements. Mixed elements sort numbers, then strings and other objects, then arrays, then booleans/`nil`.
+With a comparator, `sort(fn(a, b) { ... })` calls it for pairs of elements: negative
 puts `a` first, positive puts `b` first, `0` keeps their order (the sort is
 stable). The comparator must return a number.
 

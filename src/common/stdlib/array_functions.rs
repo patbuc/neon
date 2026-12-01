@@ -1,10 +1,14 @@
 use crate::common::NativeContext;
 use crate::common::stdlib::extraction_macros::extract_integer_arg;
-use crate::common::{MapKey, NativeCallError, Numeric, Value, compare_numeric};
+use crate::common::{
+    MapKey, NativeCallError, Numeric, SeenPairs, Value, compare_array_elements, compare_numeric,
+    compare_ordered,
+};
 use crate::{extract_arg, extract_receiver, extract_string_value, is_false_like};
 use indexmap::IndexMap;
 use std::cell::RefCell;
 use std::collections::BTreeSet;
+use std::convert::Infallible;
 
 /// Native implementation of Array.push(value)
 /// Adds an element to the end of the array and returns nil
@@ -181,11 +185,13 @@ pub fn native_array_contains(args: &[Value]) -> Result<Value, String> {
 }
 
 /// Sort bucket for `sort()`'s mixed-type ordering: numbers first, then
-/// everything else, then booleans/nil/uninitialized last.
+/// strings and other objects, then arrays, then booleans/nil/uninitialized
+/// last.
 fn sort_rank(value: &Value) -> u8 {
     match value {
         Value::Number(_) | Value::Int(_) => 0,
-        Value::Boolean(_) | Value::Nil | Value::Uninitialized(_) => 2,
+        Value::Array(_) => 2,
+        Value::Boolean(_) | Value::Nil | Value::Uninitialized(_) => 3,
         _ => 1,
     }
 }
@@ -198,12 +204,23 @@ fn compare_numeric_nan_last(a: Numeric, b: Numeric) -> std::cmp::Ordering {
 
 /// Default ascending order shared by `sort()`'s no-comparator path,
 /// `sortBy`, `minBy`, and `maxBy`: numbers compare by value (NaN last),
-/// strings compare lexically, anything else falls back to `sort_rank`.
+/// strings compare lexically, arrays compare element by element (a prefix
+/// first), anything else falls back to `sort_rank`.
 fn default_order(a: &Value, b: &Value) -> std::cmp::Ordering {
+    default_order_with_seen(a, b, &mut Vec::new())
+}
+
+fn default_order_with_seen(a: &Value, b: &Value, seen: &mut SeenPairs) -> std::cmp::Ordering {
     match (Numeric::from_value(a), Numeric::from_value(b)) {
         (Some(na), Some(nb)) => compare_numeric_nan_last(na, nb),
         _ => match (a, b) {
             (Value::String(s1), Value::String(s2)) => s1.cmp(s2),
+            (Value::Array(x), Value::Array(y)) => {
+                let Ok(ordering) = compare_array_elements(x, y, seen, |a, b, seen| {
+                    Ok::<_, Infallible>(Some(default_order_with_seen(a, b, seen)))
+                });
+                ordering.unwrap_or(std::cmp::Ordering::Equal)
+            }
             _ => sort_rank(a).cmp(&sort_rank(b)),
         },
     }
@@ -235,7 +252,11 @@ fn sort_in_place(
 ) -> Result<(), NativeCallError> {
     match comparator {
         None => {
-            array_ref.borrow_mut().sort_by(default_order);
+            // Snapshot so comparing nested arrays never overlaps a borrow of
+            // the array being sorted.
+            let mut elements: Vec<Value> = array_ref.borrow().clone();
+            elements.sort_by(default_order);
+            *array_ref.borrow_mut() = elements;
         }
         Some(comparator) => {
             // Snapshot so the comparator can mutate the array without us
@@ -310,7 +331,7 @@ fn merge_by(
 }
 
 /// Calls `callback` with each element to produce its sort/min/max key, then
-/// checks the keys are all numbers or all strings.
+/// checks the keys are all numbers, all strings or all arrays.
 fn compute_and_validate_keys(
     vm: &mut dyn NativeContext,
     elements: &[Value],
@@ -324,8 +345,13 @@ fn compute_and_validate_keys(
 
     let all_numbers = keys.iter().all(|k| Numeric::from_value(k).is_some());
     let all_strings = keys.iter().all(|k| matches!(k, Value::String(_)));
-    if !all_numbers && !all_strings {
-        return Err(format!("{}() keys must be all numbers or all strings", method).into());
+    let all_arrays = keys.iter().all(|k| matches!(k, Value::Array(_)));
+    if !all_numbers && !all_strings && !all_arrays {
+        return Err(format!(
+            "{}() keys must be all numbers, all strings or all arrays",
+            method
+        )
+        .into());
     }
 
     Ok(keys)
@@ -333,8 +359,8 @@ fn compute_and_validate_keys(
 
 /// Native implementation of Array.sortBy(fn)
 /// Returns a new array sorted ascending by fn's key for each element
-/// (stable); the receiver is unchanged. Keys must be all numbers or all
-/// strings.
+/// (stable); the receiver is unchanged. Keys must be all numbers, all
+/// strings or all arrays.
 pub fn native_array_sort_by(
     vm: &mut dyn NativeContext,
     args: &[Value],
@@ -385,7 +411,7 @@ fn extremum_by(
 
 /// Native implementation of Array.minBy(fn)
 /// Returns the first element with the smallest key from fn, or nil on an
-/// empty array. Keys must be all numbers or all strings.
+/// empty array. Keys must be all numbers, all strings or all arrays.
 pub fn native_array_min_by(
     vm: &mut dyn NativeContext,
     args: &[Value],
@@ -410,7 +436,7 @@ pub fn native_array_min_by(
 
 /// Native implementation of Array.maxBy(fn)
 /// Returns the first element with the largest key from fn, or nil on an
-/// empty array. Keys must be all numbers or all strings.
+/// empty array. Keys must be all numbers, all strings or all arrays.
 pub fn native_array_max_by(
     vm: &mut dyn NativeContext,
     args: &[Value],
@@ -908,13 +934,7 @@ pub fn native_array_min(args: &[Value]) -> Result<Value, String> {
     let mut min = &array[0];
 
     for value in array.iter().skip(1) {
-        let is_less = match (Numeric::from_value(value), Numeric::from_value(min)) {
-            (Some(a), Some(b)) => compare_numeric(a, b) == Some(std::cmp::Ordering::Less),
-            _ => match (value, min) {
-                (Value::String(s1), Value::String(s2)) => s1 < s2,
-                _ => return Err("min() can only compare numbers or strings".to_string()),
-            },
-        };
+        let is_less = compare_ordered(value, min)? == Some(std::cmp::Ordering::Less);
 
         if is_less {
             min = value;
@@ -947,13 +967,7 @@ pub fn native_array_max(args: &[Value]) -> Result<Value, String> {
     let mut max = &array[0];
 
     for value in array.iter().skip(1) {
-        let is_greater = match (Numeric::from_value(value), Numeric::from_value(max)) {
-            (Some(a), Some(b)) => compare_numeric(a, b) == Some(std::cmp::Ordering::Greater),
-            _ => match (value, max) {
-                (Value::String(s1), Value::String(s2)) => s1 > s2,
-                _ => return Err("max() can only compare numbers or strings".to_string()),
-            },
-        };
+        let is_greater = compare_ordered(value, max)? == Some(std::cmp::Ordering::Greater);
 
         if is_greater {
             max = value;

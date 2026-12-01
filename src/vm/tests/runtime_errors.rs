@@ -384,35 +384,35 @@ fn bad_operand_type_errors() {
         ),
         (
             r#"print(1 < "a")"#,
-            "Operands of a comparison must be two numbers or two strings, got number and string",
+            "Operands of a comparison must be two numbers, two strings or two arrays, got number and string",
         ),
         (
             r#"print("a" < 1)"#,
-            "Operands of a comparison must be two numbers or two strings, got string and number",
+            "Operands of a comparison must be two numbers, two strings or two arrays, got string and number",
         ),
         (
             "print(nil < 1)",
-            "Operands of a comparison must be two numbers or two strings, got nil and number",
+            "Operands of a comparison must be two numbers, two strings or two arrays, got nil and number",
         ),
         (
             "print(true < false)",
-            "Operands of a comparison must be two numbers or two strings, got boolean and boolean",
+            "Operands of a comparison must be two numbers, two strings or two arrays, got boolean and boolean",
         ),
         (
             r#"print(1 > "a")"#,
-            "Operands of a comparison must be two numbers or two strings, got number and string",
+            "Operands of a comparison must be two numbers, two strings or two arrays, got number and string",
         ),
         (
-            "print([1] > [2])",
-            "Operands of a comparison must be two numbers or two strings, got array and array",
+            "print([1] > [nil])",
+            "Operands of a comparison must be two numbers, two strings or two arrays, got number and nil",
         ),
         (
             r#"print(1 <= "a")"#,
-            "Operands of a comparison must be two numbers or two strings, got number and string",
+            "Operands of a comparison must be two numbers, two strings or two arrays, got number and string",
         ),
         (
             r#"print(1 >= "a")"#,
-            "Operands of a comparison must be two numbers or two strings, got number and string",
+            "Operands of a comparison must be two numbers, two strings or two arrays, got number and string",
         ),
     ];
 
@@ -1756,7 +1756,7 @@ fn fused_comparison_jump_reports_the_comparison_error() {
             }
 
             assert_eq!(
-                "Operands of a comparison must be two numbers or two strings, got string and number",
+                "Operands of a comparison must be two numbers, two strings or two arrays, got string and number",
                 errors[0].0
             );
             assert_eq!(Some(3), errors[0].1.map(|(line, _)| line));
@@ -1789,7 +1789,7 @@ fn fused_local_comparison_jump_reports_the_comparison_error() {
         }
 
         assert_eq!(
-            "Operands of a comparison must be two numbers or two strings, got string and number",
+            "Operands of a comparison must be two numbers, two strings or two arrays, got string and number",
             errors[0].0
         );
         assert_eq!(Some(3), errors[0].1.map(|(line, _)| line));

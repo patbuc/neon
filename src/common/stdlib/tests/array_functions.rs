@@ -146,7 +146,7 @@ fn test_array_sort_mixed_types() {
 
     let mut vm = VirtualMachine::new();
     assert_eq!(InterpretResult::Ok, vm.interpret(program.to_string()));
-    assert_eq!("[[1], nil, true]\n[[1], a]", vm.get_output());
+    assert_eq!("[[1], nil, true]\n[a, [1]]", vm.get_output());
 }
 
 #[test]
@@ -214,7 +214,7 @@ fn test_array_sort_by_mixed_key_types_errors() {
     );
     let errors = vm.get_runtime_errors();
     assert!(
-        errors.contains("sortBy() keys must be all numbers or all strings"),
+        errors.contains("sortBy() keys must be all numbers, all strings or all arrays"),
         "{}",
         errors
     );
@@ -259,7 +259,7 @@ fn test_array_min_by_mixed_key_types_errors() {
     );
     let errors = vm.get_runtime_errors();
     assert!(
-        errors.contains("minBy() keys must be all numbers or all strings"),
+        errors.contains("minBy() keys must be all numbers, all strings or all arrays"),
         "{}",
         errors
     );
@@ -278,7 +278,7 @@ fn test_array_max_by_mixed_key_types_errors() {
     );
     let errors = vm.get_runtime_errors();
     assert!(
-        errors.contains("maxBy() keys must be all numbers or all strings"),
+        errors.contains("maxBy() keys must be all numbers, all strings or all arrays"),
         "{}",
         errors
     );
@@ -1572,4 +1572,57 @@ fn test_array_combinations_too_many_errors() {
         "{}",
         errors
     );
+}
+
+#[test]
+fn test_array_min_max_arrays() {
+    let program = r#"
+        print([[1, 2], [3]].min())
+        print([[1, 2], [3]].max())
+    "#;
+
+    let mut vm = VirtualMachine::new();
+    assert_eq!(InterpretResult::Ok, vm.interpret(program.to_string()));
+    assert_eq!("[1, 2]\n[3]", vm.get_output());
+}
+
+#[test]
+fn test_array_min_arrays_incomparable_errors() {
+    let mut vm = VirtualMachine::new();
+    assert_eq!(
+        InterpretResult::RuntimeError,
+        vm.interpret("print([[1], [nil]].min())".to_string())
+    );
+    assert!(
+        vm.get_runtime_errors().contains(
+            "Operands of a comparison must be two numbers, two strings or two arrays, got nil and number"
+        ),
+        "{}",
+        vm.get_runtime_errors()
+    );
+}
+
+#[test]
+fn test_array_sort_family_never_errors_on_array_contents() {
+    let program = r#"
+        print([[1], [nil]].sort())
+        print([[1], [nil]].sortBy(fn(x) { return x }))
+        print([[1], [nil]].minBy(fn(x) { return x }))
+        print([[nil], [1]].maxBy(fn(x) { return x }))
+    "#;
+
+    let mut vm = VirtualMachine::new();
+    assert_eq!(InterpretResult::Ok, vm.interpret(program.to_string()));
+    assert_eq!("[[1], [nil]]\n[[1], [nil]]\n[1]\n[nil]", vm.get_output());
+}
+
+#[test]
+fn test_array_sort_arrays() {
+    let program = r#"
+        print([[2, 1], [1, 2], [1]].sort())
+    "#;
+
+    let mut vm = VirtualMachine::new();
+    assert_eq!(InterpretResult::Ok, vm.interpret(program.to_string()));
+    assert_eq!("[[1], [1, 2], [2, 1]]", vm.get_output());
 }

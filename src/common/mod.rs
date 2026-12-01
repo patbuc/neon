@@ -413,6 +413,73 @@ pub(crate) fn compare_numeric(a: Numeric, b: Numeric) -> Option<std::cmp::Orderi
     }
 }
 
+/// Orders two values for `<`, `<=`, `>` and `>=`: numbers by value, strings
+/// lexically, arrays element by element (a prefix is less). `None` means
+/// unordered (NaN); incomparable operands give the error message.
+pub(crate) fn compare_ordered(a: &Value, b: &Value) -> Result<Option<std::cmp::Ordering>, String> {
+    compare_ordered_with_seen(a, b, &mut Vec::new())
+}
+
+/// Array pairs being compared further up the call stack.
+pub(crate) type SeenPairs = Vec<(*const (), *const ())>;
+
+/// Walks two arrays element by element with `compare`, the first differing
+/// pair deciding; a prefix is less. A pair met again while comparing it counts
+/// as equal, so a cycle moves on to later elements.
+pub(crate) fn compare_array_elements<E>(
+    x: &Rc<RefCell<Vec<Value>>>,
+    y: &Rc<RefCell<Vec<Value>>>,
+    seen: &mut SeenPairs,
+    compare: fn(&Value, &Value, &mut SeenPairs) -> Result<Option<std::cmp::Ordering>, E>,
+) -> Result<Option<std::cmp::Ordering>, E> {
+    let key = (Rc::as_ptr(x) as *const (), Rc::as_ptr(y) as *const ());
+    if seen.contains(&key) {
+        return Ok(Some(std::cmp::Ordering::Equal));
+    }
+    seen.push(key);
+    let result = compare_elements(&x.borrow(), &y.borrow(), seen, compare);
+    seen.pop();
+    result
+}
+
+fn compare_elements<E>(
+    x: &[Value],
+    y: &[Value],
+    seen: &mut SeenPairs,
+    compare: fn(&Value, &Value, &mut SeenPairs) -> Result<Option<std::cmp::Ordering>, E>,
+) -> Result<Option<std::cmp::Ordering>, E> {
+    for (ex, ey) in x.iter().zip(y.iter()) {
+        if ex != ey {
+            let ordering = compare(ex, ey, seen)?;
+            if ordering != Some(std::cmp::Ordering::Equal) {
+                return Ok(ordering);
+            }
+        }
+    }
+    Ok(Some(x.len().cmp(&y.len())))
+}
+
+fn compare_ordered_with_seen(
+    a: &Value,
+    b: &Value,
+    seen: &mut SeenPairs,
+) -> Result<Option<std::cmp::Ordering>, String> {
+    if let (Some(x), Some(y)) = (Numeric::from_value(a), Numeric::from_value(b)) {
+        return Ok(compare_numeric(x, y));
+    }
+    match (a, b) {
+        (Value::String(x), Value::String(y)) => Ok(Some(x.cmp(y))),
+        (Value::Array(x), Value::Array(y)) => {
+            compare_array_elements(x, y, seen, compare_ordered_with_seen)
+        }
+        _ => Err(format!(
+            "Operands of a comparison must be two numbers, two strings or two arrays, got {} and {}",
+            a.type_name(),
+            b.type_name()
+        )),
+    }
+}
+
 #[derive(Clone)]
 pub enum Value {
     Number(f64),

@@ -1,0 +1,52 @@
+// Expected:
+// true
+// false
+// true
+// true
+// true
+// false
+// true
+// true
+// false
+// true
+// true
+// true
+// false
+// false
+// false
+// false
+// less
+// 3
+
+print([1, 2] < [1, 3])
+print([1, 3] < [1, 2])
+print([1] < [1, 0])
+print([1, 0] > [1])
+print([] < [0])
+print([1, 2] < [1, 2])
+print([1, 2] <= [1, 2])
+print([1, 2] >= [1, 2])
+print([1, 2] > [1, 2])
+print([2] > [1, 9, 9])
+print([1, 2.5] < [1, 3])
+print([[1, 2], [3]] < [[1, 2], [4]])
+print([[1, 2], [3]] > [[1, 2], [4]])
+print([nil, 1] < [nil, 0])
+print([0 / 0] < [1])
+print([0 / 0] >= [1])
+print(["a", "b"] < ["a", "c"] ? "less" : "more")
+
+var a = [1, 2]
+var b = [1, 3]
+var n = 0
+if a < b {
+    n += 1
+}
+while a < b {
+    a[1] += 1
+    n += 1
+}
+if a >= b {
+    n += 1
+}
+print(n)
