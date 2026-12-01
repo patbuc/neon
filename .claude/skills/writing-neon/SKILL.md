@@ -240,7 +240,7 @@ then call `math.abs(x)`. Exports are values: `val abs = math.abs`, `xs.map(math.
 - **Map:** `get`, `contains`, `remove`, `size`, `isEmpty`, `keys`, `values`, `entries`,
   `forEach(fn)`, `map(fn)`, `filter(fn)`, `mapValues(fn)`, `some(fn)`, `every(fn)`
 - **Set:** `add`, `remove`, `contains`, `size`, `isEmpty`, `clear`, `union`,
-  `intersection`, `difference`, `isSubset`, `toArray`
+  `intersection`, `difference`, `isSubset`, `toArray`, `map(fn)`, `filter(fn)`, `forEach(fn)`, `some(fn)`, `every(fn)`, `count(fn)`
 - **File:** `read`, `readLines`, `write(text)` (creates the file; errors if it exists)
 - **PriorityQueue:** `push(priority, value)`, `pop`, `peek`, `size`, `isEmpty` -
   min-heap where priority must be a number; equal priorities pop in insertion order

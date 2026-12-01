@@ -1,0 +1,7 @@
+// Expected:
+// before
+// Expected runtime error: Invalid set element type: nil. Only strings, numbers, booleans, arrays, and enum variants can be used as set elements.
+
+val s = #{1, 2}
+print("before")
+s.map { it > 1 ? it : nil }
