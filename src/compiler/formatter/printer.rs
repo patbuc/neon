@@ -1,8 +1,8 @@
 use crate::common::SourceLocation;
 use crate::common::errors::{CompilationError, CompilationErrorKind, CompilationPhase};
 use crate::compiler::ast::{
-    BinaryOp, Expr, IfExprElse, InterpolationPart, MatchArm, MatchArmBody, MatchPattern, Pattern,
-    Stmt, TUPLE_PARAM_PREFIX, UnaryOp,
+    BinaryOp, Expr, IfExprElse, InterpolationPart, MatchArm, MatchArmBody, MatchPattern, Param,
+    Pattern, Stmt, TUPLE_PARAM_PREFIX, UnaryOp,
 };
 use crate::compiler::formatter::source_map::SourceMap;
 use crate::compiler::{Comment, CommentKind, Trivia};
@@ -616,7 +616,7 @@ impl<'a> Printer<'a> {
         );
     }
 
-    fn print_params(&mut self, location: &SourceLocation, params: &[String]) {
+    fn print_params(&mut self, location: &SourceLocation, params: &[Param]) {
         let fn_tokens = self.map.fn_tokens(location);
         let spans: Vec<(u32, u32)> = self
             .map
@@ -630,7 +630,9 @@ impl<'a> Printer<'a> {
             open_line: self.map.line(fn_tokens.params_open),
             close_line: self.map.line(fn_tokens.params_close),
         };
-        self.bracket_list(brackets, &spans, |printer, i| printer.write(&params[i]));
+        self.bracket_list(brackets, &spans, |printer, i| {
+            printer.write(&params[i].name)
+        });
     }
 
     fn print_body(&mut self, location: &SourceLocation, body: &[Stmt]) {
@@ -643,16 +645,10 @@ impl<'a> Printer<'a> {
     /// one line and whose body is a single statement prints on one line
     /// too; an empty body always collapses to `{}` (or `{ params -> }`),
     /// like `braced_lines`; anything else stays multi-line.
-    fn print_trailing_block(
-        &mut self,
-        params: &[String],
-        body: &[Stmt],
-        open: usize,
-        close: usize,
-    ) {
+    fn print_trailing_block(&mut self, params: &[Param], body: &[Stmt], open: usize, close: usize) {
         let tuple_params = params
             .iter()
-            .filter(|param| param.starts_with(TUPLE_PARAM_PREFIX))
+            .filter(|param| param.name.starts_with(TUPLE_PARAM_PREFIX))
             .count();
         let (destructures, body) = body.split_at(tuple_params);
         let open_line = self.map.line(open);
@@ -696,7 +692,7 @@ impl<'a> Printer<'a> {
         self.write("}");
     }
 
-    fn print_trailing_block_params(&mut self, params: &[String], destructures: &[Stmt]) {
+    fn print_trailing_block_params(&mut self, params: &[Param], destructures: &[Stmt]) {
         if params.is_empty() {
             return;
         }
@@ -706,13 +702,13 @@ impl<'a> Printer<'a> {
             if i > 0 {
                 self.write(", ");
             }
-            if param.starts_with(TUPLE_PARAM_PREFIX) {
+            if param.name.starts_with(TUPLE_PARAM_PREFIX) {
                 let Some(Stmt::Val { pattern, .. }) = tuples.next() else {
                     unreachable!("tuple block param has a leading destructuring val");
                 };
                 self.write_pattern(pattern);
             } else {
-                self.write(param);
+                self.write(&param.name);
             }
         }
         self.write(" ->");
@@ -956,6 +952,7 @@ impl<'a> Printer<'a> {
                 field,
                 optional,
                 location,
+                ..
             } => {
                 self.print_expr(object);
                 let object_line = self.map.last_line(object);

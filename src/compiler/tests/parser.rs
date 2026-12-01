@@ -616,7 +616,8 @@ fn test_parse_call_with_trailing_block_lambda() {
             assert_eq!(arguments.len(), 2);
             match &arguments[1] {
                 Expr::Function { params, .. } => {
-                    assert_eq!(params, &vec!["x".to_string()]);
+                    assert_eq!(params.len(), 1);
+                    assert_eq!(params[0].name, "x");
                 }
                 _ => panic!("Expected Function expression as last argument"),
             }
@@ -4476,4 +4477,85 @@ fn test_export_inside_block_is_rejected() {
     let errors = compile_errors("if true {\n  pub val x = 1\n}\n");
     assert_eq!(errors.len(), 1);
     assert_eq!(errors[0].message, "pub is only allowed at the top level");
+}
+
+fn parse_one(source: &str) -> Stmt {
+    let stmts = Parser::new(source).parse().unwrap();
+    assert_eq!(stmts.len(), 1);
+    stmts.into_iter().next().unwrap()
+}
+
+fn line_col(location: &crate::common::SourceLocation) -> (u32, u32) {
+    (location.line, location.column)
+}
+
+#[test]
+fn test_fn_param_locations() {
+    match parse_one("fn add(a, bb) {\n}\n") {
+        Stmt::Fn {
+            params, location, ..
+        } => {
+            assert_eq!(line_col(&location), (1, 4));
+            assert_eq!(line_col(&params[0].location), (1, 8));
+            assert_eq!(line_col(&params[1].location), (1, 11));
+        }
+        _ => panic!("Expected Fn statement"),
+    }
+}
+
+#[test]
+fn test_trailing_block_param_locations() {
+    match parse_one("f { x, y -> x }\n") {
+        Stmt::Expression {
+            expr: Expr::Call { arguments, .. },
+            ..
+        } => match &arguments[0] {
+            Expr::Function { params, .. } => {
+                assert_eq!(line_col(&params[0].location), (1, 5));
+                assert_eq!(line_col(&params[1].location), (1, 8));
+            }
+            _ => panic!("Expected Function expression"),
+        },
+        _ => panic!("Expected Call expression"),
+    }
+}
+
+#[test]
+fn test_import_alias_location() {
+    match parse_one("use \"std/math\" as m\n") {
+        Stmt::Import {
+            alias_location: Some(location),
+            ..
+        } => assert_eq!(line_col(&location), (1, 19)),
+        _ => panic!("Expected aliased Import statement"),
+    }
+    match parse_one("use \"std/math\"\n") {
+        Stmt::Import { alias_location, .. } => assert_eq!(alias_location, None),
+        _ => panic!("Expected Import statement"),
+    }
+}
+
+#[test]
+fn test_field_locations() {
+    match parse_one("f(\"\u{e9}\u{e9}\").get\n") {
+        Stmt::Expression {
+            expr: Expr::GetField { field_location, .. },
+            ..
+        } => assert_eq!(line_col(&field_location), (1, 9)),
+        _ => panic!("Expected GetField expression"),
+    }
+    match parse_one("a.set = 1\n") {
+        Stmt::Expression {
+            expr: Expr::SetField { field_location, .. },
+            ..
+        } => assert_eq!(line_col(&field_location), (1, 3)),
+        _ => panic!("Expected SetField expression"),
+    }
+    match parse_one("a.n += 1\n") {
+        Stmt::Expression {
+            expr: Expr::CompoundAssignField { field_location, .. },
+            ..
+        } => assert_eq!(line_col(&field_location), (1, 3)),
+        _ => panic!("Expected CompoundAssignField expression"),
+    }
 }

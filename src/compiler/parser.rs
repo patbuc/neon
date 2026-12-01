@@ -7,7 +7,7 @@ use crate::common::errors::{
 /// This parser builds an Abstract Syntax Tree instead of emitting bytecode directly
 use crate::compiler::ast::{
     BinaryOp, Binding, EnumVariant, Expr, IfExprElse, MatchArm, MatchArmBody, MatchPattern,
-    NamedArgument, NodeId, Pattern, Stmt, StructField, TUPLE_PARAM_PREFIX, UnaryOp,
+    NamedArgument, NodeId, Param, Pattern, Stmt, StructField, TUPLE_PARAM_PREFIX, UnaryOp,
 };
 use crate::compiler::token::TokenType;
 use crate::compiler::{Scanner, Token};
@@ -344,7 +344,7 @@ impl Parser {
         self.parse_comma_separated_list(closing_token, max_count, |parser| parser.expression(false))
     }
 
-    fn parse_parameter_list(&mut self) -> Option<Vec<String>> {
+    fn parse_parameter_list(&mut self) -> Option<Vec<Param>> {
         self.parse_comma_separated_list(
             TokenType::RightParen,
             Some((
@@ -356,7 +356,10 @@ impl Parser {
                 if !parser.consume(TokenType::Identifier, "Expect parameter name.") {
                     return None;
                 }
-                Some(parser.previous_token.token.clone())
+                Some(Param {
+                    name: parser.previous_token.token.clone(),
+                    location: parser.current_location(),
+                })
             },
         )
     }
@@ -719,20 +722,25 @@ impl Parser {
         }
         let path = self.previous_token.token.clone();
         let raw_path = self.previous_token.raw.clone();
-        let alias = if self.check(TokenType::Identifier) && self.current_token.token == "as" {
-            self.advance();
-            if !self.consume(TokenType::Identifier, "expected a name after as") {
-                return None;
-            }
-            Some(self.previous_token.token.clone())
-        } else {
-            None
-        };
+        let (alias, alias_location) =
+            if self.check(TokenType::Identifier) && self.current_token.token == "as" {
+                self.advance();
+                if !self.consume(TokenType::Identifier, "expected a name after as") {
+                    return None;
+                }
+                (
+                    Some(self.previous_token.token.clone()),
+                    Some(self.current_location()),
+                )
+            } else {
+                (None, None)
+            };
         self.consume_statement_end("Expecting '\\n' or '\\0' after use declaration.");
         Some(Stmt::Import {
             path,
             raw_path,
             alias,
+            alias_location,
             id: self.next_id(),
             location,
         })
@@ -1971,6 +1979,7 @@ impl Parser {
             return None;
         }
         let field = self.previous_token.token.clone();
+        let field_location = self.current_location();
 
         if self.in_match_pattern
             && !optional
@@ -2003,6 +2012,7 @@ impl Parser {
                 field,
                 optional,
                 location,
+                field_location,
             });
         }
 
@@ -2022,6 +2032,7 @@ impl Parser {
                 field,
                 optional,
                 location,
+                field_location,
             };
 
             Some(Self::call_expr(
@@ -2040,6 +2051,7 @@ impl Parser {
                 field,
                 value,
                 location,
+                field_location,
             })
         } else if let Some(operator) = self
             .compound_assign_op()
@@ -2055,6 +2067,7 @@ impl Parser {
                 operator,
                 value,
                 location,
+                field_location,
                 operator_location,
             })
         } else {
@@ -2063,6 +2076,7 @@ impl Parser {
                 field,
                 optional,
                 location,
+                field_location,
             })
         }
     }
@@ -2201,7 +2215,7 @@ impl Parser {
     /// that happens to start with an identifier isn't mistaken for one.
     /// A tuple parameter becomes a hidden parameter plus a leading
     /// `val (a, b) = <hidden>` statement, returned alongside the names.
-    fn parse_block_lambda_params(&mut self) -> Option<(Vec<String>, Vec<Stmt>)> {
+    fn parse_block_lambda_params(&mut self) -> Option<(Vec<Param>, Vec<Stmt>)> {
         if !self
             .scanner
             .looks_like_block_lambda_params(self.current_token.offset)
@@ -2225,12 +2239,15 @@ impl Parser {
                     }),
                     location,
                 });
-                params.push(name);
+                params.push(Param { name, location });
             } else {
                 if !self.consume(TokenType::Identifier, "Expect parameter name.") {
                     return None;
                 }
-                params.push(self.previous_token.token.clone());
+                params.push(Param {
+                    name: self.previous_token.token.clone(),
+                    location: self.current_location(),
+                });
             }
             if !self.match_token(TokenType::Comma) {
                 break;
