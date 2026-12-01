@@ -1,0 +1,8 @@
+// Expected:
+// mine 1
+
+fn assert(x) {
+    print("mine", x)
+}
+
+assert(1)

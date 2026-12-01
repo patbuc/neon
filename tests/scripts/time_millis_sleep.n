@@ -1,0 +1,8 @@
+// Expected:
+// true
+
+use "std/time"
+
+val start = time.millis()
+sleep(10)
+print(time.millis() - start >= 10)
