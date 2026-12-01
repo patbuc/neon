@@ -1360,7 +1360,7 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
         NativeCallable::InstanceMethodWithVm {
             function: stdlib::set_functions::native_set_for_each,
             arity: 1,
-            returns: None,
+            returns: Some(StaticType::Nil),
         },
     ),
     (

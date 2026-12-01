@@ -13,6 +13,13 @@
 // 2
 // 3
 // true
+// false
+// true
+// true
+// 2
+// false
+// 2
+// #{1, 2, 3}
 
 val s = #{1, 2, 3}
 val mapped = #{1, 2, 3, 4}.map { it % 2 }
@@ -39,3 +46,18 @@ print(s.size())
 print(s.map(fn(x) {
     x * 2
 }).contains(2))
+print(s.some { it > 5 })
+print(s.every { it > 0 })
+var someCalls = 0
+print(s.some {
+    someCalls += 1
+    it > 1
+})
+print(someCalls)
+var everyCalls = 0
+print(s.every {
+    everyCalls += 1
+    it < 2
+})
+print(everyCalls)
+print(s)
