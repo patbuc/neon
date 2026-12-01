@@ -60,6 +60,7 @@
 //     ^^ - variable.language.it.neon
   val (a, it) = f()
 //        ^^ - variable.language.it.neon
+//      ^ punctuation.separator.comma.neon
   for (it, v) in m {}
 //     ^^ - variable.language.it.neon
   for (k, it) in m {}

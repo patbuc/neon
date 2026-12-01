@@ -182,7 +182,8 @@
       "beginCaptures": {
         "1": { "name": "storage.type.neon" },
         "2": { "name": "keyword.control.neon" }
-      }
+      },
+      "patterns": [{ "include": "#comments" }, { "include": "#punctuation" }]
     },
     "it-declaration": {
       "match": "\\b(?:(val|var)\\s+|(for)\\s+|(catch)\\s*\\(\\s*)it\\b",
