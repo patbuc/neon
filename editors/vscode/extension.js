@@ -89,7 +89,7 @@ async function provideDocumentFormattingEdits(document, options, token) {
   return [vscode.TextEdit.replace(new vscode.Range(new vscode.Position(0, 0), end), stdout)];
 }
 
-function parseCheckOutput(stdout) {
+function parseJsonArray(stdout) {
   const errors = JSON.parse(stdout);
   if (!Array.isArray(errors)) {
     throw new Error('expected a JSON array');
@@ -209,7 +209,7 @@ function createChecker(diagnostics) {
     const { stdout } = result;
     let errors;
     try {
-      errors = parseCheckOutput(stdout);
+      errors = parseJsonArray(stdout);
     } catch (e) {
       notifyOnce(neonPath, 'output', `Could not read the output of "${neonPath}" while checking: ${e.message}`);
       return;
