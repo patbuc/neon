@@ -1750,3 +1750,135 @@ fn write_prints_without_trailing_newline() {
     assert!(output.status.success());
     assert_eq!("a 1b", String::from_utf8_lossy(&output.stdout));
 }
+
+#[allow(clippy::expect_used)]
+fn run_semantic_tokens(name: &str, source: &str) -> std::process::Output {
+    let dir = json_check_dir(name, &[("main.n", source)]);
+    let output = Command::new(env!("CARGO_BIN_EXE_neon"))
+        .arg("--semantic-tokens")
+        .arg(dir.join("main.n"))
+        .output()
+        .expect("Failed to run neon binary");
+    fs::remove_dir_all(&dir).ok();
+    output
+}
+
+#[test]
+fn semantic_tokens_prints_tokens_despite_undefined_variable() {
+    let output = run_semantic_tokens("undefined", "val a = 1\nprint(a)\nprint(y)\n");
+
+    assert!(output.status.success());
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        stdout.contains(
+            r#"{"line":1,"column":5,"length":1,"type":"variable","modifiers":["declaration","readonly"]}"#
+        ),
+        "{stdout}"
+    );
+    assert!(stdout.starts_with('['), "{stdout}");
+}
+
+#[test]
+fn semantic_tokens_prints_nothing_and_exits_65_when_file_does_not_parse() {
+    let output = run_semantic_tokens("parse_error", "val = ;\n");
+
+    assert_eq!(65, output.status.code().unwrap());
+    assert_eq!("", String::from_utf8_lossy(&output.stdout));
+}
+
+#[test]
+fn semantic_tokens_resolves_sibling_module_export() {
+    let dir = json_check_dir(
+        "semantic_sibling",
+        &[
+            ("ok.n", "pub val a = 1\n"),
+            ("main.n", "use \"ok\" as o\nprint(o.a)\n"),
+        ],
+    );
+    let output = Command::new(env!("CARGO_BIN_EXE_neon"))
+        .arg("--semantic-tokens")
+        .arg(dir.join("main.n"))
+        .output()
+        .expect("Failed to run neon binary");
+    fs::remove_dir_all(&dir).ok();
+
+    assert!(output.status.success());
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        stdout.contains(
+            r#"{"line":2,"column":9,"length":1,"type":"variable","modifiers":["readonly"]}"#
+        ),
+        "{stdout}"
+    );
+}
+
+#[test]
+fn semantic_tokens_reads_stdin_when_path_is_dash() {
+    let dir = json_check_dir("semantic_stdin", &[("ok.n", "pub val a = 1\n")]);
+    let mut child = Command::new(env!("CARGO_BIN_EXE_neon"))
+        .args(["--semantic-tokens", "-"])
+        .current_dir(&dir)
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .expect("Failed to run neon binary");
+    child
+        .stdin
+        .take()
+        .expect("stdin is piped")
+        .write_all(b"use \"ok\" as o\nprint(o.a)\n")
+        .expect("Failed to write stdin");
+    let output = child.wait_with_output().expect("Failed to wait for neon");
+    fs::remove_dir_all(&dir).ok();
+
+    assert!(output.status.success());
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.starts_with('['), "{stdout}");
+    assert!(
+        stdout.contains(
+            r#"{"line":2,"column":9,"length":1,"type":"variable","modifiers":["readonly"]}"#
+        ),
+        "{stdout}"
+    );
+}
+
+#[test]
+fn semantic_tokens_without_file_prints_usage() {
+    let output = Command::new(env!("CARGO_BIN_EXE_neon"))
+        .arg("--semantic-tokens")
+        .output()
+        .expect("Failed to run neon binary");
+
+    assert_eq!(64, output.status.code().unwrap());
+    assert_eq!(
+        "Usage: neon --semantic-tokens <file>\n",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!("", String::from_utf8_lossy(&output.stdout));
+}
+
+#[test]
+fn semantic_tokens_rejects_extra_arguments() {
+    let output = Command::new(env!("CARGO_BIN_EXE_neon"))
+        .args(["--semantic-tokens", "foo.n", "extra"])
+        .output()
+        .expect("Failed to run neon binary");
+
+    assert_eq!(64, output.status.code().unwrap());
+    assert_eq!(
+        "Usage: neon --semantic-tokens <file>\n",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!("", String::from_utf8_lossy(&output.stdout));
+}
+
+#[test]
+fn help_lists_semantic_tokens() {
+    let output = Command::new(env!("CARGO_BIN_EXE_neon"))
+        .arg("--help")
+        .output()
+        .expect("Failed to run neon binary");
+
+    assert!(String::from_utf8_lossy(&output.stdout).contains("neon --semantic-tokens <file.n|->"));
+}

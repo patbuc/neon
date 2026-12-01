@@ -33,6 +33,13 @@ fn main() {
                 }
                 print_tokens(&args[2]);
             }
+            "--semantic-tokens" => {
+                let [path] = &args[2..] else {
+                    eprintln!("Usage: neon --semantic-tokens <file>");
+                    exit(64);
+                };
+                print_semantic_tokens(path);
+            }
             "--check" => {
                 let json = args.get(2).map(String::as_str) == Some("--json");
                 let rest = if json { &args[3..] } else { &args[2..] };
@@ -214,6 +221,27 @@ fn finish_run(vm: &VirtualMachine, result: InterpretResult, name: &str) {
 fn print_tokens(path: &str) {
     let source = read_file(path);
     println!("{}", neon::compiler::tokens_to_json(&source));
+}
+
+#[allow(clippy::print_stdout, clippy::print_stderr)]
+fn print_semantic_tokens(path: &str) {
+    let (source, entry) = if path == "-" {
+        let dir = env::current_dir().unwrap_or_else(|err| {
+            eprintln!("Failed to get the current directory: {}", err);
+            exit(74);
+        });
+        (read_stdin(), EntryLocation::Directory(dir))
+    } else {
+        (
+            read_file(path),
+            EntryLocation::File(Path::new(path).to_path_buf()),
+        )
+    };
+
+    match neon::compiler::semantic_tokens_to_json(&source, entry) {
+        Some(json) => println!("{}", json),
+        None => exit(65),
+    }
 }
 
 #[allow(clippy::print_stderr)]
@@ -448,6 +476,7 @@ fn print_help() {
     println!("  neon <file.n> [args...]  Interpret source file");
     println!("  neon --check <file.n>    Compile without executing");
     println!("  neon --check --json <file.n|->  Print compile errors as JSON");
+    println!("  neon --semantic-tokens <file.n|->  Print resolved names as JSON");
     println!("  neon -e <code> [args...]  Run a snippet");
     println!("  neon - [args...]         Run a script read from stdin");
     println!("  neon fmt [--check] <paths...>  Format .n files in place");
