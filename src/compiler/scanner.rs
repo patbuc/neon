@@ -265,6 +265,11 @@ impl Scanner {
             '=' => {
                 if self.matches('=') {
                     self.make_token(TokenType::EqualEqual)
+                } else if self.matches('>') {
+                    self.make_error_token(
+                        CompilationErrorKind::ForeignSyntax,
+                        "Neon has no '=>'. Write 'fn(x) { ... }' or a trailing block.",
+                    )
                 } else {
                     self.make_token(TokenType::Equal)
                 }
@@ -688,6 +693,51 @@ impl Scanner {
             return '\0';
         }
         self.source[self.current + 1]
+    }
+
+    /// True when the next character repeats `operator` (the token just
+    /// scanned) and only blanks, a `//` comment, a `}` or the end of the
+    /// source follow on that line.
+    pub(in crate::compiler) fn doubled_operator_ends_statement(&self, operator: char) -> bool {
+        if self.peek() != operator {
+            return false;
+        }
+        let rest: String = self.source[self.current + 1..]
+            .iter()
+            .take_while(|c| **c != '\n')
+            .collect();
+        let rest = rest.trim();
+        rest.is_empty() || rest.starts_with("//") || rest.starts_with('}')
+    }
+
+    /// True when, skipping spaces and tabs, a non-keyword word starts.
+    pub(in crate::compiler) fn identifier_follows_on_line(&self) -> bool {
+        let word: String = self.source[self.current..]
+            .iter()
+            .skip_while(|c| matches!(**c, ' ' | '\t'))
+            .take_while(|c| c.is_alphanumeric() || **c == '_')
+            .collect();
+        word.chars().next().is_some_and(|c| !c.is_ascii_digit())
+            && !KEYWORDS.iter().any(|(keyword, _)| *keyword == word)
+    }
+
+    /// True when a `;` appears before the `)` closing the `(` just scanned.
+    pub(in crate::compiler) fn paren_group_has_semicolon(&self) -> bool {
+        let mut depth = 1;
+        for c in &self.source[self.current..] {
+            match c {
+                '(' => depth += 1,
+                ')' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        return false;
+                    }
+                }
+                ';' => return true,
+                _ => {}
+            }
+        }
+        false
     }
 
     /// True when, skipping spaces and tabs, the next character is `(` -

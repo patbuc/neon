@@ -2669,14 +2669,14 @@ fn test_parse_index_with_expression_key() {
 fn test_parse_postfix_increment_is_compile_error() {
     let program = "var i = 0\ni++\n";
     let errors = compile_errors(program);
-    assert_eq!(CompilationErrorKind::ExpectedExpression, errors[0].kind);
+    assert_eq!(CompilationErrorKind::ForeignSyntax, errors[0].kind);
 }
 
 #[test]
 fn test_parse_postfix_decrement_is_compile_error() {
     let program = "var i = 0\ni--\n";
     let errors = compile_errors(program);
-    assert_eq!(CompilationErrorKind::ExpectedExpression, errors[0].kind);
+    assert_eq!(CompilationErrorKind::ForeignSyntax, errors[0].kind);
 }
 
 // ===== Error Cases =====

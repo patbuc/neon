@@ -1,0 +1,2 @@
+// Expected compile error: 2:1 E0063 Neon has no 'class'. Use 'struct' and 'impl'.
+class A {}

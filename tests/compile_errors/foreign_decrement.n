@@ -1,0 +1,3 @@
+// Expected compile error: 3:2 E0063 Neon has no '--'. Use '-= 1'.
+var i = 0
+i--
