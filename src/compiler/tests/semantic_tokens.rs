@@ -352,3 +352,64 @@ fn returns_none_when_import_does_not_compile() {
         None
     );
 }
+
+#[test]
+fn types_names_in_export_writes() {
+    let utils = "pub var v = 1\n";
+    let entry = "use \"utils\" as u\nu.v = 2\nu.v += 1\n";
+
+    let found = module_tokens("semantic_tokens_writes", &[("utils.n", utils)], entry);
+
+    for expected in [
+        "2:1 1 namespace []",
+        "2:3 1 variable []",
+        "3:1 1 namespace []",
+        "3:3 1 variable []",
+    ] {
+        assert!(
+            found.contains(&expected.to_string()),
+            "{expected} not in {found:?}"
+        );
+    }
+}
+
+#[test]
+fn types_static_calls_on_exported_enum() {
+    let utils = "pub enum E {\n    X(n)\n}\n";
+    let entry = "use \"utils\" as u\nprint(u.E.X(1))\nprint(u.E.values())\n";
+
+    let found = module_tokens("semantic_tokens_enum_calls", &[("utils.n", utils)], entry);
+
+    for expected in [
+        "2:7 1 namespace []",
+        "2:9 1 enum []",
+        "2:11 1 enumMember []",
+        "3:7 1 namespace []",
+        "3:9 1 enum []",
+    ] {
+        assert!(
+            found.contains(&expected.to_string()),
+            "{expected} not in {found:?}"
+        );
+    }
+    assert!(found.iter().all(|t| !t.starts_with("3:11")), "{found:?}");
+}
+
+#[test]
+fn types_variant_constructor_call() {
+    let found = tokens("enum E {\n    A(n)\n}\nprint(E.A(1))\n");
+
+    assert!(found.contains(&"4:7 1 enum []".to_string()));
+    assert!(found.contains(&"4:9 1 enumMember []".to_string()));
+}
+
+#[test]
+fn types_names_in_variant_write() {
+    let found = tokens("enum Color {\n    Red\n}\nColor.Red = 3\n");
+
+    assert!(found.contains(&"4:1 5 enum []".to_string()), "{found:?}");
+    assert!(
+        found.contains(&"4:7 3 enumMember []".to_string()),
+        "{found:?}"
+    );
+}

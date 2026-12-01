@@ -158,10 +158,13 @@ pub struct SemanticAnalyzer {
     record_tokens: bool,
 }
 
-/// `module.Enum`: an enum a module exports.
+/// `module.Enum`: an enum a module exports, with where its names are written.
 struct ModuleEnum<'a> {
     module_id: NodeId,
+    module: &'a str,
+    module_location: SourceLocation,
     name: &'a str,
+    name_location: SourceLocation,
     variants: Vec<EnumVariant>,
 }
 
@@ -371,75 +374,59 @@ impl SemanticAnalyzer {
             .insert((token.line, token.column), (token, None));
     }
 
-    /// Records the names after dots in `expr` that name a module's export or
-    /// an enum's variant, and the module or enum name before the dot, which
-    /// no other resolution visits.
-    fn record_dot_tokens(&mut self, expr: &Expr) {
-        let Expr::GetField {
-            object,
-            field,
-            optional: false,
-            field_location,
-            ..
-        } = expr
-        else {
+    /// Records a use of the module or enum `name` written before a dot.
+    fn record_name_use(&mut self, name: &str, location: SourceLocation) {
+        if !self.record_tokens {
             return;
-        };
-        match object.as_ref() {
-            Expr::Variable { name, location, .. } => {
-                let Some(symbol) = self.symbol_table.resolve(name) else {
-                    return;
-                };
-                let info = TokenInfo::of(symbol);
-                match &symbol.kind {
-                    SymbolKind::Module { .. } => {
-                        let export = self.module_export(name, field).map(|export| match export {
-                            Export::Function { .. } | Export::Native { .. } => {
-                                (TokenType::Function, false)
-                            }
-                            Export::Variable { mutable, .. } => (TokenType::Variable, !mutable),
-                            Export::Struct { .. } => (TokenType::Struct, false),
-                            Export::Enum { .. } => (TokenType::Enum, false),
-                        });
-                        self.record_token(name, *location, info, false);
-                        if let Some((token_type, readonly)) = export {
-                            self.record_standalone_token(SemanticToken {
-                                readonly,
-                                ..SemanticToken::new(field, *field_location, token_type)
-                            });
-                        }
-                    }
-                    SymbolKind::Enum { variants } => {
-                        let is_variant = variants.iter().any(|variant| variant.name == *field);
-                        self.record_token(name, *location, info, false);
-                        if is_variant {
-                            self.record_standalone_token(SemanticToken::new(
-                                field,
-                                *field_location,
-                                TokenType::EnumMember,
-                            ));
-                        }
-                    }
-                    _ => {}
-                }
-            }
-            Expr::GetField { .. } => {
-                self.record_dot_tokens(object);
-                if let Some(module_enum) = self.module_enum(object)
-                    && module_enum
-                        .variants
-                        .iter()
-                        .any(|variant| variant.name == *field)
-                {
-                    self.record_standalone_token(SemanticToken::new(
-                        field,
-                        *field_location,
-                        TokenType::EnumMember,
-                    ));
-                }
-            }
-            _ => {}
         }
+        if let Some(symbol) = self.symbol_table.resolve(name) {
+            let info = TokenInfo::of(symbol);
+            self.record_token(name, location, info, false);
+        }
+    }
+
+    fn record_export_token(&mut self, name: &str, location: SourceLocation, export: &Export) {
+        if !self.record_tokens {
+            return;
+        }
+        let (token_type, readonly) = match export {
+            Export::Function { .. } | Export::Native { .. } => (TokenType::Function, false),
+            Export::Variable { mutable, .. } => (TokenType::Variable, !mutable),
+            Export::Struct { .. } => (TokenType::Struct, false),
+            Export::Enum { .. } => (TokenType::Enum, false),
+        };
+        self.record_standalone_token(SemanticToken {
+            readonly,
+            ..SemanticToken::new(name, location, token_type)
+        });
+    }
+
+    fn record_variant_use(
+        &mut self,
+        variants: &[EnumVariant],
+        variant: &str,
+        location: SourceLocation,
+    ) {
+        if self.record_tokens && variants.iter().any(|v| v.name == variant) {
+            self.record_standalone_token(SemanticToken::new(
+                variant,
+                location,
+                TokenType::EnumMember,
+            ));
+        }
+    }
+
+    /// Records the module and enum names of `module.Enum`.
+    fn record_module_enum_use(&mut self, module_enum: &ModuleEnum) {
+        if !self.record_tokens {
+            return;
+        }
+        self.record_name_use(module_enum.module, module_enum.module_location);
+        self.record_standalone_token(SemanticToken::new(
+            module_enum.name,
+            module_enum.name_location,
+            TokenType::Enum,
+        ));
     }
 
     fn record_val_decl(&mut self, decl_id: DeclId) {
@@ -1518,26 +1505,26 @@ impl SemanticAnalyzer {
                 field,
                 optional,
                 location,
-                ..
+                field_location,
             } => {
-                self.record_dot_tokens(expr);
-                self.resolve_get_field(object, field, *optional, *location);
+                self.resolve_get_field(object, field, *optional, *location, *field_location);
             }
             Expr::SetField {
                 object,
                 field,
                 value,
                 location,
-                ..
+                field_location,
             }
             | Expr::CompoundAssignField {
                 object,
                 field,
                 value,
                 location,
+                field_location,
                 ..
             } => {
-                self.resolve_set_field(object, field, value, *location);
+                self.resolve_set_field(object, field, value, *location, *field_location);
             }
             Expr::Grouping { expr, .. } => {
                 self.resolve_expr(expr);
@@ -2247,11 +2234,20 @@ impl SemanticAnalyzer {
             object,
             field,
             optional,
+            field_location,
             ..
         } = callee
         {
-            self.record_dot_tokens(callee);
-            self.resolve_method_call(id, object, field, *optional, arguments, named, location);
+            self.resolve_method_call(
+                id,
+                object,
+                field,
+                *field_location,
+                *optional,
+                arguments,
+                named,
+                location,
+            );
         } else {
             self.resolve_function_call(id, callee, arguments, named, location);
         }
@@ -2332,6 +2328,7 @@ impl SemanticAnalyzer {
         id: NodeId,
         object: &Expr,
         method: &str,
+        method_location: SourceLocation,
         optional: bool,
         arguments: &[Expr],
         named: &[NamedArgument],
@@ -2353,6 +2350,8 @@ impl SemanticAnalyzer {
 
         // A static call on an exported enum, e.g. utils.Shape.Circle(2).
         if !optional && let Some(module_enum) = self.module_enum(object) {
+            self.record_module_enum_use(&module_enum);
+            self.record_variant_use(&module_enum.variants, method, method_location);
             self.resolve_enum_static_call(
                 id,
                 module_enum.name,
@@ -2367,7 +2366,7 @@ impl SemanticAnalyzer {
         if let Expr::Variable {
             name,
             id: object_id,
-            ..
+            location: name_location,
         } = object
         {
             if optional && self.is_type_name(name) {
@@ -2379,7 +2378,14 @@ impl SemanticAnalyzer {
             }
 
             if !optional && self.module_exports(name).is_some() {
-                let export = self.resolve_module_member(*object_id, name, method, location);
+                let export = self.resolve_module_member(
+                    *object_id,
+                    name,
+                    *name_location,
+                    method,
+                    method_location,
+                    location,
+                );
                 if !named.is_empty()
                     && matches!(export, Some(ref e) if !matches!(e, Export::Struct { .. }))
                 {
@@ -2446,6 +2452,8 @@ impl SemanticAnalyzer {
 
             // A static call on an enum's own name, e.g. Color.values().
             if let Some(variants) = self.enum_variants(name) {
+                self.record_name_use(name, *name_location);
+                self.record_variant_use(&variants, method, method_location);
                 self.resolve_enum_static_call(id, name, &variants, method, arguments, location);
                 return;
             }
@@ -2644,20 +2652,27 @@ impl SemanticAnalyzer {
         location: SourceLocation,
         base_location: SourceLocation,
     ) {
-        self.record_dot_tokens(callee);
         let (fields, struct_name) = match callee {
             Expr::GetField {
                 object,
                 field,
                 optional: false,
+                field_location,
                 ..
             } => match object.as_ref() {
                 Expr::Variable {
                     name,
                     id: object_id,
-                    ..
+                    location: name_location,
                 } if self.module_exports(name).is_some() => {
-                    match self.resolve_module_member(*object_id, name, field, location) {
+                    match self.resolve_module_member(
+                        *object_id,
+                        name,
+                        *name_location,
+                        field,
+                        *field_location,
+                        location,
+                    ) {
                         Some(Export::Struct { fields, .. }) => (Some(fields), field.as_str()),
                         Some(_) => {
                             self.report_named_argument_not_struct_at(base_location);
@@ -2817,25 +2832,46 @@ impl SemanticAnalyzer {
         field: &str,
         optional: bool,
         location: SourceLocation,
+        field_location: SourceLocation,
     ) {
         if optional && self.is_module_type(object) {
             self.push_optional_dot_on_type_error(location);
             return;
         }
 
-        if let Expr::Variable { name, id, .. } = object {
+        if let Expr::Variable {
+            name,
+            id,
+            location: name_location,
+        } = object
+        {
             if optional && self.is_type_name(name) {
                 self.push_optional_dot_on_type_error(location);
                 return;
             }
 
             if let Some(variants) = self.enum_variants(name) {
-                self.resolve_enum_variant_access(*id, name, &variants, field, location);
+                self.record_name_use(name, *name_location);
+                self.resolve_enum_variant_access(
+                    *id,
+                    name,
+                    &variants,
+                    field,
+                    field_location,
+                    location,
+                );
                 return;
             }
 
             if !optional && self.module_exports(name).is_some() {
-                let export = self.resolve_module_member(*id, name, field, location);
+                let export = self.resolve_module_member(
+                    *id,
+                    name,
+                    *name_location,
+                    field,
+                    field_location,
+                    location,
+                );
                 match export {
                     Some(Export::Enum { .. }) => self.push_enum_as_value_error(field, location),
                     Some(Export::Native { index, .. }) => {
@@ -2849,11 +2885,13 @@ impl SemanticAnalyzer {
 
         // A variant of an exported enum, e.g. utils.Color.Red.
         if !optional && let Some(module_enum) = self.module_enum(object) {
+            self.record_module_enum_use(&module_enum);
             self.resolve_enum_variant_access(
                 module_enum.module_id,
                 module_enum.name,
                 &module_enum.variants,
                 field,
+                field_location,
                 location,
             );
             return;
@@ -2874,8 +2912,10 @@ impl SemanticAnalyzer {
         enum_name: &str,
         variants: &[EnumVariant],
         variant: &str,
+        variant_location: SourceLocation,
         location: SourceLocation,
     ) {
+        self.record_variant_use(variants, variant, variant_location);
         let Some(ordinal) = variants.iter().position(|v| v.name == variant) else {
             self.push_error(CompilationError::new(
                 CompilationPhase::Semantic,
@@ -2909,24 +2949,28 @@ impl SemanticAnalyzer {
     }
 
     /// When `expr` is `module.Enum` naming an exported enum, that enum with
-    /// its module's node.
+    /// its module's node and the locations of both names.
     fn module_enum<'a>(&self, expr: &'a Expr) -> Option<ModuleEnum<'a>> {
         let Expr::GetField {
             object,
             field,
             optional: false,
+            field_location,
             ..
         } = expr
         else {
             return None;
         };
-        let Expr::Variable { name, id, .. } = object.as_ref() else {
+        let Expr::Variable { name, id, location } = object.as_ref() else {
             return None;
         };
         match self.module_export(name, field)? {
             Export::Enum { variants } => Some(ModuleEnum {
                 module_id: *id,
+                module: name,
+                module_location: *location,
                 name: field,
+                name_location: *field_location,
                 variants: variants.clone(),
             }),
             _ => None,
@@ -2973,11 +3017,15 @@ impl SemanticAnalyzer {
         &mut self,
         id: NodeId,
         module: &str,
+        module_location: SourceLocation,
         field: &str,
+        field_location: SourceLocation,
         location: SourceLocation,
     ) -> Option<Export> {
+        self.record_name_use(module, module_location);
         match self.module_export(module, field).cloned() {
             Some(export) => {
+                self.record_export_token(field, field_location, &export);
                 if let Some(slot) = export.slot() {
                     self.resolutions.record_module_member(id, slot);
                 }
@@ -3028,12 +3076,25 @@ impl SemanticAnalyzer {
         field: &str,
         value: &Expr,
         location: SourceLocation,
+        field_location: SourceLocation,
     ) {
-        if let Expr::Variable { name, id, .. } = object {
+        if let Expr::Variable {
+            name,
+            id,
+            location: name_location,
+        } = object
+        {
             if self.module_exports(name).is_some() {
                 self.resolve_expr(value);
                 if self
-                    .resolve_module_member(*id, name, field, location)
+                    .resolve_module_member(
+                        *id,
+                        name,
+                        *name_location,
+                        field,
+                        field_location,
+                        location,
+                    )
                     .is_some()
                 {
                     self.push_error(CompilationError::new(
@@ -3045,7 +3106,9 @@ impl SemanticAnalyzer {
                 }
                 return;
             }
-            if self.enum_variants(name).is_some() {
+            if let Some(variants) = self.enum_variants(name) {
+                self.record_name_use(name, *name_location);
+                self.record_variant_use(&variants, field, field_location);
                 self.resolve_expr(value);
                 self.push_error(CompilationError::new(
                     CompilationPhase::Semantic,
