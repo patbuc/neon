@@ -154,6 +154,15 @@ pub struct SemanticAnalyzer {
     tokens: BTreeMap<(u32, u32), (SemanticToken, Option<DeclId>)>,
     // Declarations made by `val`, whose tokens are `readonly`.
     val_decls: HashSet<DeclId>,
+    // Whether to fill `tokens` and `val_decls`.
+    record_tokens: bool,
+}
+
+/// `module.Enum`: an enum a module exports.
+struct ModuleEnum<'a> {
+    module_id: NodeId,
+    name: &'a str,
+    variants: Vec<EnumVariant>,
 }
 
 /// What a name's semantic token says about the symbol it names.
@@ -234,7 +243,13 @@ impl SemanticAnalyzer {
             fixed_decls: HashSet::new(),
             tokens: BTreeMap::new(),
             val_decls: HashSet::new(),
+            record_tokens: false,
         }
+    }
+
+    /// Makes the analyzer record semantic tokens for `into_tokens`.
+    pub(crate) fn enable_tokens(&mut self) {
+        self.record_tokens = true;
     }
 
     /// Seeds global scope with an earlier REPL line's declarations, so this
@@ -332,6 +347,9 @@ impl SemanticAnalyzer {
         info: TokenInfo,
         declaration: bool,
     ) {
+        if !self.record_tokens {
+            return;
+        }
         let token = SemanticToken {
             declaration,
             default_library: info.default_library,
@@ -346,6 +364,9 @@ impl SemanticAnalyzer {
     /// Records a name that has no declaration of its own to look up, such
     /// as a native, an export or a variant.
     fn record_standalone_token(&mut self, token: SemanticToken) {
+        if !self.record_tokens {
+            return;
+        }
         self.tokens
             .insert((token.line, token.column), (token, None));
     }
@@ -404,8 +425,11 @@ impl SemanticAnalyzer {
             }
             Expr::GetField { .. } => {
                 self.record_dot_tokens(object);
-                if let Some((_, _, variants)) = self.module_enum(object)
-                    && variants.iter().any(|variant| variant.name == *field)
+                if let Some(module_enum) = self.module_enum(object)
+                    && module_enum
+                        .variants
+                        .iter()
+                        .any(|variant| variant.name == *field)
                 {
                     self.record_standalone_token(SemanticToken::new(
                         field,
@@ -415,6 +439,12 @@ impl SemanticAnalyzer {
                 }
             }
             _ => {}
+        }
+    }
+
+    fn record_val_decl(&mut self, decl_id: DeclId) {
+        if self.record_tokens {
+            self.val_decls.insert(decl_id);
         }
     }
 
@@ -562,7 +592,7 @@ impl SemanticAnalyzer {
                         );
                         self.not_initialized_top_level.insert(decl_id);
                         if !is_mutable {
-                            self.val_decls.insert(decl_id);
+                            self.record_val_decl(decl_id);
                         }
                     }
                 }
@@ -597,7 +627,7 @@ impl SemanticAnalyzer {
                         continue;
                     }
                     let kind = SymbolKind::Module { exports };
-                    let decl_id = self.define_symbol(name.clone(), kind, false, *location);
+                    let decl_id = self.define_symbol(&name, kind, false, *location);
                     if let Some(alias_location) = alias_location {
                         self.record_declaration(
                             &name,
@@ -837,7 +867,7 @@ impl SemanticAnalyzer {
     /// Defines a symbol in the current scope, allocating a fresh `DeclId`.
     fn define_symbol(
         &mut self,
-        name: String,
+        name: &str,
         kind: SymbolKind,
         is_mutable: bool,
         location: SourceLocation,
@@ -845,7 +875,7 @@ impl SemanticAnalyzer {
         let decl_id = self.next_decl_id();
         let depth = self.symbol_table.current_depth();
         let symbol = Symbol::new(
-            name.clone(),
+            name.to_string(),
             kind,
             is_mutable,
             depth,
@@ -878,14 +908,10 @@ impl SemanticAnalyzer {
         is_mutable: bool,
         location: SourceLocation,
     ) -> DeclId {
-        let token = SemanticToken {
-            declaration: true,
-            ..SemanticToken::new(&name, location, token_type_of(&kind))
-        };
-        let decl_id = self.define_symbol(name, kind, is_mutable, location);
+        let token_type = token_type_of(&kind);
+        let decl_id = self.define_symbol(&name, kind, is_mutable, location);
         self.resolutions.record_decl(id, decl_id);
-        self.tokens
-            .insert((location.line, location.column), (token, Some(decl_id)));
+        self.record_declaration(&name, token_type, decl_id, location);
         decl_id
     }
 
@@ -1835,7 +1861,7 @@ impl SemanticAnalyzer {
         // Then define the variable in current scope
         let decl_id = self.declare_symbol(id, name.to_string(), kind, is_mutable, location);
         if !is_mutable {
-            self.val_decls.insert(decl_id);
+            self.record_val_decl(decl_id);
         }
         if is_fixed {
             self.fixed_decls.insert(decl_id);
@@ -1888,7 +1914,7 @@ impl SemanticAnalyzer {
                 binding.location,
             );
             if !is_mutable {
-                self.val_decls.insert(decl_id);
+                self.record_val_decl(decl_id);
             }
         }
     }
@@ -1961,8 +1987,7 @@ impl SemanticAnalyzer {
         // A trailing block without a `->` header gets a single `it`
         // parameter when its own body - not a nested block's - mentions it.
         if implicit_it && block_references_it(body) {
-            let decl_id =
-                self.define_symbol("it".to_string(), SymbolKind::Parameter, false, location);
+            let decl_id = self.define_symbol("it", SymbolKind::Parameter, false, location);
             self.function_frames
                 .last_mut()
                 .expect("just pushed")
@@ -1982,8 +2007,7 @@ impl SemanticAnalyzer {
             };
             let is_typed_self = param_type.is_some();
             self.define_type(&param.name, param_type);
-            let decl_id =
-                self.define_symbol(param.name.clone(), SymbolKind::Parameter, false, location);
+            let decl_id = self.define_symbol(&param.name, SymbolKind::Parameter, false, location);
             self.record_declaration(&param.name, TokenType::Parameter, decl_id, param.location);
             if is_typed_self {
                 self.fixed_decls.insert(decl_id);
@@ -2328,8 +2352,15 @@ impl SemanticAnalyzer {
         }
 
         // A static call on an exported enum, e.g. utils.Shape.Circle(2).
-        if !optional && let Some((_, enum_name, variants)) = self.module_enum(object) {
-            self.resolve_enum_static_call(id, &enum_name, &variants, method, arguments, location);
+        if !optional && let Some(module_enum) = self.module_enum(object) {
+            self.resolve_enum_static_call(
+                id,
+                module_enum.name,
+                &module_enum.variants,
+                method,
+                arguments,
+                location,
+            );
             return;
         }
 
@@ -2817,8 +2848,14 @@ impl SemanticAnalyzer {
         }
 
         // A variant of an exported enum, e.g. utils.Color.Red.
-        if !optional && let Some((module_id, enum_name, variants)) = self.module_enum(object) {
-            self.resolve_enum_variant_access(module_id, &enum_name, &variants, field, location);
+        if !optional && let Some(module_enum) = self.module_enum(object) {
+            self.resolve_enum_variant_access(
+                module_enum.module_id,
+                module_enum.name,
+                &module_enum.variants,
+                field,
+                location,
+            );
             return;
         }
 
@@ -2871,10 +2908,9 @@ impl SemanticAnalyzer {
         self.module_exports(module)?.get(symbol)
     }
 
-    /// When `expr` is `module.Enum` naming an exported enum, the
-    /// `Expr::Variable` node naming the module, the enum's name and its
-    /// variants.
-    fn module_enum(&self, expr: &Expr) -> Option<(NodeId, String, Vec<EnumVariant>)> {
+    /// When `expr` is `module.Enum` naming an exported enum, that enum with
+    /// its module's node.
+    fn module_enum<'a>(&self, expr: &'a Expr) -> Option<ModuleEnum<'a>> {
         let Expr::GetField {
             object,
             field,
@@ -2888,7 +2924,11 @@ impl SemanticAnalyzer {
             return None;
         };
         match self.module_export(name, field)? {
-            Export::Enum { variants } => Some((*id, field.clone(), variants.clone())),
+            Export::Enum { variants } => Some(ModuleEnum {
+                module_id: *id,
+                name: field,
+                variants: variants.clone(),
+            }),
             _ => None,
         }
     }
@@ -3165,8 +3205,12 @@ impl SemanticAnalyzer {
                 let Expr::Variable { name, .. } = module.as_ref() else {
                     return None;
                 };
-                let (id, _, variants) = self.module_enum(object)?;
-                (id, format!("{}.{}", name, field), variants)
+                let module_enum = self.module_enum(object)?;
+                (
+                    module_enum.module_id,
+                    format!("{}.{}", name, field),
+                    module_enum.variants,
+                )
             }
             _ => return None,
         };

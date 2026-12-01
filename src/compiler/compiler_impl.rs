@@ -99,6 +99,7 @@ impl Compiler {
         let imports = self.compile_imports(source, entry, &GlobalEnv::default())?;
         let (entry_module, _) = Self::split_entry(&imports.graph);
         let mut analyzer = Self::analyzer(entry_module, &imports.env, &imports.exports);
+        analyzer.enable_tokens();
         let _ = analyzer.analyze(&entry_module.ast);
         Some(analyzer.into_tokens())
     }
