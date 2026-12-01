@@ -1,0 +1,45 @@
+// Expected:
+// 5
+// 14
+
+use "std/deque"
+
+val input = "
+########
+#S....E#
+#.####.#
+#......#
+########
+"
+
+val grid = input.trim().lines()
+var start = nil
+var end = nil
+for y in 0..grid.size() {
+    for x in 0..grid[y].size() {
+        if grid[y][x] == "S" {
+            start = [x, y]
+        } else if grid[y][x] == "E" {
+            end = [x, y]
+        }
+    }
+}
+
+val dist = {}
+dist[start] = 0
+val queue = deque.new()
+queue.pushBack(start)
+while !queue.isEmpty() {
+    val pos = queue.popFront()
+    val (x, y) = pos
+    for (dx, dy) in [[1, 0], [-1, 0], [0, 1], [0, -1]] {
+        val next = [x + dx, y + dy]
+        if grid[next[1]][next[0]] != "#" && !dist.contains(next) {
+            dist[next] = dist[pos] + 1
+            queue.pushBack(next)
+        }
+    }
+}
+
+print(dist[end])
+print(dist.size())

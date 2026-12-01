@@ -1,0 +1,44 @@
+// Expected:
+// 8
+
+use "std/pq"
+
+val input = "
+19991
+19191
+11111
+"
+
+val grid = input.trim().lines().map { line -> line.chars().map { it.toInt() } }
+val goal = [4, 0]
+
+val best = {}
+best[[0, 0]] = 0
+val queue = pq.new()
+queue.push(0, [0, 0, 0])
+var answer = nil
+while !queue.isEmpty() {
+    val (cost, x, y) = queue.pop()
+    if [x, y] == goal {
+        answer = cost
+        break
+    }
+    if cost > best[[x, y]] {
+        continue
+    }
+    for (dx, dy) in [[1, 0], [-1, 0], [0, 1], [0, -1]] {
+        val nx = x + dx
+        val ny = y + dy
+        if ny < 0 || ny >= grid.size() || nx < 0 || nx >= grid[ny].size() {
+            continue
+        }
+        val next = cost + grid[ny][nx]
+        val known = best[[nx, ny]]
+        if known == nil || next < known {
+            best[[nx, ny]] = next
+            queue.push(next, [next, nx, ny])
+        }
+    }
+}
+
+print(answer)

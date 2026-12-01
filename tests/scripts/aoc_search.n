@@ -1,0 +1,47 @@
+// Expected:
+// 3
+// [[3, 11, 7], [5, 14, 2], [8, 11, 2]]
+// 18
+// 241
+// 2
+
+val numbers = [3, 5, 8, 11, 14, 2, 7]
+val triples = numbers.combinations(3).filter { it.sum() == 21 }
+print(triples.size())
+print(triples)
+
+val memo = {}
+var calls = 0
+fn ways(total, coins) {
+    calls += 1
+    if total == 0 {
+        return 1
+    }
+    if total < 0 || coins.isEmpty() {
+        return 0
+    }
+    val key = [total, coins.size()]
+    if memo.contains(key) {
+        return memo[key]
+    }
+    val result = ways(total - coins[0], coins) + ways(total, coins.drop(1))
+    memo[key] = result
+    result
+}
+
+val count = ways(30, [1, 5, 10, 25])
+assert(count == 18, "coin ways")
+print(count)
+assert(calls == 241, "memo hits")
+print(calls)
+
+var remaining = 30
+var taken = 0
+for coin in (25..=5).step(-5) {
+    if coin <= remaining {
+        remaining -= coin
+        taken += 1
+    }
+}
+assert(remaining == 0 && taken == 2, "greedy coins")
+print(taken)
