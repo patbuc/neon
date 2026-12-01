@@ -14,6 +14,7 @@ pub enum Export {
     },
     Variable {
         slot: u32,
+        mutable: bool,
     },
     Struct {
         fields: Vec<String>,
@@ -89,6 +90,7 @@ impl ExportTable {
                             &binding.name,
                             Export::Variable {
                                 slot: slot(binding.id),
+                                mutable: matches!(declaration.as_ref(), Stmt::Var { .. }),
                             },
                         );
                     }
