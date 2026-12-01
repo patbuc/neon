@@ -18,6 +18,7 @@
         { "include": "#struct-declaration" },
         { "include": "#enum-declaration" },
         { "include": "#impl-declaration" },
+        { "include": "#it-declaration" },
         { "include": "#keywords-control" },
         { "include": "#keywords-storage" },
         { "include": "#constants-language" },
@@ -174,8 +175,16 @@
       "match": "\\b(?!(?:break|catch|continue|else|enum|false|fn|for|if|impl|in|match|nil|pub|return|struct|throw|true|try|use|val|var|while|yield)\\b)([A-Za-z_][A-Za-z0-9_]*)(?=\\s*(?:,\\s*[A-Za-z_][A-Za-z0-9_]*\\s*)*->)",
       "name": "variable.parameter.neon"
     },
+    "it-declaration": {
+      "match": "\\b(?:(val|var)(?:\\s+|\\s*\\(\\s*)|(for)\\s+|(catch)\\s*\\(\\s*)it\\b",
+      "captures": {
+        "1": { "name": "storage.type.neon" },
+        "2": { "name": "keyword.control.neon" },
+        "3": { "name": "keyword.control.neon" }
+      }
+    },
     "implicit-it": {
-      "match": "(?<![.\\w])(?<!val )(?<!var )(?<!for )it\\b",
+      "match": "(?:(?<=\\.\\.)|(?<![.\\w]))it\\b",
       "name": "variable.language.it.neon"
     },
     "enum-member": {
