@@ -6,6 +6,7 @@
 // {k: P(1, 2)}
 // Shape.Wrap(P(1, 2))
 // at P(1, 2)
+// [P(1, 2), P(1, 2)]
 
 struct P {
     val x
@@ -31,3 +32,4 @@ print([p, P(3, 4)])
 print({"k": p})
 print(Shape.Wrap(p))
 print("at ${p}")
+print([p, p])
