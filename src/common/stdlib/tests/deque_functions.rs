@@ -121,6 +121,7 @@ fn test_deque_equality_is_identity() {
 #[test]
 fn test_deque_200000_push_back_then_pop_front() {
     let deque = native_deque_constructor(&[]).unwrap();
+    let start = std::time::Instant::now();
     for i in 0..200_000 {
         native_deque_push_back(&[deque.clone(), Value::Int(i)]).unwrap();
     }
@@ -128,6 +129,11 @@ fn test_deque_200000_push_back_then_pop_front() {
         let value = native_deque_pop_front(std::slice::from_ref(&deque)).unwrap();
         assert!(matches!(value, Value::Int(v) if v == i));
     }
+    let elapsed = start.elapsed();
+    assert!(
+        elapsed < std::time::Duration::from_secs(2),
+        "200,000 pushBack + popFront took {elapsed:?}; popFront must be O(1)"
+    );
     assert!(matches!(
         native_deque_is_empty(&[deque]).unwrap(),
         Value::Boolean(true)
