@@ -1,3 +1,7 @@
+use crate::common::Value;
+use crate::common::stdlib::deque_functions::{
+    native_deque_constructor, native_deque_is_empty, native_deque_pop_front, native_deque_push_back,
+};
 use crate::vm::{InterpretResult, VirtualMachine};
 
 fn run(program: &str) -> (InterpretResult, String) {
@@ -112,4 +116,20 @@ fn test_deque_equality_is_identity() {
     "#);
     assert_eq!(InterpretResult::Ok, result);
     assert_eq!("true false", output);
+}
+
+#[test]
+fn test_deque_200000_push_back_then_pop_front() {
+    let deque = native_deque_constructor(&[]).unwrap();
+    for i in 0..200_000 {
+        native_deque_push_back(&[deque.clone(), Value::Int(i)]).unwrap();
+    }
+    for i in 0..200_000 {
+        let value = native_deque_pop_front(std::slice::from_ref(&deque)).unwrap();
+        assert!(matches!(value, Value::Int(v) if v == i));
+    }
+    assert!(matches!(
+        native_deque_is_empty(&[deque]).unwrap(),
+        Value::Boolean(true)
+    ));
 }
