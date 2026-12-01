@@ -3,7 +3,7 @@ use crate::common::method_registry::NativeCallable;
 use crate::common::runtime_error::RuntimeError;
 use crate::common::{
     GeneratorState, MapKey, NativeCallError, NativeContext, ObjError, ObjGenerator, ObjInstance,
-    ObjNativeFunction, ObjStruct, Value, compare_int_and_float, f64_fits_i64,
+    ObjNativeFunction, ObjStruct, Value, compare_int_and_float, compare_ordered, f64_fits_i64,
 };
 use crate::common::{ObjClosure, Upvalue, find_method_entry};
 use crate::vm::{Handler, VirtualMachine};
@@ -908,16 +908,7 @@ impl VirtualMachine {
                 Comparison::Less => **sa < **sb,
                 Comparison::LessEqual => **sa <= **sb,
             },
-            (Value::Array(_), Value::Array(_)) => {
-                Self::ordering_matches(crate::common::compare_ordered(a, b)?, wanted)
-            }
-            _ => {
-                return Err(format!(
-                    "Operands of a comparison must be two numbers or two strings, got {} and {}",
-                    a.type_name(),
-                    b.type_name()
-                ));
-            }
+            _ => Self::ordering_matches(compare_ordered(a, b)?, wanted),
         };
         Ok(is_match)
     }
