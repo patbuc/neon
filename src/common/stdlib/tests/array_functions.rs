@@ -146,7 +146,7 @@ fn test_array_sort_mixed_types() {
 
     let mut vm = VirtualMachine::new();
     assert_eq!(InterpretResult::Ok, vm.interpret(program.to_string()));
-    assert_eq!("[[1], nil, true]\n[[1], a]", vm.get_output());
+    assert_eq!("[[1], nil, true]\n[a, [1]]", vm.get_output());
 }
 
 #[test]
@@ -214,7 +214,7 @@ fn test_array_sort_by_mixed_key_types_errors() {
     );
     let errors = vm.get_runtime_errors();
     assert!(
-        errors.contains("sortBy() keys must be all numbers or all strings"),
+        errors.contains("sortBy() keys must be all numbers, all strings or all arrays"),
         "{}",
         errors
     );
@@ -259,7 +259,7 @@ fn test_array_min_by_mixed_key_types_errors() {
     );
     let errors = vm.get_runtime_errors();
     assert!(
-        errors.contains("minBy() keys must be all numbers or all strings"),
+        errors.contains("minBy() keys must be all numbers, all strings or all arrays"),
         "{}",
         errors
     );
@@ -278,7 +278,7 @@ fn test_array_max_by_mixed_key_types_errors() {
     );
     let errors = vm.get_runtime_errors();
     assert!(
-        errors.contains("maxBy() keys must be all numbers or all strings"),
+        errors.contains("maxBy() keys must be all numbers, all strings or all arrays"),
         "{}",
         errors
     );

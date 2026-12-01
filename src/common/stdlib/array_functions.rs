@@ -182,11 +182,13 @@ pub fn native_array_contains(args: &[Value]) -> Result<Value, String> {
 }
 
 /// Sort bucket for `sort()`'s mixed-type ordering: numbers first, then
-/// everything else, then booleans/nil/uninitialized last.
+/// strings and other objects, then arrays, then booleans/nil/uninitialized
+/// last.
 fn sort_rank(value: &Value) -> u8 {
     match value {
         Value::Number(_) | Value::Int(_) => 0,
-        Value::Boolean(_) | Value::Nil | Value::Uninitialized(_) => 2,
+        Value::Array(_) => 2,
+        Value::Boolean(_) | Value::Nil | Value::Uninitialized(_) => 3,
         _ => 1,
     }
 }
@@ -265,7 +267,11 @@ fn sort_in_place(
 ) -> Result<(), NativeCallError> {
     match comparator {
         None => {
-            array_ref.borrow_mut().sort_by(default_order);
+            // Snapshot so comparing nested arrays never overlaps a borrow of
+            // the array being sorted.
+            let mut elements: Vec<Value> = array_ref.borrow().clone();
+            elements.sort_by(default_order);
+            *array_ref.borrow_mut() = elements;
         }
         Some(comparator) => {
             // Snapshot so the comparator can mutate the array without us
@@ -356,7 +362,11 @@ fn compute_and_validate_keys(
     let all_strings = keys.iter().all(|k| matches!(k, Value::String(_)));
     let all_arrays = keys.iter().all(|k| matches!(k, Value::Array(_)));
     if !all_numbers && !all_strings && !all_arrays {
-        return Err(format!("{}() keys must be all numbers or all strings", method).into());
+        return Err(format!(
+            "{}() keys must be all numbers, all strings or all arrays",
+            method
+        )
+        .into());
     }
 
     Ok(keys)
@@ -364,8 +374,8 @@ fn compute_and_validate_keys(
 
 /// Native implementation of Array.sortBy(fn)
 /// Returns a new array sorted ascending by fn's key for each element
-/// (stable); the receiver is unchanged. Keys must be all numbers or all
-/// strings.
+/// (stable); the receiver is unchanged. Keys must be all numbers, all
+/// strings or all arrays.
 pub fn native_array_sort_by(
     vm: &mut dyn NativeContext,
     args: &[Value],
@@ -416,7 +426,7 @@ fn extremum_by(
 
 /// Native implementation of Array.minBy(fn)
 /// Returns the first element with the smallest key from fn, or nil on an
-/// empty array. Keys must be all numbers or all strings.
+/// empty array. Keys must be all numbers, all strings or all arrays.
 pub fn native_array_min_by(
     vm: &mut dyn NativeContext,
     args: &[Value],
@@ -441,7 +451,7 @@ pub fn native_array_min_by(
 
 /// Native implementation of Array.maxBy(fn)
 /// Returns the first element with the largest key from fn, or nil on an
-/// empty array. Keys must be all numbers or all strings.
+/// empty array. Keys must be all numbers, all strings or all arrays.
 pub fn native_array_max_by(
     vm: &mut dyn NativeContext,
     args: &[Value],

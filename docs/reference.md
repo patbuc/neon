@@ -1289,12 +1289,15 @@ lambda, and can call back into other Neon functions (including nested
 `reduce` or `sort` can nest at most 32 levels deep before reporting a "Stack
 overflow" error.
 
-With no argument, `sort()` sorts in place (numbers ascending among
-themselves, strings alphabetically among themselves, arrays lexicographically
-with a prefix first) and returns the same array. With a comparator `sort(fn(a, b) { ... })`, the function is called
-with pairs of elements; a negative result puts `a` first, a positive result
-puts `b` first, and `0` keeps their existing order (the sort is stable). The
-comparator must return a number.
+With no argument, `sort()` sorts in place and returns the same array. Numbers
+sort ascending among themselves, strings alphabetically, and arrays
+lexicographically with a prefix first. Mixed elements fall into buckets in this
+order: numbers, then strings and other objects, then arrays, then booleans and
+`nil`. `min()` and `max()` use the `<` ordering, so they raise an error on
+elements it cannot compare. With a comparator `sort(fn(a, b) { ... })`, the
+function is called with pairs of elements; a negative result puts `a` first, a
+positive result puts `b` first, and `0` keeps their existing order (the sort is
+stable). The comparator must return a number.
 
 ### Range Methods
 
