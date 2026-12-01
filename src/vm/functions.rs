@@ -67,6 +67,9 @@ pub(in crate::vm) enum Comparison {
 #[cfg(any(test, debug_assertions, target_arch = "wasm32"))]
 const PRINT_METHOD_INDEX: u32 = 0;
 
+#[cfg(any(test, debug_assertions, target_arch = "wasm32"))]
+const WRITE_METHOD_INDEX: u32 = 2;
+
 /// Symbol ids for builtin types, matching `BUILTIN_TYPE_NAMES`'s order
 /// (which is also the order `Resolutions` seeds them in, so these ids
 /// line up with the ones codegen and the symbol table use).
@@ -598,13 +601,17 @@ impl VirtualMachine {
 
         #[cfg(any(test, debug_assertions, target_arch = "wasm32"))]
         {
-            if callable.method_index == PRINT_METHOD_INDEX {
+            if callable.method_index == PRINT_METHOD_INDEX
+                || callable.method_index == WRITE_METHOD_INDEX
+            {
                 let args = &self.stack[args_start..args_end];
                 if !args.is_empty() {
                     use crate::common::stdlib::system_functions::format_print_args;
-                    let line = format_print_args(args);
                     use std::fmt::Write;
-                    writeln!(self.string_buffer, "{}", line).ok();
+                    write!(self.string_buffer, "{}", format_print_args(args)).ok();
+                    if callable.method_index == PRINT_METHOD_INDEX {
+                        self.string_buffer.push('\n');
+                    }
                 }
             }
         }

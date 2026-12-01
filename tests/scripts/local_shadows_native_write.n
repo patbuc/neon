@@ -1,0 +1,8 @@
+// Expected:
+// mine 1
+
+fn write(x) {
+    print("mine", x)
+}
+
+write(1)

@@ -1055,6 +1055,7 @@ shadows them, same as any other name. Math, files, standard input and priority q
 ### Global Functions
 
 - `print(value, ...)` - Output values to stdout (variadic)
+- `write(value, ...)` - Like `print`, but with no trailing newline (variadic)
 - `sleep(ms)` - Block the current thread for `ms` milliseconds
 
 The builtin modules are imported like any other module and bound to their last path segment:

@@ -27,6 +27,24 @@ pub fn native_system_print(args: &[Value]) -> Result<Value, String> {
     Ok(Value::Nil)
 }
 
+/// Native implementation of write(): like print(), without the trailing newline.
+#[allow(clippy::print_stdout)]
+pub fn native_system_write(args: &[Value]) -> Result<Value, String> {
+    if args.is_empty() {
+        return Err("write() expects at least 1 argument".to_string());
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        use std::io::Write;
+        let mut stdout = std::io::stdout();
+        write!(stdout, "{}", format_print_args(args)).map_err(|e| e.to_string())?;
+        stdout.flush().map_err(|e| e.to_string())?;
+    }
+
+    Ok(Value::Nil)
+}
+
 /// Converts a `sleep()` millisecond argument into a `Duration`.
 #[cfg(not(target_arch = "wasm32"))]
 fn sleep_duration(ms: f64) -> Result<std::time::Duration, String> {
@@ -79,6 +97,13 @@ mod tests {
 
         assert!(result.is_ok());
         assert_eq!(result.unwrap(), Value::Nil);
+    }
+
+    #[test]
+    fn test_write_no_arguments() {
+        let result = native_system_write(&[]);
+
+        assert_eq!(result.unwrap_err(), "write() expects at least 1 argument");
     }
 
     #[test]

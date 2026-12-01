@@ -1738,3 +1738,15 @@ fn check_rejects_extra_arguments() {
         assert_eq!("", String::from_utf8_lossy(&output.stdout));
     }
 }
+
+#[cfg(not(feature = "disassemble"))]
+#[test]
+fn write_prints_without_trailing_newline() {
+    let output = Command::new(env!("CARGO_BIN_EXE_neon"))
+        .args(["-e", "write(\"a\", 1)\nwrite(\"b\")"])
+        .output()
+        .expect("Failed to run neon binary");
+
+    assert!(output.status.success());
+    assert_eq!("a 1b", String::from_utf8_lossy(&output.stdout));
+}

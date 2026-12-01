@@ -86,6 +86,14 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
             arity: 1,
         },
     ),
+    (
+        "",
+        "write",
+        NativeCallable::StaticMethod {
+            function: stdlib::system_functions::native_system_write,
+            arity: VARIADIC_ARITY,
+        },
+    ),
     // Array instance methods
     (
         "Array",
