@@ -1,0 +1,2 @@
+// Expected compile error: 2:1 E0063 Neon has no C-style 'for'. Use 'for i in 0..n { }'.
+for (var i = f(); i < 3; i += 1) { }

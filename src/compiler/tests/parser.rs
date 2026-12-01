@@ -1,4 +1,4 @@
-use super::helpers::{assert_compile_error, compile_errors};
+use super::helpers::{assert_compile_error, compile_errors, run};
 use crate::common::errors::CompilationErrorKind;
 use crate::compiler::ast::{BinaryOp, Expr, InterpolationPart, Stmt, UnaryOp};
 use crate::compiler::parser::Parser;
@@ -2669,14 +2669,19 @@ fn test_parse_index_with_expression_key() {
 fn test_parse_postfix_increment_is_compile_error() {
     let program = "var i = 0\ni++\n";
     let errors = compile_errors(program);
-    assert_eq!(CompilationErrorKind::ExpectedExpression, errors[0].kind);
+    assert_eq!(CompilationErrorKind::ForeignSyntax, errors[0].kind);
 }
 
 #[test]
 fn test_parse_postfix_decrement_is_compile_error() {
     let program = "var i = 0\ni--\n";
     let errors = compile_errors(program);
-    assert_eq!(CompilationErrorKind::ExpectedExpression, errors[0].kind);
+    assert_eq!(CompilationErrorKind::ForeignSyntax, errors[0].kind);
+}
+
+#[test]
+fn test_double_minus_before_operand_is_binary() {
+    assert_eq!(run("val a = 5\nval b = 2\nprint(a --b)\n"), "7");
 }
 
 // ===== Error Cases =====

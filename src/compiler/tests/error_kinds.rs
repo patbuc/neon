@@ -277,6 +277,10 @@ fn sources_for(kind: CompilationErrorKind) -> Vec<(String, Option<&'static str>)
             "fn make(T) { return T(x: 1, y: 2) }\n".to_string(),
             Some("Named arguments need a known struct"),
         )],
+        CompilationErrorKind::ForeignSyntax => vec![
+            ("let x = 1\n".to_string(), Some("Neon has no 'let'")),
+            ("val x = 1;\n".to_string(), Some("Neon has no ';'")),
+        ],
         CompilationErrorKind::YieldOutsideFunction => vec![(
             "yield 1\n".to_string(),
             Some("'yield' outside a function"),

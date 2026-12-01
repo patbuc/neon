@@ -1,0 +1,4 @@
+// Expected compile error: 3:11 E0005 Expecting '\n' or '\0' after value declaration.
+// Expected compile error: 4:1 E0063 Neon has no '=>'. Write 'fn(x) { ... }' or a trailing block.
+val a = 1 2
+=> 3

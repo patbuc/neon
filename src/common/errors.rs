@@ -93,6 +93,7 @@ compilation_error_kinds! {
     YieldOutsideFunction => "E0060",
     DuplicateArgument => "E0061",
     NamedArgumentNotStruct => "E0062",
+    ForeignSyntax => "E0063",
 }
 
 #[derive(Debug, Clone, PartialEq)]

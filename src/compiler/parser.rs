@@ -28,6 +28,7 @@ pub struct Parser {
     current_token: Token,
     errors: Vec<CompilationError>,
     panic_mode: bool,
+    recovering: bool,
     next_node_id: u32,
     /// Open `{`/`#{`, `(`, `[` counts, and open `${...}` interpolation
     /// count, tracked separately so a stray closer of one type can't be
@@ -110,6 +111,7 @@ impl Parser {
             current_token: Token::default(),
             errors: Vec::new(),
             panic_mode: false,
+            recovering: false,
             next_node_id: 0,
             nesting_depth: (0, 0, 0, 0),
             pending_interpolation_depth: 0,
@@ -253,6 +255,12 @@ impl Parser {
                 _ => break,
             };
             self.report_error_at_current(kind, self.current_token.token.clone());
+        }
+        if self.current_token.token_type == TokenType::Semicolon {
+            self.report_error_at_current(
+                CompilationErrorKind::ForeignSyntax,
+                "Neon has no ';'. A newline ends a statement.".to_string(),
+            );
         }
         self.pending_interpolation_depth = self.scanner.interpolation_depth();
     }
@@ -549,7 +557,8 @@ impl Parser {
 
     /// Like `report_error`, but for an error a sub-parser already built.
     fn record_error(&mut self, error: CompilationError) {
-        if self.panic_mode {
+        if self.panic_mode || (self.recovering && error.kind == CompilationErrorKind::ForeignSyntax)
+        {
             return;
         }
         self.panic_mode = true;
@@ -562,6 +571,12 @@ impl Parser {
     /// the error from the block itself.
     fn synchronize(&mut self, block_depth: Option<(usize, usize, usize, usize)>) {
         self.panic_mode = false;
+        self.recovering = true;
+        self.skip_to_statement_start(block_depth);
+        self.recovering = false;
+    }
+
+    fn skip_to_statement_start(&mut self, block_depth: Option<(usize, usize, usize, usize)>) {
         let mut local_depth: u32 = 0;
         loop {
             if self.previous_token.token_type == TokenType::Eof {
@@ -629,6 +644,9 @@ impl Parser {
                     TokenType::RightBrace => local_depth = local_depth.saturating_sub(1),
                     _ => {}
                 }
+            }
+            if self.current_token.token_type == TokenType::NewLine {
+                self.recovering = false;
             }
             self.advance();
         }
@@ -1178,6 +1196,20 @@ impl Parser {
     }
 
     fn expression_statement(&mut self) -> Option<Stmt> {
+        if self.check(TokenType::Identifier) && self.scanner.identifier_follows_on_line() {
+            let hint = match self.current_token.token.as_str() {
+                "let" | "const" => Some(format!(
+                    "Neon has no '{}'. Use 'val' (immutable) or 'var' (mutable).",
+                    self.current_token.token
+                )),
+                "class" => Some("Neon has no 'class'. Use 'struct' and 'impl'.".to_string()),
+                _ => None,
+            };
+            if let Some(hint) = hint {
+                self.report_error_at_current(CompilationErrorKind::ForeignSyntax, hint);
+                return None;
+            }
+        }
         let location = self.current_location();
         let expr = self.expression(false)?;
         self.consume_statement_end("Expecting '\\n' or '\\0' at end of expression.");
@@ -1313,6 +1345,21 @@ impl Parser {
 
     fn for_statement(&mut self) -> Option<Stmt> {
         let location = self.current_location();
+
+        if self.check(TokenType::LeftParen) && self.scanner.paren_group_has_semicolon() {
+            self.report_error(
+                CompilationErrorKind::ForeignSyntax,
+                location,
+                "Neon has no C-style 'for'. Use 'for i in 0..n { }'.".to_string(),
+            );
+            // Skip the header so its `;`s are not reported again after recovery.
+            let outer_parens = self.nesting_depth.1;
+            self.advance();
+            while self.nesting_depth.1 > outer_parens && !self.check(TokenType::Eof) {
+                self.advance();
+            }
+            return None;
+        }
 
         let pattern = if self.check(TokenType::LeftParen) {
             Pattern::Tuple(self.parse_tuple_pattern()?)
@@ -1555,6 +1602,9 @@ impl Parser {
         let mut has_trailing_block = false;
         loop {
             while precedence <= self.get_precedence(&self.current_token.token_type) {
+                if self.report_foreign_increment() {
+                    return None;
+                }
                 has_trailing_block = false;
                 self.advance();
                 expr = match self.previous_token.token_type {
@@ -1625,6 +1675,24 @@ impl Parser {
         }
 
         Some(expr)
+    }
+
+    /// Reports `i++`/`i--` when the current `+`/`-` doubles up and ends the
+    /// statement.
+    fn report_foreign_increment(&mut self) -> bool {
+        let (operator, replacement, chr) = match self.current_token.token_type {
+            TokenType::Plus => ("++", "+= 1", '+'),
+            TokenType::Minus => ("--", "-= 1", '-'),
+            _ => return false,
+        };
+        if !self.scanner.doubled_operator_ends_statement(chr) {
+            return false;
+        }
+        self.report_error_at_current(
+            CompilationErrorKind::ForeignSyntax,
+            format!("Neon has no '{operator}'. Use '{replacement}'."),
+        );
+        true
     }
 
     fn get_precedence(&self, token_type: &TokenType) -> Precedence {

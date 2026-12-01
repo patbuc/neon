@@ -1,0 +1,2 @@
+// Expected compile error: 2:1 E0063 Neon has no 'const'. Use 'val' (immutable) or 'var' (mutable).
+const x = 1;

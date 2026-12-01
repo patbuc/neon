@@ -1,0 +1,4 @@
+// Expected compile error: 3:12 E0063 Neon has no C-style 'for'. Use 'for i in 0..n { }'.
+// Expected compile error: 4:11 E0005 Expecting '\n' or '\0' after value declaration.
+foo(fn() { for (var i = 0; i < 3; i += 1) { } })
+val z = 1 2

@@ -82,6 +82,12 @@ val r = [1, 2, 3, 4]
 print(r)  // 1,2
 ```
 
+Forms from other languages are compile errors (`E0063`) whose message names the Neon form: `let` and `const`
+(use `val` or `var`), `class` (use `struct` and `impl`), a trailing `i++` or `i--` (use `+= 1` or `-= 1`), `;`,
+`=>` (write `fn(x) { ... }` or a trailing block), and a C-style `for` (use `for i in 0..n { }`). `let`, `const`
+and `class` are ordinary identifiers; the hint fires only at the start of a statement when another identifier
+follows on the same line.
+
 ### Functions
 
 ```neon
