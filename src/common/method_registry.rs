@@ -1693,6 +1693,14 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
         },
     ),
     (
+        "std/time",
+        "millis",
+        NativeCallable::StaticMethod {
+            function: stdlib::time_functions::native_time_millis,
+            arity: 0,
+        },
+    ),
+    (
         "std/file",
         "open",
         NativeCallable::StaticMethod {

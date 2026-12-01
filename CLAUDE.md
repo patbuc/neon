@@ -300,7 +300,7 @@ enforces these edges in `cargo test`.
 **Standard Library** (`src/common/stdlib/`)
 
 - Native functions for built-in types
-- Builtin `std/` modules (`std/math`, `std/file`, `std/stdin`, `std/pq`, `std/deque`), registered as `std/<name>` rows in the
+- Builtin `std/` modules (`std/math`, `std/file`, `std/stdin`, `std/pq`, `std/deque`, `std/time`), registered as `std/<name>` rows in the
   method registry
 - String/Array/Map/Set/Range methods via method registry
 - Method registry (`src/common/method_registry.rs`) maps type+method to function index

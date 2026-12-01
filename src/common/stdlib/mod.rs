@@ -17,6 +17,7 @@ pub(crate) mod set_functions;
 pub(crate) mod stdin_functions;
 pub(crate) mod string_functions;
 pub(crate) mod system_functions;
+pub(crate) mod time_functions;
 
 #[macro_use]
 pub(crate) mod extraction_macros;
