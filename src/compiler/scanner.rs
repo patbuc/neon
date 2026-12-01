@@ -696,8 +696,8 @@ impl Scanner {
     }
 
     /// True when the next character repeats `operator` (the token just
-    /// scanned) and only blanks, a `//` comment, a `}` or the end of the
-    /// source follow on that line.
+    /// scanned) and only blanks, a `;`, a `//` comment, a `}` or the end of
+    /// the source follow on that line.
     pub(in crate::compiler) fn doubled_operator_ends_statement(&self, operator: char) -> bool {
         if self.peek() != operator {
             return false;
@@ -707,7 +707,7 @@ impl Scanner {
             .take_while(|c| **c != '\n')
             .collect();
         let rest = rest.trim();
-        rest.is_empty() || rest.starts_with("//") || rest.starts_with('}')
+        rest.is_empty() || rest.starts_with(';') || rest.starts_with("//") || rest.starts_with('}')
     }
 
     /// True when, skipping spaces and tabs, a non-keyword word starts.
@@ -721,11 +721,21 @@ impl Scanner {
             && !KEYWORDS.iter().any(|(keyword, _)| *keyword == word)
     }
 
-    /// True when a `;` appears before the `)` closing the `(` just scanned.
+    /// True when a `;` appears, outside strings and comments, before the `)`
+    /// closing the `(` just scanned and before the end of the line.
     pub(in crate::compiler) fn paren_group_has_semicolon(&self) -> bool {
         let mut depth = 1;
-        for c in &self.source[self.current..] {
+        let mut in_string = false;
+        let mut chars = self.source[self.current..].iter().peekable();
+        while let Some(c) = chars.next() {
             match c {
+                '\n' => return false,
+                '\\' if in_string => {
+                    chars.next();
+                }
+                '"' => in_string = !in_string,
+                _ if in_string => {}
+                '/' if chars.peek() == Some(&&'/') => return false,
                 '(' => depth += 1,
                 ')' => {
                     depth -= 1;

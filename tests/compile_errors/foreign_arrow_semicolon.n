@@ -1,0 +1,2 @@
+// Expected compile error: 2:13 E0063 Neon has no '=>'. Write 'fn(x) { ... }' or a trailing block.
+val f = (x) => x * 2;

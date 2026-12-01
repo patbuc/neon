@@ -1,0 +1,2 @@
+// Expected compile error: 2:10 E0063 Neon has no ';'. A newline ends a statement.
+val x = 1;;

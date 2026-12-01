@@ -1,0 +1,2 @@
+// Expected compile error: 2:5 E0005 Expecting '\n' or '\0' at end of expression.
+let 1

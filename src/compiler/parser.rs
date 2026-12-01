@@ -28,6 +28,7 @@ pub struct Parser {
     current_token: Token,
     errors: Vec<CompilationError>,
     panic_mode: bool,
+    recovering: bool,
     next_node_id: u32,
     /// Open `{`/`#{`, `(`, `[` counts, and open `${...}` interpolation
     /// count, tracked separately so a stray closer of one type can't be
@@ -110,6 +111,7 @@ impl Parser {
             current_token: Token::default(),
             errors: Vec::new(),
             panic_mode: false,
+            recovering: false,
             next_node_id: 0,
             nesting_depth: (0, 0, 0, 0),
             pending_interpolation_depth: 0,
@@ -555,7 +557,8 @@ impl Parser {
 
     /// Like `report_error`, but for an error a sub-parser already built.
     fn record_error(&mut self, error: CompilationError) {
-        if self.panic_mode {
+        if self.panic_mode || (self.recovering && error.kind == CompilationErrorKind::ForeignSyntax)
+        {
             return;
         }
         self.panic_mode = true;
@@ -568,6 +571,12 @@ impl Parser {
     /// the error from the block itself.
     fn synchronize(&mut self, block_depth: Option<(usize, usize, usize, usize)>) {
         self.panic_mode = false;
+        self.recovering = true;
+        self.skip_to_statement_start(block_depth);
+        self.recovering = false;
+    }
+
+    fn skip_to_statement_start(&mut self, block_depth: Option<(usize, usize, usize, usize)>) {
         let mut local_depth: u32 = 0;
         loop {
             if self.previous_token.token_type == TokenType::Eof {
