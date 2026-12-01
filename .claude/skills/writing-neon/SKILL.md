@@ -230,7 +230,7 @@ then call `math.abs(x)`. Exports are values: `val abs = math.abs`, `xs.map(math.
   `reverse`, `sorted()` / `sorted(cmp)`, `reversed`, `concat(other)`, `toSet()`, `toMap()`, `slice(start, end)`, `join(sep)`, `indexOf`, `sum`, `product`, `min`, `max`,
   `map(fn)`, `filter(fn)`, `reduce(initial, fn)`, `forEach(fn)`, `flatMap(fn)`,
   `find(fn)`, `findIndex(fn)`, `count(fn)`, `some(fn)`, `every(fn)`, `flat()`, `copy()`, `take(n)`, `drop(n)`,
-  `combinations(k)`, `first()`, `last()`, `chunked(n)`, `zip(other)`, `withIndex()`, `sortBy(fn)`,
+  `combinations(k)`, `permutations()`, `first()`, `last()`, `chunked(n)`, `zip(other)`, `withIndex()`, `sortBy(fn)`,
   `minBy(fn)`, `maxBy(fn)`, `groupBy(fn)`, `tally()`, `takeWhile(fn)`, `dropWhile(fn)`,
   `partition(fn)`, `distinct()`, `scan(initial, fn)`, `windowed(n)`
 - **Range:** `size`, `isEmpty`, `contains`, `toArray`, `step(k)`, `slice`, `join`,

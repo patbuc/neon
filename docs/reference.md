@@ -1226,6 +1226,8 @@ for ch in "abc" {
   removed, clamped to the array's length; `n` must be a non-negative integer
 - `.combinations(k)` - New array of every `k`-element subset of the positions, in index order (equal
   elements are distinct positions); `k` must be a non-negative integer, and `k` above `size()` gives `[]`
+- `.permutations()` - New array of every ordering of the elements, in index order starting with the
+  array itself (equal elements are distinct positions); an empty array gives `[[]]`
 - `.first()` / `.last()` - First / last element, or `nil` if the array is empty
 - `.chunked(n)` - New array of arrays of `n` elements each; the last chunk may be shorter; `n` must
   be an integer >= 1

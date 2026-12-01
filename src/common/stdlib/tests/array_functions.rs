@@ -1524,3 +1524,22 @@ fn test_array_combinations_non_integer_errors() {
         errors
     );
 }
+
+// ============================================================================
+// Array.permutations()
+// ============================================================================
+
+#[test]
+fn test_array_permutations_argument_errors() {
+    let mut vm = VirtualMachine::new();
+    assert_eq!(
+        InterpretResult::RuntimeError,
+        vm.interpret("[1, 2].permutations(1)".to_string())
+    );
+    let errors = vm.get_runtime_errors();
+    assert!(
+        errors.contains("permutations() expects 0 arguments, got 1"),
+        "{}",
+        errors
+    );
+}
