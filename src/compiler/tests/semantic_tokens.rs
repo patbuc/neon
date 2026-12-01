@@ -413,3 +413,68 @@ fn types_names_in_variant_write() {
         "{found:?}"
     );
 }
+
+#[test]
+fn types_trailing_block_parameters() {
+    let found = tokens("print([1].reduce(0) { a, b -> a + b })\n");
+
+    for expected in [
+        "1:23 1 parameter [declaration]",
+        "1:26 1 parameter [declaration]",
+        "1:31 1 parameter []",
+        "1:35 1 parameter []",
+    ] {
+        assert!(
+            found.contains(&expected.to_string()),
+            "{expected} not in {found:?}"
+        );
+    }
+}
+
+#[test]
+fn types_lambda_parameters() {
+    let found = tokens("val f = fn(p, q) { p + q }\n");
+
+    for expected in [
+        "1:12 1 parameter [declaration]",
+        "1:15 1 parameter [declaration]",
+        "1:20 1 parameter []",
+        "1:24 1 parameter []",
+    ] {
+        assert!(
+            found.contains(&expected.to_string()),
+            "{expected} not in {found:?}"
+        );
+    }
+}
+
+#[test]
+fn types_match_arm_bindings() {
+    let source = "enum E {\n    A(n)\n}\nmatch E.A(1) {\n    E.A(m) -> print(m)\n    other -> print(other)\n}\n";
+
+    let found = tokens(source);
+
+    for expected in [
+        "5:9 1 variable [declaration]",
+        "5:21 1 variable []",
+        "6:5 5 variable [declaration]",
+        "6:20 5 variable []",
+    ] {
+        assert!(
+            found.contains(&expected.to_string()),
+            "{expected} not in {found:?}"
+        );
+    }
+}
+
+#[test]
+fn types_catch_binding() {
+    let found = tokens("try {\n    throw 1\n} catch (err) {\n    print(err)\n}\n");
+
+    for expected in ["3:10 3 variable [declaration]", "4:11 3 variable []"] {
+        assert!(
+            found.contains(&expected.to_string()),
+            "{expected} not in {found:?}"
+        );
+    }
+}
