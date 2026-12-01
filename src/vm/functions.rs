@@ -2361,26 +2361,26 @@ impl VirtualMachine {
         let index_value = self.pop();
         let collection_value = self.pop();
 
+        if let (Value::Array(_) | Value::String(_), Value::Range(range)) =
+            (&collection_value, &index_value)
+        {
+            // An inclusive end of -1 means "through the last element", so it
+            // can't become 0 by adding one.
+            let end = match (range.inclusive, range.end) {
+                (false, end) => end,
+                (true, -1) => i64::MAX,
+                (true, end) => end.saturating_add(1),
+            };
+            let args = [collection_value.clone(), int!(range.start), int!(end)];
+            let result = match &collection_value {
+                Value::Array(_) => native_array_slice(&args),
+                _ => native_string_substring(&args),
+            };
+            self.push(result.map_err(|m| self.runtime_error(m))?);
+            return Ok(());
+        }
+
         match &collection_value {
-            Value::Array(_) | Value::String(_) if matches!(index_value, Value::Range(_)) => {
-                let Value::Range(range) = &index_value else {
-                    return Err(self.runtime_error("Expected a range index.".to_string()));
-                };
-                // An inclusive end of -1 means "through the last element", so it
-                // can't become 0 by adding one.
-                let end = match (range.inclusive, range.end) {
-                    (false, end) => end,
-                    (true, -1) => i64::MAX,
-                    (true, end) => end.saturating_add(1),
-                };
-                let args = [collection_value.clone(), int!(range.start), int!(end)];
-                let result = match &collection_value {
-                    Value::Array(_) => native_array_slice(&args),
-                    _ => native_string_substring(&args),
-                };
-                self.push(result.map_err(|m| self.runtime_error(m))?);
-                Ok(())
-            }
             Value::Map(map_ref) => {
                 let key = MapKey::from_value(&index_value, "map key")
                     .map_err(|m| self.runtime_error(m))?;
