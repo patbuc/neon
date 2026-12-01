@@ -80,6 +80,8 @@ file.n`; the same hook runs it after the compile check and blocks on an unformat
   comes first, only named arguments follow, the copy is shallow, and it may
   replace `val` fields; omitted fields come from `base`, not the default. A
   base of another type is a runtime error.
+- An instance prints as `Point(1, 2)` (name, then field values in declaration order); one
+  already being printed shows as `Point(...)`.
 - Methods live in `impl Point { fn len(self) { ... } }`; `self` is an
   explicit first parameter. A method without `self` is static (`Point.origin()`).
   No classes, inheritance, `this`, or `new`.

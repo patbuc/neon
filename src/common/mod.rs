@@ -1070,7 +1070,21 @@ impl Value {
             }
             Value::Struct(r#struct) => write!(f, "<struct {}>", r#struct.name),
             Value::Instance(instance) => {
-                write!(f, "<{} instance>", instance.borrow().r#struct.name)
+                let ptr = Rc::as_ptr(instance) as *const ();
+                let instance = instance.borrow();
+                write!(f, "{}(", instance.r#struct.name)?;
+                if seen.contains(&ptr) {
+                    return write!(f, "...)");
+                }
+                seen.push(ptr);
+                for (i, value) in instance.fields.iter().enumerate() {
+                    if i > 0 {
+                        write!(f, ", ")?;
+                    }
+                    value.fmt_with_seen(f, seen)?;
+                }
+                seen.pop();
+                write!(f, ")")
             }
             Value::EnumVariant(variant) => {
                 write!(f, "{}.{}", variant.enum_name, variant.variant_name)?;

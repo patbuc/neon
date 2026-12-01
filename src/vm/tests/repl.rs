@@ -538,3 +538,17 @@ fn generator_unwound_by_a_runtime_error_is_done() {
             .unwrap_or("")
     );
 }
+
+#[test]
+fn print_instance() {
+    let mut vm = VirtualMachine::new();
+    assert_eq!(
+        InterpretResult::Ok,
+        vm.interpret_line("struct P { val x\nval y }".to_string())
+    );
+    assert_eq!(
+        InterpretResult::Ok,
+        vm.interpret_line("print(P(1, 2))".to_string())
+    );
+    assert_eq!("P(1, 2)", vm.get_output());
+}
