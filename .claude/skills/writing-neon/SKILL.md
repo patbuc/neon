@@ -57,7 +57,8 @@ file.n`; the same hook runs it after the compile check and blocks on an unformat
   can be called right away: `fn(x) { print(x) }(5)`.
 - A function literal that's a call's last argument can be written as a
   trailing block instead: `xs.map { it * 2 }`, `xs.reduce(0) { acc, x -> acc + x }`,
-  `twice { print("hi") }`. Named params use a `name, name ->` header, and a param can be a tuple pattern (`acc, (a, b) ->`, like `val (a, b) = ...`); with no
+  `twice { print("hi") }`. Named params use a `name, name ->` header, and a
+  param can be a tuple pattern (`acc, (a, b) ->`, like `val (a, b) = ...`); with no
   header, the block gets an implicit `it` parameter only if its body reads a
   free `it` (a block with its own `it` — a parameter or `val`/`var it` —
   doesn't; nested blocks each bind their own `it`; a `for it in ...` loop

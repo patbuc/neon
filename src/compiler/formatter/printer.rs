@@ -706,9 +706,10 @@ impl<'a> Printer<'a> {
             if i > 0 {
                 self.write(", ");
             }
-            if param.starts_with(TUPLE_PARAM_PREFIX)
-                && let Some(Stmt::Val { pattern, .. }) = tuples.next()
-            {
+            if param.starts_with(TUPLE_PARAM_PREFIX) {
+                let Some(Stmt::Val { pattern, .. }) = tuples.next() else {
+                    unreachable!("tuple block param has a leading destructuring val");
+                };
                 self.write_pattern(pattern);
             } else {
                 self.write(param);
