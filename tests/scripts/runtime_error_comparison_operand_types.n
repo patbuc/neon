@@ -3,7 +3,7 @@
 // Expected:
 // before
 
-// Expected runtime error: Operands of a comparison must be two numbers or two strings, got number and string
+// Expected runtime error: Operands of a comparison must be two numbers, two strings or two arrays, got number and string
 
 print("before")
 print(1 < "a")

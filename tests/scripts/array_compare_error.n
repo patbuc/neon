@@ -1,6 +1,6 @@
 // Expected:
 // true
-// Expected runtime error: Operands of a comparison must be two numbers or two strings, got number and string
+// Expected runtime error: Operands of a comparison must be two numbers, two strings or two arrays, got number and string
 
 print([1, nil] < [1, nil, 0])
 print([1, 2] < [1, "a"])

@@ -1593,6 +1593,27 @@ fn test_array_min_arrays_incomparable_errors() {
         InterpretResult::RuntimeError,
         vm.interpret("print([[1], [nil]].min())".to_string())
     );
+    assert!(
+        vm.get_runtime_errors().contains(
+            "Operands of a comparison must be two numbers, two strings or two arrays, got nil and number"
+        ),
+        "{}",
+        vm.get_runtime_errors()
+    );
+}
+
+#[test]
+fn test_array_sort_family_never_errors_on_array_contents() {
+    let program = r#"
+        print([[1], [nil]].sort())
+        print([[1], [nil]].sortBy(fn(x) { return x }))
+        print([[1], [nil]].minBy(fn(x) { return x }))
+        print([[nil], [1]].maxBy(fn(x) { return x }))
+    "#;
+
+    let mut vm = VirtualMachine::new();
+    assert_eq!(InterpretResult::Ok, vm.interpret(program.to_string()));
+    assert_eq!("[[1], [nil]]\n[[1], [nil]]\n[1]\n[nil]", vm.get_output());
 }
 
 #[test]

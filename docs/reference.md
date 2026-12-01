@@ -635,7 +635,8 @@ set element as an equal integral float.
 Arrays order lexicographically under `<`, `<=`, `>` and `>=`: element by element, the first pair that
 differs decides, and a prefix is less than the longer array. Nested arrays recurse. Equal elements are
 skipped; the first differing pair must be two numbers, two strings or two arrays, else the comparison
-error is raised. A NaN in that pair makes all four comparisons false.
+error is raised. A NaN in that pair makes all four comparisons false. `min()` and `max()` raise the same
+error; `sort()`, `sortBy`, `minBy` and `maxBy` never do (see Array Methods).
 
 **Logical:**
 - `&&` Logical AND (short-circuit)
@@ -1293,8 +1294,10 @@ With no argument, `sort()` sorts in place and returns the same array. Numbers
 sort ascending among themselves, strings alphabetically, and arrays
 lexicographically with a prefix first. Mixed elements fall into buckets in this
 order: numbers, then strings and other objects, then arrays, then booleans and
-`nil`. `min()` and `max()` use the `<` ordering, so they raise an error on
-elements it cannot compare. With a comparator `sort(fn(a, b) { ... })`, the
+`nil` (arrays have their own bucket, so they never mix with strings). Arrays nested
+in arrays order by this same default order, so `sort()`, `sortBy`, `minBy` and `maxBy`
+never raise an error on array contents. `min()` and `max()` use the `<` ordering, so
+they raise an error on elements it cannot compare. With a comparator `sort(fn(a, b) { ... })`, the
 function is called with pairs of elements; a negative result puts `a` first, a
 positive result puts `b` first, and `0` keeps their existing order (the sort is
 stable). The comparator must return a number.
