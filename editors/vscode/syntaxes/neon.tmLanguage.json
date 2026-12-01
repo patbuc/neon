@@ -173,8 +173,20 @@
       "name": "variable.parameter.neon"
     },
     "block-parameters": {
-      "match": "\\b(?!(?:break|catch|continue|else|enum|false|fn|for|if|impl|in|match|nil|pub|return|struct|throw|true|try|use|val|var|while|yield)\\b)([A-Za-z_][A-Za-z0-9_]*)(?=(?:\\s*,\\s*[A-Za-z_][A-Za-z0-9_]*)*\\s*\\)?(?:\\s*,\\s*(?:[A-Za-z_][A-Za-z0-9_]*|\\(\\s*[A-Za-z_][A-Za-z0-9_]*(?:\\s*,\\s*[A-Za-z_][A-Za-z0-9_]*)*\\s*\\)))*\\s*->)",
-      "name": "variable.parameter.neon"
+      "patterns": [
+        {
+          "match": "\\b(?!(?:break|catch|continue|else|enum|false|fn|for|if|impl|in|match|nil|pub|return|struct|throw|true|try|use|val|var|while|yield)\\b)([A-Za-z_][A-Za-z0-9_]*)(?=(?:\\s*,\\s*(?:[A-Za-z_][A-Za-z0-9_]*|\\(\\s*[A-Za-z_][A-Za-z0-9_]*(?:\\s*,\\s*[A-Za-z_][A-Za-z0-9_]*)*\\s*\\)))*\\s*->)",
+          "name": "variable.parameter.neon"
+        },
+        {
+          "begin": "(?<=[{,]|[{,]\\s)\\((?=\\s*[A-Za-z_][A-Za-z0-9_]*(?:\\s*,\\s*[A-Za-z_][A-Za-z0-9_]*)*\\s*\\)(?:\\s*,\\s*(?:[A-Za-z_][A-Za-z0-9_]*|\\(\\s*[A-Za-z_][A-Za-z0-9_]*(?:\\s*,\\s*[A-Za-z_][A-Za-z0-9_]*)*\\s*\\)))*\\s*->)",
+          "end": "\\)",
+          "patterns": [
+            { "match": "\\b(?!(?:break|catch|continue|else|enum|false|fn|for|if|impl|in|match|nil|pub|return|struct|throw|true|try|use|val|var|while|yield)\\b)[A-Za-z_][A-Za-z0-9_]*", "name": "variable.parameter.neon" },
+            { "include": "#punctuation" }
+          ]
+        }
+      ]
     },
     "tuple-declaration": {
       "begin": "\\b(?:(val|var)|(for))\\s*\\(",
