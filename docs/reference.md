@@ -1336,7 +1336,7 @@ stable). The comparator must return a number.
 - `.isEmpty()` - Whether the range covers no integers
 - `.contains(value)` - Check if value is an integer within the range, computed from its bounds
 - `.toArray()` - Convert to an array
-- `.step(k)` - Array of the range's values from its start, every k-th, honoring the end bound; `k` must be an integer >= 1
+- `.step(k)` - Array of the range's values from its start, every k-th, honoring the end bound; `k` must be a nonzero integer; a negative `k` walks down from the start to the end
 - `.slice(start, end)`, `.join(delimiter)`, `.indexOf(value)`, `.sum()`, `.min()`, `.max()`, `.map(fn)`, `.filter(fn)`, `.reduce(initial, fn)`, `.forEach(fn)`, `.flatMap(fn)`, `.take(n)`, `.drop(n)`, `.first()`, `.last()`, `.chunked(n)`, `.zip(other)`, `.withIndex()`, `.sortBy(fn)`, `.minBy(fn)`, `.maxBy(fn)`, `.groupBy(fn)`, `.tally()`, `.takeWhile(fn)`, `.dropWhile(fn)`, `.partition(fn)`, `.distinct()`, `.scan(initial, fn)`, `.windowed(n)` - Same as the Array methods, applied to the range's elements
 
 Ranges are immutable: `.push()`, `.pop()`, `.sort()`, `.reverse()` and index assignment (`r[i] = v`) are all runtime errors.
