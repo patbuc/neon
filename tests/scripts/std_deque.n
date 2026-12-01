@@ -24,6 +24,12 @@
 // Deque[]
 // Deque[Deque[...]]
 // Deque[[Deque[...]]]
+// 2
+// 1
+// 3
+// 3
+// Deque[2, 1, 3]
+// done
 
 use "std/deque"
 
@@ -78,3 +84,19 @@ val t = deque.new()
 val arr = [t]
 t.pushBack(arr)
 print(t)
+
+val order = deque.new()
+order.pushBack(1)
+order.pushFront(2)
+order.pushBack(3)
+for x in order {
+    print(x)
+}
+print(order.size())
+print(order)
+
+val none = deque.new()
+for x in none {
+    print("never")
+}
+print("done")

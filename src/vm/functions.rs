@@ -2501,10 +2501,13 @@ impl VirtualMachine {
 
                 Value::new_array(elements)
             }
+            Value::Deque(deque_ref) => {
+                Value::new_array(deque_ref.borrow().iter().cloned().collect())
+            }
             Value::String(s) => crate::common::stdlib::string_functions::string_chars_array(s),
             _ => {
                 return Err(self.runtime_error(format!(
-                    "Cannot iterate over type: {}. Only arrays, maps, sets, ranges, strings, and generators are iterable.",
+                    "Cannot iterate over type: {}. Only arrays, maps, sets, deques, ranges, strings, and generators are iterable.",
                     collection
                 )));
             }

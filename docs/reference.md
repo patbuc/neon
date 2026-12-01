@@ -1409,7 +1409,7 @@ print(queue.pop())   // nil
 - `.size()` - Number of elements
 - `.isEmpty()` - Whether the deque has no elements
 
-Prints the elements front to back, e.g. `Deque[1, 2]`. Equality is identity.
+`for x in d` visits the elements front to back and leaves the deque unchanged. Prints the elements front to back, e.g. `Deque[1, 2]`. Equality is identity.
 
 **Example:**
 ```neon
