@@ -1,0 +1,43 @@
+// Expected:
+// 6965
+
+use "std/deque"
+use "std/math"
+
+fn benchmark(n) {
+    val dist = Array(n * n, -1)
+    val queue = deque.new()
+    dist[0] = 0
+    queue.pushBack(0)
+    var total = 0
+    while !queue.isEmpty() {
+        val cell = queue.popFront()
+        val r = math.div(cell, n)
+        val c = cell % n
+        val d = dist[cell]
+        total += d
+        if r > 0 {
+            visit(dist, queue, cell - n, (r - 1) * 7 + c * 13, d + 1)
+        }
+        if r < n - 1 {
+            visit(dist, queue, cell + n, (r + 1) * 7 + c * 13, d + 1)
+        }
+        if c > 0 {
+            visit(dist, queue, cell - 1, r * 7 + (c - 1) * 13, d + 1)
+        }
+        if c < n - 1 {
+            visit(dist, queue, cell + 1, r * 7 + (c + 1) * 13, d + 1)
+        }
+    }
+    total
+}
+
+fn visit(dist, queue, next, wallKey, d) {
+    if dist[next] == -1 && wallKey % 11 != 0 {
+        dist[next] = d
+        queue.pushBack(next)
+    }
+}
+
+val size = args.size() > 0 ? args[0].toInt() : 20
+print(benchmark(size))
