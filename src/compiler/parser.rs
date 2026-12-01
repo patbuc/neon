@@ -1353,8 +1353,9 @@ impl Parser {
                 "Neon has no C-style 'for'. Use 'for i in 0..n { }'.".to_string(),
             );
             // Skip the header so its `;`s are not reported again after recovery.
+            let outer_parens = self.nesting_depth.1;
             self.advance();
-            while self.nesting_depth.1 > 0 && !self.check(TokenType::Eof) {
+            while self.nesting_depth.1 > outer_parens && !self.check(TokenType::Eof) {
                 self.advance();
             }
             return None;
