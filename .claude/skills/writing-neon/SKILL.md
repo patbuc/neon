@@ -13,7 +13,7 @@ before.
 
 `tests/scripts/` has 200+ verified programs; the file names say what they
 cover (`for_in_map_keys.n`, `impl_static_method.n`, `closure_counter.n`,
-`string_interpolation_nested.n`, ...). Grep there before using a construct
+`string_interpolation_nested.n`, ...); `aoc_*.n` are whole-puzzle examples. Grep there before using a construct
 you're unsure of:
 
 ```bash
@@ -206,7 +206,11 @@ file.n`; the same hook runs it after the compile check and blocks on an unformat
   from the end). Strings are indexed by character: `s[0]` is the first character, both as one-character
   strings; an out-of-range index is a runtime error. Strings are immutable, so `s[0] = "x"` is a runtime
   error too. `for ch in s` and `s.chars()` iterate the same way.
-- Ranges: `1..10` excludes the end, `1..=10` includes it. They're immutable.
+- A range index slices an array or string and returns a copy, like `slice`/`substring`: `a[1..3]`,
+  `s[1..=3]`. Negative bounds count from the end (an inclusive `-1` runs through the last element).
+  Assigning to a range index is a runtime error.
+- Ranges: `1..10` excludes the end, `1..=10` includes it. They're immutable. `r.step(k)` returns an array
+  every k-th value; a negative `k` counts down (`(5..0).step(-1)` is `[5, 4, 3, 2, 1]`).
 
 **Sizes and membership use the same names on every collection**
 
@@ -228,7 +232,7 @@ then call `math.abs(x)`. Exports are values: `val abs = math.abs`, `xs.map(math.
   `lastIndexOf`, `contains`, `charCodeAt(index)`, `String.fromCharCode(n)`,
   `repeat(n)`, `padStart(len, fill)`, `padEnd(len, fill)`, `chars()`,
   `toUpperCase`, `toLowerCase`, `toInt` / `toInt(radix)`, `toFloat`, `toBool`,
-  `lines`, `ints` (every `-?\d+` as an Int), `isDigit`, `reverse`
+  `lines` (split on `\n`, drops a `\r` before it and one trailing empty line), `ints` (every `-?\d+` as an Int), `isDigit`, `reverse`
 - **Number:** `toString` / `toString(radix)` (int only), `toInt`, `toFloat`
 - **Boolean:** `toString`
 - **Array:** `Array(n, init)`, `push`, `pop`, `removeAt`, `insert(i, x)`, `remove`, `size`, `isEmpty`, `contains`, `sort()` / `sort(cmp)`,
@@ -238,7 +242,7 @@ then call `math.abs(x)`. Exports are values: `val abs = math.abs`, `xs.map(math.
   `combinations(k)`, `permutations()`, `first()`, `last()`, `chunked(n)`, `zip(other)`, `withIndex()`, `sortBy(fn)`,
   `minBy(fn)`, `maxBy(fn)`, `groupBy(fn)`, `tally()`, `takeWhile(fn)`, `dropWhile(fn)`,
   `partition(fn)`, `distinct()`, `scan(initial, fn)`, `windowed(n)`
-- **Range:** `size`, `isEmpty`, `contains`, `toArray`, `step(k)`, `slice`, `join`,
+- **Range:** `size`, `isEmpty`, `contains`, `toArray`, `step(k)` (array; nonzero step, negative counts down, an inclusive range keeps its end), `slice`, `join`,
   `indexOf`, `sum`, `min`, `max`, `map`, `filter`, `reduce`, `forEach`, `flatMap`,
   `take`, `drop`, `first`, `last`, `chunked`, `zip`, `withIndex`, `sortBy`, `minBy`, `maxBy`,
   `groupBy`, `tally`, `takeWhile`, `dropWhile`, `partition`, `distinct`, `scan`, `windowed`
