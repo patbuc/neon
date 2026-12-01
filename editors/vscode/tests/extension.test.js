@@ -252,11 +252,11 @@ test('reports a different failure for the same `neon.path` value', async () => {
   }
 });
 
-test('kills the formatter when the request is cancelled', async () => {
+async function formatThenCancel() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'neon-ext-'));
   try {
-    neonPath = path.join(dir, 'neon');
-    fs.writeFileSync(neonPath, '#!/bin/sh\nsleep 30\n', { mode: 0o755 });
+    const marker = path.join(dir, 'started');
+    neonPath = stubNeon(dir, 'neon', `touch '${marker}'\nexec sleep 30`);
     let listener;
     let disposed = false;
     const token = {
@@ -265,16 +265,27 @@ test('kills the formatter when the request is cancelled', async () => {
         return { dispose: () => (disposed = true) };
       },
     };
-    const started = Date.now();
     const pending = provideDocumentFormattingEdits(documentOf('print(1)\n'), {}, token);
+    await until(() => fs.existsSync(marker));
+    const cancelled = Date.now();
     listener();
-    assert.deepStrictEqual(await pending, []);
-    assert.ok(Date.now() - started < 5000);
-    assert.ok(disposed);
-    assert.deepStrictEqual(errors, []);
+    const edits = await pending;
+    return { edits, elapsed: Date.now() - cancelled, disposed };
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+}
+
+test('returns no edits within 5 s when the request is cancelled after the formatter stub has started', async () => {
+  const { edits, elapsed } = await formatThenCancel();
+  assert.deepStrictEqual(edits, []);
+  assert.ok(elapsed < 5000);
+});
+
+test('disposes the cancellation listener and shows no error after that cancel', async () => {
+  const { disposed } = await formatThenCancel();
+  assert.ok(disposed);
+  assert.deepStrictEqual(errors, []);
 });
 
 function stubNeon(dir, name, script) {
