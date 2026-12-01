@@ -19,8 +19,9 @@ use crate::compiler::resolutions::{
     Capture, DeclId, EnumValuesAccess, EnumVariantAccess, FunctionResolution, Res, Resolutions,
 };
 use crate::compiler::scanner::is_identifier;
+use crate::compiler::semantic_tokens::{SemanticToken, TokenType};
 use crate::compiler::symbol_table::{Symbol, SymbolKind, SymbolTable};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::rc::Rc;
 
 /// Comparable identity of a match pattern, for finding duplicates. A float
@@ -147,6 +148,43 @@ pub struct SemanticAnalyzer {
     // `val`s bound from a fixed receiver, and typed `self` parameters: names
     // whose inferred struct type holds on every path.
     fixed_decls: HashSet<DeclId>,
+    // Names the analysis resolved, by line and column, each with the
+    // declaration it names. A name recorded twice (a compound assignment's
+    // read and write) keeps one entry.
+    tokens: BTreeMap<(u32, u32), (SemanticToken, Option<DeclId>)>,
+    // Declarations made by `val`, whose tokens are `readonly`.
+    val_decls: HashSet<DeclId>,
+}
+
+/// What a name's semantic token says about the symbol it names.
+#[derive(Clone, Copy)]
+struct TokenInfo {
+    token_type: TokenType,
+    default_library: bool,
+    decl_id: DeclId,
+}
+
+impl TokenInfo {
+    fn of(symbol: &Symbol) -> Self {
+        TokenInfo {
+            token_type: token_type_of(&symbol.kind),
+            default_library: matches!(symbol.kind, SymbolKind::Builtin { .. }),
+            decl_id: symbol.decl_id,
+        }
+    }
+}
+
+fn token_type_of(kind: &SymbolKind) -> TokenType {
+    match kind {
+        SymbolKind::Value | SymbolKind::Variable | SymbolKind::Builtin { .. } => {
+            TokenType::Variable
+        }
+        SymbolKind::Function { .. } => TokenType::Function,
+        SymbolKind::Struct { .. } => TokenType::Struct,
+        SymbolKind::Enum { .. } => TokenType::Enum,
+        SymbolKind::Parameter => TokenType::Parameter,
+        SymbolKind::Module { .. } => TokenType::Namespace,
+    }
 }
 
 impl SemanticAnalyzer {
@@ -194,6 +232,8 @@ impl SemanticAnalyzer {
             builtin_decl_count: next_decl_id,
             imports: HashMap::new(),
             fixed_decls: HashSet::new(),
+            tokens: BTreeMap::new(),
+            val_decls: HashSet::new(),
         }
     }
 
@@ -271,6 +311,136 @@ impl SemanticAnalyzer {
 
     pub(crate) fn struct_methods(&self) -> &HashMap<DeclId, HashMap<String, MethodSignature>> {
         &self.struct_methods
+    }
+
+    /// The recorded semantic tokens, sorted by line then column.
+    pub(crate) fn into_tokens(self) -> Vec<SemanticToken> {
+        let val_decls = self.val_decls;
+        self.tokens
+            .into_values()
+            .map(|(mut token, decl_id)| {
+                token.readonly |= decl_id.is_some_and(|id| val_decls.contains(&id));
+                token
+            })
+            .collect()
+    }
+
+    fn record_token(
+        &mut self,
+        name: &str,
+        location: SourceLocation,
+        info: TokenInfo,
+        declaration: bool,
+    ) {
+        let token = SemanticToken {
+            declaration,
+            default_library: info.default_library,
+            ..SemanticToken::new(name, location, info.token_type)
+        };
+        self.tokens.insert(
+            (location.line, location.column),
+            (token, Some(info.decl_id)),
+        );
+    }
+
+    /// Records a name that has no declaration of its own to look up, such
+    /// as a native, an export or a variant.
+    fn record_standalone_token(&mut self, token: SemanticToken) {
+        self.tokens
+            .insert((token.line, token.column), (token, None));
+    }
+
+    /// Records the names after dots in `expr` that name a module's export or
+    /// an enum's variant, and the module or enum name before the dot, which
+    /// no other resolution visits.
+    fn record_dot_tokens(&mut self, expr: &Expr) {
+        let Expr::GetField {
+            object,
+            field,
+            optional: false,
+            field_location,
+            ..
+        } = expr
+        else {
+            return;
+        };
+        match object.as_ref() {
+            Expr::Variable { name, location, .. } => {
+                let Some(symbol) = self.symbol_table.resolve(name) else {
+                    return;
+                };
+                let info = TokenInfo::of(symbol);
+                match &symbol.kind {
+                    SymbolKind::Module { .. } => {
+                        let export = self.module_export(name, field).map(|export| match export {
+                            Export::Function { .. } | Export::Native { .. } => {
+                                (TokenType::Function, false)
+                            }
+                            Export::Variable { mutable, .. } => (TokenType::Variable, !mutable),
+                            Export::Struct { .. } => (TokenType::Struct, false),
+                            Export::Enum { .. } => (TokenType::Enum, false),
+                        });
+                        self.record_token(name, *location, info, false);
+                        if let Some((token_type, readonly)) = export {
+                            self.record_standalone_token(SemanticToken {
+                                readonly,
+                                ..SemanticToken::new(field, *field_location, token_type)
+                            });
+                        }
+                    }
+                    SymbolKind::Enum { variants } => {
+                        let is_variant = variants.iter().any(|variant| variant.name == *field);
+                        self.record_token(name, *location, info, false);
+                        if is_variant {
+                            self.record_standalone_token(SemanticToken::new(
+                                field,
+                                *field_location,
+                                TokenType::EnumMember,
+                            ));
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            Expr::GetField { .. } => {
+                self.record_dot_tokens(object);
+                if let Some((_, _, variants)) = self.module_enum(object)
+                    && variants.iter().any(|variant| variant.name == *field)
+                {
+                    self.record_standalone_token(SemanticToken::new(
+                        field,
+                        *field_location,
+                        TokenType::EnumMember,
+                    ));
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// Records the declaration of `name` at its own location.
+    fn record_declaration(
+        &mut self,
+        name: &str,
+        token_type: TokenType,
+        decl_id: DeclId,
+        location: SourceLocation,
+    ) {
+        let info = TokenInfo {
+            token_type,
+            default_library: false,
+            decl_id,
+        };
+        self.record_token(name, location, info, true);
+    }
+
+    fn record_variant_declarations(&mut self, variants: &[EnumVariant]) {
+        for variant in variants {
+            self.record_standalone_token(SemanticToken {
+                declaration: true,
+                ..SemanticToken::new(&variant.name, variant.location, TokenType::EnumMember)
+            });
+        }
     }
 
     /// Analyze the AST and return the recorded name resolutions if successful
@@ -373,6 +543,7 @@ impl SemanticAnalyzer {
                         false,
                         *location,
                     );
+                    self.record_variant_declarations(variants);
                 }
                 Stmt::Val { pattern, .. } | Stmt::Var { pattern, .. } => {
                     let is_mutable = matches!(stmt, Stmt::Var { .. });
@@ -390,6 +561,9 @@ impl SemanticAnalyzer {
                             binding.location,
                         );
                         self.not_initialized_top_level.insert(decl_id);
+                        if !is_mutable {
+                            self.val_decls.insert(decl_id);
+                        }
                     }
                 }
                 Stmt::Import {
@@ -397,6 +571,7 @@ impl SemanticAnalyzer {
                     alias,
                     id,
                     location,
+                    alias_location,
                     ..
                 } => {
                     let Some(exports) = self.imports.get(id).cloned() else {
@@ -421,7 +596,16 @@ impl SemanticAnalyzer {
                         ));
                         continue;
                     }
-                    self.define_symbol(name, SymbolKind::Module { exports }, false, *location);
+                    let kind = SymbolKind::Module { exports };
+                    let decl_id = self.define_symbol(name.clone(), kind, false, *location);
+                    if let Some(alias_location) = alias_location {
+                        self.record_declaration(
+                            &name,
+                            TokenType::Namespace,
+                            decl_id,
+                            *alias_location,
+                        );
+                    }
                 }
                 _ => {}
             }
@@ -694,8 +878,14 @@ impl SemanticAnalyzer {
         is_mutable: bool,
         location: SourceLocation,
     ) -> DeclId {
+        let token = SemanticToken {
+            declaration: true,
+            ..SemanticToken::new(&name, location, token_type_of(&kind))
+        };
         let decl_id = self.define_symbol(name, kind, is_mutable, location);
         self.resolutions.record_decl(id, decl_id);
+        self.tokens
+            .insert((location.line, location.column), (token, Some(decl_id)));
         decl_id
     }
 
@@ -1114,6 +1304,7 @@ impl SemanticAnalyzer {
                         false,
                         *location,
                     );
+                    self.record_variant_declarations(variants);
                 }
             }
             Stmt::Impl {
@@ -1303,6 +1494,7 @@ impl SemanticAnalyzer {
                 location,
                 ..
             } => {
+                self.record_dot_tokens(expr);
                 self.resolve_get_field(object, field, *optional, *location);
             }
             Expr::SetField {
@@ -1642,6 +1834,9 @@ impl SemanticAnalyzer {
         let is_fixed = !is_mutable && initializer.is_some_and(|init| self.receiver_is_fixed(init));
         // Then define the variable in current scope
         let decl_id = self.declare_symbol(id, name.to_string(), kind, is_mutable, location);
+        if !is_mutable {
+            self.val_decls.insert(decl_id);
+        }
         if is_fixed {
             self.fixed_decls.insert(decl_id);
         }
@@ -1685,13 +1880,16 @@ impl SemanticAnalyzer {
             } else {
                 SymbolKind::Value
             };
-            self.declare_symbol(
+            let decl_id = self.declare_symbol(
                 binding.id,
                 binding.name.clone(),
                 kind,
                 is_mutable,
                 binding.location,
             );
+            if !is_mutable {
+                self.val_decls.insert(decl_id);
+            }
         }
     }
 
@@ -1786,6 +1984,7 @@ impl SemanticAnalyzer {
             self.define_type(&param.name, param_type);
             let decl_id =
                 self.define_symbol(param.name.clone(), SymbolKind::Parameter, false, location);
+            self.record_declaration(&param.name, TokenType::Parameter, decl_id, param.location);
             if is_typed_self {
                 self.fixed_decls.insert(decl_id);
             }
@@ -1922,7 +2121,13 @@ impl SemanticAnalyzer {
             return;
         };
 
-        if matches!(symbol.kind, SymbolKind::Module { .. }) {
+        let info = TokenInfo::of(symbol);
+        let is_module = matches!(symbol.kind, SymbolKind::Module { .. });
+        let is_enum = matches!(symbol.kind, SymbolKind::Enum { .. });
+        let use_ = SymbolUse::from(symbol);
+        self.record_token(name, location, info, false);
+
+        if is_module {
             self.push_error(CompilationError::new(
                 CompilationPhase::Semantic,
                 CompilationErrorKind::NamespaceAsValue,
@@ -1932,12 +2137,11 @@ impl SemanticAnalyzer {
             return;
         }
 
-        if matches!(symbol.kind, SymbolKind::Enum { .. }) {
+        if is_enum {
             self.push_enum_as_value_error(name, location);
             return;
         }
 
-        let use_ = SymbolUse::from(symbol);
         self.check_top_level_forward_use(use_, name, location);
         if self.pending_block_fns.contains(&use_.decl_id) {
             self.resolutions.mark_checked(id);
@@ -1968,7 +2172,9 @@ impl SemanticAnalyzer {
             return;
         };
 
+        let info = TokenInfo::of(symbol);
         let use_ = SymbolUse::from(symbol);
+        self.record_token(name, location, info, false);
         self.check_top_level_forward_use(use_, name, location);
 
         if !use_.is_mutable {
@@ -2020,6 +2226,7 @@ impl SemanticAnalyzer {
             ..
         } = callee
         {
+            self.record_dot_tokens(callee);
             self.resolve_method_call(id, object, field, *optional, arguments, named, location);
         } else {
             self.resolve_function_call(id, callee, arguments, named, location);
@@ -2332,6 +2539,12 @@ impl SemanticAnalyzer {
             if !named.is_empty() {
                 self.report_named_argument_not_struct(named);
             }
+            if !is_constructor && let Expr::Variable { location, .. } = callee {
+                self.record_standalone_token(SemanticToken {
+                    default_library: true,
+                    ..SemanticToken::new(name, *location, TokenType::Function)
+                });
+            }
             if is_constructor {
                 let arity = crate::common::method_registry::native_arity(index);
                 self.validate_arity("Function", name, arity, arguments.len(), location);
@@ -2400,6 +2613,7 @@ impl SemanticAnalyzer {
         location: SourceLocation,
         base_location: SourceLocation,
     ) {
+        self.record_dot_tokens(callee);
         let (fields, struct_name) = match callee {
             Expr::GetField {
                 object,

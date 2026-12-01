@@ -13,6 +13,7 @@ pub(crate) mod parser;
 pub(crate) mod resolutions;
 mod scanner;
 pub(crate) mod semantic;
+mod semantic_tokens;
 pub(crate) mod symbol_table;
 mod token;
 
@@ -116,6 +117,13 @@ pub fn tokens_to_json(source: &str) -> String {
     }
     out.push(']');
     out
+}
+
+/// Tokens for the names the analyzer resolves in the entry, sorted by line
+/// then column. `None` when the entry or an import fails before analysis.
+pub fn semantic_tokens_to_json(source: &str, entry: module_graph::EntryLocation) -> Option<String> {
+    let tokens = Compiler::new().semantic_tokens(source, entry)?;
+    Some(semantic_tokens::tokens_to_json(&tokens))
 }
 
 pub fn compile_errors_to_json(errors: &[CompilationError]) -> String {

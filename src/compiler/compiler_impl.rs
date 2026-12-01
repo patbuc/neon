@@ -8,6 +8,7 @@ use crate::compiler::exports::ExportTable;
 use crate::compiler::global_env::GlobalEnv;
 use crate::compiler::module_graph::{EntryLocation, Module, ModuleGraph};
 use crate::compiler::semantic::SemanticAnalyzer;
+use crate::compiler::semantic_tokens::SemanticToken;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -85,6 +86,21 @@ impl Compiler {
             entry,
             env,
         })
+    }
+
+    /// The semantic tokens of the entry's names that resolved, even when the
+    /// entry has semantic errors; `None` when the entry or an import fails
+    /// before the entry is analyzed.
+    pub(crate) fn semantic_tokens(
+        &mut self,
+        source: &str,
+        entry: EntryLocation,
+    ) -> Option<Vec<SemanticToken>> {
+        let imports = self.compile_imports(source, entry, &GlobalEnv::default())?;
+        let (entry_module, _) = Self::split_entry(&imports.graph);
+        let mut analyzer = Self::analyzer(entry_module, &imports.env, &imports.exports);
+        let _ = analyzer.analyze(&entry_module.ast);
+        Some(analyzer.into_tokens())
     }
 
     fn compile_imports(
