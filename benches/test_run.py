@@ -120,6 +120,15 @@ class MainOutputTest(unittest.TestCase):
         for entry in entries:
             self.assertEqual(entry.get("extra"), "CPU: Test CPU @ 1GHz", entry["name"])
 
+    def test_python_runs_without_script_dir_on_path(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.run_main(tmp)
+        commands = [call.args[0] for call in self.run_once.call_args_list]
+        python_commands = [c for c in commands if c[0] == sys.executable]
+        self.assertTrue(python_commands)
+        for command in python_commands:
+            self.assertEqual(command[1], "-P")
+
     def test_cpu_lookup_before_benchmarks(self):
         self.cpu_model.side_effect = SystemExit(1)
         with tempfile.TemporaryDirectory() as tmp:

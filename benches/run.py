@@ -143,7 +143,7 @@ def main():
         neon_durations, neon_checksums = time_command([NEON_BIN, neon_script, str(size)], args.runs)
         neon_checksum = neon_checksums[-1]
         python_durations, python_checksums = time_command(
-            [sys.executable, python_script, str(size)], args.runs
+            [sys.executable, "-P", python_script, str(size)], args.runs
         )
         python_checksum = python_checksums[-1]
 
