@@ -1777,7 +1777,7 @@ impl SemanticAnalyzer {
         // except a leading `self` inside an impl method, which is typed as
         // the struct being implemented.
         for (i, param) in params.iter().enumerate() {
-            let param_location = location; // Use function location for params
+            let param_location = location;
             let param_type = if i == 0 && param.name == "self" {
                 self_type.map(StaticType::from_name)
             } else {

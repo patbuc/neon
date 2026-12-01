@@ -4558,4 +4558,58 @@ fn test_field_locations() {
         } => assert_eq!(line_col(&field_location), (1, 3)),
         _ => panic!("Expected CompoundAssignField expression"),
     }
+    match parse_one("a.m()\n") {
+        Stmt::Expression {
+            expr: Expr::Call { callee, .. },
+            ..
+        } => match *callee {
+            Expr::GetField { field_location, .. } => {
+                assert_eq!(line_col(&field_location), (1, 3))
+            }
+            _ => panic!("Expected GetField callee"),
+        },
+        _ => panic!("Expected Call expression"),
+    }
+    match parse_one("a?.b\n") {
+        Stmt::Expression {
+            expr: Expr::GetField { field_location, .. },
+            ..
+        } => assert_eq!(line_col(&field_location), (1, 4)),
+        _ => panic!("Expected GetField expression"),
+    }
+    match parse_one("match x {\n  Mod.A -> 1\n  Mod.B(y) -> 2\n}\n") {
+        Stmt::Expression {
+            expr: Expr::Match { arms, .. },
+            ..
+        } => {
+            match &arms[0].patterns[0] {
+                crate::compiler::ast::MatchPattern::Expr(Expr::GetField {
+                    field_location, ..
+                }) => {
+                    assert_eq!(line_col(field_location), (2, 7))
+                }
+                _ => panic!("Expected Expr pattern"),
+            }
+            match &arms[1].patterns[0] {
+                crate::compiler::ast::MatchPattern::Variant {
+                    target: Expr::GetField { field_location, .. },
+                    ..
+                } => assert_eq!(line_col(field_location), (3, 7)),
+                _ => panic!("Expected Variant pattern"),
+            }
+        }
+        _ => panic!("Expected Match expression"),
+    }
+}
+
+#[test]
+fn test_struct_and_enum_locations() {
+    match parse_one("struct Point {\n  val x\n}\n") {
+        Stmt::Struct { location, .. } => assert_eq!(line_col(&location), (1, 8)),
+        _ => panic!("Expected Struct statement"),
+    }
+    match parse_one("enum Color {\n  Red\n}\n") {
+        Stmt::Enum { location, .. } => assert_eq!(line_col(&location), (1, 6)),
+        _ => panic!("Expected Enum statement"),
+    }
 }
