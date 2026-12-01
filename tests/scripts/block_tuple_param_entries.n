@@ -1,0 +1,7 @@
+// Expected:
+// [a=1]
+// [1, 3]
+
+val m = {"a": 1}
+print(m.entries().map { (k, v) -> "${k}=${v}" })
+print(["x", "y", "z"].withIndex().filter { (i, x) -> i != 1 }.map { (i, x) -> i + 1 })

@@ -461,6 +461,11 @@ pub enum IfExprElse {
     Block(Stmt),
 }
 
+/// Name prefix of the hidden parameter a trailing block's tuple parameter
+/// `(a, b)` desugars to; the block body starts with a `val (a, b) = $tupleN`
+/// per such parameter. `$` cannot appear in a source identifier.
+pub const TUPLE_PARAM_PREFIX: &str = "$tuple";
+
 /// A single declared name: `val x = ...`'s `x`, or one non-`_` slot of a
 /// tuple pattern.
 #[derive(Debug, Clone, PartialEq)]

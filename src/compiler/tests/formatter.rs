@@ -488,6 +488,19 @@ fn test_trailing_block_empty_body_with_params_stays_one_line() {
 }
 
 #[test]
+fn test_trailing_block_tuple_params_kept_as_written() {
+    check(
+        "xs.reduce(0) { acc, (a, _) -> acc + a }\n",
+        "xs.reduce(0) { acc, (a, _) -> acc + a }\n",
+    );
+    check(
+        "xs.map {  (a,b)  ->\n    a + b\n}\n",
+        "xs.map { (a, b) ->\n    a + b\n}\n",
+    );
+    check("f { (a, b) -> }\n", "f { (a, b) -> }\n");
+}
+
+#[test]
 fn test_trailing_block_with_return_stays_one_line() {
     check("[1].map { return it }\n", "[1].map { return it }\n");
 }

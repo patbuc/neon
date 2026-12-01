@@ -2,7 +2,7 @@ use crate::common::SourceLocation;
 use crate::common::errors::{CompilationError, CompilationErrorKind, CompilationPhase};
 use crate::compiler::ast::{
     BinaryOp, Expr, IfExprElse, InterpolationPart, MatchArm, MatchArmBody, MatchPattern, Pattern,
-    Stmt, UnaryOp,
+    Stmt, TUPLE_PARAM_PREFIX, UnaryOp,
 };
 use crate::compiler::formatter::source_map::SourceMap;
 use crate::compiler::{Comment, CommentKind, Trivia};
@@ -650,12 +650,17 @@ impl<'a> Printer<'a> {
         open: usize,
         close: usize,
     ) {
+        let tuple_params = params
+            .iter()
+            .filter(|param| param.starts_with(TUPLE_PARAM_PREFIX))
+            .count();
+        let (destructures, body) = body.split_at(tuple_params);
         let open_line = self.map.line(open);
         let close_line = self.map.line(close);
 
         if body.is_empty() && !self.has_comment_before(close_line) {
             self.write("{");
-            self.print_trailing_block_params(params);
+            self.print_trailing_block_params(params, destructures);
             if !params.is_empty() {
                 self.write(" ");
             }
@@ -667,7 +672,7 @@ impl<'a> Printer<'a> {
             && let [stmt] = body
         {
             self.write("{");
-            self.print_trailing_block_params(params);
+            self.print_trailing_block_params(params, destructures);
             self.write(" ");
             self.print_stmt(stmt);
             self.write(" }");
@@ -675,7 +680,7 @@ impl<'a> Printer<'a> {
         }
 
         self.write("{");
-        self.print_trailing_block_params(params);
+        self.print_trailing_block_params(params, destructures);
         let spans: Vec<(u32, u32)> = body
             .iter()
             .map(|stmt| {
@@ -691,12 +696,26 @@ impl<'a> Printer<'a> {
         self.write("}");
     }
 
-    fn print_trailing_block_params(&mut self, params: &[String]) {
-        if !params.is_empty() {
-            self.write(" ");
-            self.write(&params.join(", "));
-            self.write(" ->");
+    fn print_trailing_block_params(&mut self, params: &[String], destructures: &[Stmt]) {
+        if params.is_empty() {
+            return;
         }
+        let mut tuples = destructures.iter();
+        self.write(" ");
+        for (i, param) in params.iter().enumerate() {
+            if i > 0 {
+                self.write(", ");
+            }
+            if param.starts_with(TUPLE_PARAM_PREFIX) {
+                let Some(Stmt::Val { pattern, .. }) = tuples.next() else {
+                    unreachable!("tuple block param has a leading destructuring val");
+                };
+                self.write_pattern(pattern);
+            } else {
+                self.write(param);
+            }
+        }
+        self.write(" ->");
     }
 
     // --- Expressions ------------------------------------------------

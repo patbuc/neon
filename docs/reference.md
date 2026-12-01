@@ -233,6 +233,14 @@ lambda's parameter list:
 print(["a", "bb", "ccc"].sortBy { s -> s.size() })
 ```
 
+A parameter can be a tuple pattern, which destructures that argument like
+`val (a, b) = ...` (`_` skips a position; nested patterns are not allowed):
+
+```neon
+print([[1, 2]].map { (a, b) -> a + b })  // [3]
+print([[1, 2], [3, 4]].reduce(0) { acc, (a, b) -> acc + a * b })  // 14
+```
+
 A block with no `->` header takes an implicit parameter named `it`, but only
 when its body actually reads or assigns a free `it`; a block that never
 mentions `it` takes zero parameters instead, same as `fn() { ... }`:
