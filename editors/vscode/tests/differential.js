@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const vsctm = require('vscode-textmate');
-const oniguruma = require('vscode-oniguruma');
+const { loadOnigLib } = require('./onig');
 
 const vscodeDir = path.join(__dirname, '..');
 const repoRoot = path.join(vscodeDir, '..', '..');
@@ -68,15 +68,6 @@ const SPANS = {
 function fail(message) {
   console.error(message);
   process.exit(1);
-}
-
-function loadOnigLib() {
-  const wasmPath = path.join(path.dirname(require.resolve('vscode-oniguruma')), 'onig.wasm');
-  const wasmBin = fs.readFileSync(wasmPath).buffer;
-  return oniguruma.loadWASM(wasmBin).then(() => ({
-    createOnigScanner: (patterns) => new oniguruma.OnigScanner(patterns),
-    createOnigString: (s) => new oniguruma.OnigString(s),
-  }));
 }
 
 async function loadGrammar() {
