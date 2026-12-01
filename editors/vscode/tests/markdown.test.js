@@ -12,7 +12,8 @@ const pkg = require('../package.json');
 const contribution = pkg.contributes.grammars.find((g) => g.injectTo);
 const hostScope = contribution.injectTo[0];
 
-const hostGrammar = { scopeName: hostScope, patterns: [] };
+// Fixture: microsoft/vscode tag 1.95.0, extensions/markdown-basics/syntaxes/markdown.tmLanguage.json.
+const hostGrammar = readGrammar('tests/fixtures/markdown.tmLanguage.json');
 
 function loadOnigLib() {
   const wasmPath = path.join(path.dirname(require.resolve('vscode-oniguruma')), 'onig.wasm');
@@ -75,4 +76,15 @@ test('leaves the Markdown after the closing fence without Neon scopes', async ()
   for (const t of lines[3]) {
     assert.ok(!t.scopes.some((s) => s.endsWith('.neon')), `${t.text}: ${t.scopes.join(' ')}`);
   }
+});
+
+test('leaves a ```neon line inside another fence as plain fence text', async () => {
+  const lines = await tokenize('```text\n```neon\nval x = 1\n```\nafter\n');
+  for (const line of lines.slice(0, 4)) {
+    for (const t of line) {
+      assert.ok(!t.scopes.some((s) => s.endsWith('.neon')), `${t.text}: ${t.scopes.join(' ')}`);
+    }
+  }
+  const scopes = scopesOf(lines, 4, 'after');
+  assert.ok(!scopes.includes('markup.fenced_code.block.markdown'), scopes.join(' '));
 });
