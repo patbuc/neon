@@ -63,6 +63,28 @@ function createDiagnosticCollection(name) {
   return collection;
 }
 
+class SemanticTokensLegend {
+  constructor(tokenTypes, tokenModifiers) {
+    this.tokenTypes = tokenTypes;
+    this.tokenModifiers = tokenModifiers;
+  }
+}
+
+class SemanticTokensBuilder {
+  constructor(legend) {
+    this.legend = legend;
+    this.tokens = [];
+  }
+  push(line, character, length, tokenType, tokenModifiers) {
+    this.tokens.push({ line, character, length, tokenType, tokenModifiers });
+  }
+  build() {
+    return { tokens: this.tokens };
+  }
+}
+
+class CancellationError extends Error {}
+
 const fakeVscode = {
   workspace: {
     getConfiguration: () => ({ get: () => neonPath }),
@@ -74,6 +96,7 @@ const fakeVscode = {
   window: { showErrorMessage: (message) => errors.push(message) },
   languages: {
     registerDocumentFormattingEditProvider: () => ({ dispose() {} }),
+    registerDocumentSemanticTokensProvider: () => ({ dispose() {} }),
     createDiagnosticCollection,
   },
   TextEdit: { replace: (range, newText) => ({ range, newText }) },
@@ -82,13 +105,16 @@ const fakeVscode = {
   Diagnostic,
   DiagnosticSeverity: { Error: 0 },
   Uri,
+  SemanticTokensLegend,
+  SemanticTokensBuilder,
+  CancellationError,
 };
 
 const originalLoad = Module._load;
 Module._load = function (request, ...rest) {
   return request === 'vscode' ? fakeVscode : originalLoad.call(this, request, ...rest);
 };
-const { activate, provideDocumentFormattingEdits } = require('../extension.js');
+const { activate, provideDocumentFormattingEdits, provideDocumentSemanticTokens, legend } = require('../extension.js');
 
 function documentOf(text, uri = { scheme: 'untitled', fsPath: 'Untitled-1' }) {
   return {
@@ -791,4 +817,79 @@ test('shows a check failure again after a clean check', async () => {
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('declares a legend with #604\'s token types and modifiers', () => {
+  assert.deepStrictEqual(legend.tokenTypes, [
+    'function',
+    'parameter',
+    'variable',
+    'struct',
+    'enum',
+    'enumMember',
+    'namespace',
+  ]);
+  assert.deepStrictEqual(legend.tokenModifiers, ['declaration', 'readonly', 'defaultLibrary']);
+});
+
+test('colors an unsaved buffer from `neon --semantic-tokens -`', async () => {
+  const { tokens } = await provideDocumentSemanticTokens(documentOf('val x = 1\nprint(x)\n'));
+  const variable = legend.tokenTypes.indexOf('variable');
+  const fn = legend.tokenTypes.indexOf('function');
+  assert.deepStrictEqual(tokens[0], { line: 0, character: 4, length: 1, tokenType: variable, tokenModifiers: 0b011 });
+  assert.deepStrictEqual(tokens[1], { line: 1, character: 0, length: 5, tokenType: fn, tokenModifiers: 0b100 });
+  assert.deepStrictEqual(errors, []);
+});
+
+test('places a token after an emoji on the same line at the right UTF-16 column', async () => {
+  const { tokens } = await provideDocumentSemanticTokens(documentOf('val s = 1\nprint("😀" + s)\n'));
+  const t = tokens.find((token) => token.line === 1 && token.length === 1);
+  assert.strictEqual(t?.character, 13);
+});
+
+async function assertKeepsColors(document) {
+  await assert.rejects(provideDocumentSemanticTokens(document), CancellationError);
+}
+
+test('keeps the previous colors when `neon` exits non-zero', async () => {
+  await assertKeepsColors(documentOf('print(\n'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'neon-ext-'));
+  try {
+    neonPath = stubNeon(dir, 'neon', "echo '[]'; exit 2");
+    await assertKeepsColors(documentOf('print(1)\n'));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+  assert.deepStrictEqual(errors, []);
+});
+
+test('resolves imports from the file\'s directory', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'neon-ext-'));
+  try {
+    fs.writeFileSync(path.join(dir, 'utils.n'), 'fn double(n) {\n    return n * 2\n}\n');
+    const file = path.join(dir, 'main.n');
+    const document = documentOf('use "utils" as u\nprint(u.double(2))\n', { scheme: 'file', fsPath: file });
+    const { tokens } = await provideDocumentSemanticTokens(document);
+    assert.ok(tokens.length > 0);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+  assert.deepStrictEqual(errors, []);
+});
+
+test('shows no semantic colors and no extra notification when the binary is not found', async () => {
+  neonPath = path.join(repoRoot, 'target', 'does-not-exist', 'neon');
+  await assertKeepsColors(documentOf('print(1)\n'));
+  assert.deepStrictEqual(errors, []);
+});
+
+test('enables semantic highlighting for Neon files by default', () => {
+  const pkg = require('../package.json');
+  assert.strictEqual(pkg.contributes.configurationDefaults['[neon]']['editor.semanticHighlighting.enabled'], true);
+});
+
+test('lists semantic highlighting in the extension README', () => {
+  const readme = fs.readFileSync(path.join(vscodeDir, 'README.md'), 'utf8');
+  assert.match(readme, /Semantic highlighting/);
+  assert.match(readme, /neon --semantic-tokens/);
 });

@@ -29,6 +29,12 @@ run, dies from a signal, exits with a code other than 0 or 65, or prints unreada
 one error notification (under the same once-per-value rule as formatting) and leaves no
 diagnostics for that file.
 
+Semantic highlighting colors the names the compiler resolves: functions, parameters, variables,
+structs, enums and their variants, and module names, with declaration, read-only and
+standard-library modifiers. It runs `neon --semantic-tokens` on the buffer, unsaved edits
+included, and the grammar colors everything else. When the buffer does not parse or the run
+fails, the last colors stay and no message is shown. It is on by default for Neon files.
+
 Snippets expand common forms: `fn`, `struct`, `impl`, `enum`, `match`, `for`, `while`, `try`, and
 `use`. Each is formatted as `neon fmt` prints it.
 
