@@ -5,7 +5,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const vsctm = require('vscode-textmate');
-const oniguruma = require('vscode-oniguruma');
+const { loadOnigLib } = require('./onig');
 
 const vscodeDir = path.join(__dirname, '..');
 const pkg = require('../package.json');
@@ -14,15 +14,6 @@ const hostScope = contribution.injectTo[0];
 
 // Fixture: microsoft/vscode tag 1.95.0, extensions/markdown-basics/syntaxes/markdown.tmLanguage.json.
 const hostGrammar = readGrammar('tests/fixtures/markdown.tmLanguage.json');
-
-function loadOnigLib() {
-  const wasmPath = path.join(path.dirname(require.resolve('vscode-oniguruma')), 'onig.wasm');
-  const wasmBin = fs.readFileSync(wasmPath).buffer;
-  return oniguruma.loadWASM(wasmBin).then(() => ({
-    createOnigScanner: (patterns) => new oniguruma.OnigScanner(patterns),
-    createOnigString: (s) => new oniguruma.OnigString(s),
-  }));
-}
 
 function readGrammar(relPath) {
   const file = path.join(vscodeDir, relPath);
@@ -87,4 +78,29 @@ test('leaves a ```neon line inside another fence as plain fence text', async () 
   }
   const scopes = scopesOf(lines, 4, 'after');
   assert.ok(!scopes.includes('markup.fenced_code.block.markdown'), scopes.join(' '));
+});
+
+async function assertNeonFence(source, label) {
+  const lines = await tokenize(source);
+  const scopes = scopesOf(lines, 1, 'val');
+  assert.ok(scopes.includes('storage.type.neon'), `${label}: ${scopes.join(' ')}`);
+}
+
+test('highlights a ~~~neon fence', async () => {
+  await assertNeonFence('~~~neon\nval x = 1\n~~~\n', '~~~');
+});
+
+test('highlights an uppercase NEON tag', async () => {
+  await assertNeonFence('```NEON\nval x = 1\n```\n', 'NEON');
+});
+
+test('highlights a fence with info-string attributes', async () => {
+  await assertNeonFence('```neon title="x"\nval x = 1\n```\n', 'attributes');
+});
+
+test('maps the embedded content scope to the neon language', () => {
+  const grammar = JSON.parse(fs.readFileSync(path.join(vscodeDir, contribution.path), 'utf8'));
+  const block = grammar.repository['neon-code-block'].patterns[0];
+  assert.ok(block.contentName, 'no contentName in the fence grammar');
+  assert.strictEqual(contribution.embeddedLanguages[block.contentName], 'neon');
 });
