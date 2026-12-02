@@ -5,6 +5,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -148,7 +149,8 @@ def main(argv=None):
     tasks = find_tasks(args.names)
     system_prompt = read(SKILL_PATH)
     version = claude_version()
-    os.makedirs(RESULTS_DIR, exist_ok=True)
+    shutil.rmtree(RESULTS_DIR, ignore_errors=True)
+    os.makedirs(RESULTS_DIR)
 
     results = [run_task(name, system_prompt, args.model) for name in tasks]
 

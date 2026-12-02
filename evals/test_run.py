@@ -297,6 +297,15 @@ class EvalTest(unittest.TestCase):
         self.assertTrue(os.path.exists(os.path.join(self.results_dir, "stray.txt")))
 
     @needs_neon
+    def test_stale_results_cleared(self):
+        self.add_task("a")
+        self.add_task("b")
+        self.main([])
+        self.main(["b"])
+        self.assertFalse(os.path.exists(os.path.join(self.results_dir, "a.n")))
+        self.assertTrue(os.path.exists(os.path.join(self.results_dir, "b.n")))
+
+    @needs_neon
     def test_files_written(self):
         self.add_task("a")
         self.main([])
