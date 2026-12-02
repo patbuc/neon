@@ -75,6 +75,17 @@ def compile_error_codes(path):
     return ", ".join(e["code"] for e in json.loads(result.stdout))
 
 
+def first_difference(expected, actual):
+    want = expected.rstrip().split("\n")
+    got = actual.rstrip().split("\n")
+    for i in range(max(len(want), len(got))):
+        w = want[i] if i < len(want) else "<missing>"
+        g = got[i] if i < len(got) else "<missing>"
+        if w != g:
+            return f"line {i + 1}: expected {w!r}, got {g!r}"
+    return ""
+
+
 def classify(program_path, expected):
     try:
         result = subprocess.run(
@@ -88,8 +99,7 @@ def classify(program_path, expected):
     if result.returncode == 0:
         if result.stdout.rstrip() == expected.rstrip():
             return "pass", ""
-        first = result.stdout.rstrip().split("\n")[0]
-        return "wrong output", f"first line: {first}"
+        return "wrong output", first_difference(expected, result.stdout)
     if result.returncode == 65:
         return "compile error", compile_error_codes(program_path)
     if result.returncode == 70:

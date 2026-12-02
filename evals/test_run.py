@@ -118,7 +118,28 @@ class EvalTest(unittest.TestCase):
         self.main([])
         entry = self.results()[0]
         self.assertEqual(entry["result"], "wrong output")
-        self.assertIn("hi", entry["detail"])
+        self.assertEqual(entry["detail"], "line 1: expected 'bye', got 'hi'")
+
+    @needs_neon
+    def test_wrong_output_first_differing_line(self):
+        self.add_task("a", expected="a\nb\nc\n")
+        self.main([], 'print("a")\nprint("x")\nprint("c")\n')
+        self.assertEqual(
+            self.results()[0]["detail"], "line 2: expected 'b', got 'x'"
+        )
+
+    @needs_neon
+    def test_wrong_output_missing_lines(self):
+        self.add_task("a", expected="a\nb\n")
+        self.main([], 'print("a")\n')
+        self.assertEqual(
+            self.results()[0]["detail"], "line 2: expected 'b', got '<missing>'"
+        )
+        self.add_task("c", expected="a\n")
+        self.main(["c"], 'print("a")\nprint("z")\n')
+        self.assertEqual(
+            self.results()[0]["detail"], "line 2: expected '<missing>', got 'z'"
+        )
 
     @needs_neon
     def test_trailing_whitespace_ignored(self):
