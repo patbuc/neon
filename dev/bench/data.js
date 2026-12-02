@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796251100889,
+  "lastUpdate": 1796252113808,
   "repoUrl": "https://github.com/patbuc/neon",
   "entries": {
     "Benchmark": [
@@ -41064,6 +41064,370 @@ window.BENCHMARK_DATA = {
             "value": 1.0340522943619659,
             "unit": "ratio",
             "extra": "CPU: AMD EPYC 9V74 80-Core Processor"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "patricbucher@icloud.com",
+            "name": "Patric Bucher",
+            "username": "patbuc"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "a5435d29199c5771803070e5ef680311d0c06233",
+          "message": "Merge pull request #684 from patbuc/fabrica/672-open-ended-range-index-c79d47a9\n\n672: Slice with an open-ended range index",
+          "timestamp": "2026-12-02T23:52:47+01:00",
+          "tree_id": "93a9c2bcd8a7ec7d5a5b33b0d7e8cd178ee4e7e7",
+          "url": "https://github.com/patbuc/neon/commit/a5435d29199c5771803070e5ef680311d0c06233"
+        },
+        "date": 1796252112534,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "fib neon (ms)",
+            "value": 198.84602039998072,
+            "range": "± 1.804",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "fib python (ms)",
+            "value": 165.67068520002977,
+            "range": "± 2.546",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "fib neon/python",
+            "value": 1.2002486750139003,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "loop_arith neon (ms)",
+            "value": 130.9214883999971,
+            "range": "± 0.874",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "loop_arith python (ms)",
+            "value": 485.3922015999956,
+            "range": "± 18.548",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "loop_arith neon/python",
+            "value": 0.2697230980811833,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "closures neon (ms)",
+            "value": 153.30277280002065,
+            "range": "± 1.807",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "closures python (ms)",
+            "value": 298.54888940001274,
+            "range": "± 6.524",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "closures neon/python",
+            "value": 0.5134930265797,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "structs neon (ms)",
+            "value": 85.28183580000359,
+            "range": "± 2.058",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "structs python (ms)",
+            "value": 181.8862620000118,
+            "range": "± 3.316",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "structs neon/python",
+            "value": 0.4688745310517078,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "nbody neon (ms)",
+            "value": 83.86326800000461,
+            "range": "± 1.867",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "nbody python (ms)",
+            "value": 87.62846460001583,
+            "range": "± 2.7",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "nbody neon/python",
+            "value": 0.9570322655178585,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "binary_trees neon (ms)",
+            "value": 316.28323219999857,
+            "range": "± 3.225",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "binary_trees python (ms)",
+            "value": 410.74896819999367,
+            "range": "± 2.456",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "binary_trees neon/python",
+            "value": 0.7700158897197771,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "sieve neon (ms)",
+            "value": 313.74607860000197,
+            "range": "± 2.679",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "sieve python (ms)",
+            "value": 415.22682600001417,
+            "range": "± 10.984",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "sieve neon/python",
+            "value": 0.7556016590315175,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "collections neon (ms)",
+            "value": 189.69171559998586,
+            "range": "± 0.97",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "collections python (ms)",
+            "value": 256.52078260002327,
+            "range": "± 8.786",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "collections neon/python",
+            "value": 0.7394789368616586,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "strings neon (ms)",
+            "value": 168.4703821999733,
+            "range": "± 2.3",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "strings python (ms)",
+            "value": 232.39634259999775,
+            "range": "± 2.568",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "strings neon/python",
+            "value": 0.7249269946125861,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "towers neon (ms)",
+            "value": 469.2219952000073,
+            "range": "± 9.027",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "towers python (ms)",
+            "value": 221.1928796000052,
+            "range": "± 5.133",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "towers neon/python",
+            "value": 2.1213250446783203,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "queens neon (ms)",
+            "value": 465.1515496000002,
+            "range": "± 2.985",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "queens python (ms)",
+            "value": 208.5053334000122,
+            "range": "± 1.047",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "queens neon/python",
+            "value": 2.230885618199601,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "permute neon (ms)",
+            "value": 480.2936405999958,
+            "range": "± 9.374",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "permute python (ms)",
+            "value": 260.01720760000353,
+            "range": "± 2.362",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "permute neon/python",
+            "value": 1.8471609822795023,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "storage neon (ms)",
+            "value": 445.39616459998115,
+            "range": "± 4.269",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "storage python (ms)",
+            "value": 505.72371980000526,
+            "range": "± 1.684",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "storage neon/python",
+            "value": 0.880710449523939,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "bounce neon (ms)",
+            "value": 441.51399599999195,
+            "range": "± 2.155",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "bounce python (ms)",
+            "value": 360.0752123999996,
+            "range": "± 3.082",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "bounce neon/python",
+            "value": 1.226171590810655,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "list neon (ms)",
+            "value": 483.56587499998795,
+            "range": "± 3.902",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "list python (ms)",
+            "value": 189.42373839998936,
+            "range": "± 0.322",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "list neon/python",
+            "value": 2.5528261615177534,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "mandelbrot neon (ms)",
+            "value": 802.2904566000079,
+            "range": "± 9.443",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "mandelbrot python (ms)",
+            "value": 950.4393548000053,
+            "range": "± 15.31",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "mandelbrot neon/python",
+            "value": 0.8441258798346252,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "bfs neon (ms)",
+            "value": 400.283792599987,
+            "range": "± 4.081",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "bfs python (ms)",
+            "value": 391.023601400002,
+            "range": "± 4.117",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+          },
+          {
+            "name": "bfs neon/python",
+            "value": 1.0236819239729527,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
           }
         ]
       }
