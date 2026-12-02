@@ -49,9 +49,9 @@ pub struct Parser {
     /// True while parsing a match pattern's expression, where `Enum.Variant(`
     /// opens a list of sub-patterns instead of call arguments.
     in_match_pattern: bool,
-    /// True while the innermost open `[` is an index, where `..` may lack
-    /// its end.
-    in_index: bool,
+    /// The recursion depth of the expression that is a whole index, where
+    /// a range may lack its end.
+    open_end_depth: Option<usize>,
     /// The sub-patterns `dot` parsed for a variant pattern, awaiting
     /// `match_pattern`.
     variant_pattern_fields: Option<Vec<MatchPattern>>,
@@ -122,7 +122,7 @@ impl Parser {
             end_locations: HashMap::new(),
             suppress_trailing_block: false,
             in_match_pattern: false,
-            in_index: false,
+            open_end_depth: None,
             variant_pattern_fields: None,
         }
     }
@@ -1994,8 +1994,7 @@ impl Parser {
 
         let inclusive = operator_type == TokenType::DotDotEqual;
         let precedence = self.get_precedence(&operator_type).next();
-        if self.in_index
-            && !self.in_match_pattern
+        if self.open_end_depth == Some(self.recursion_depth)
             && !inclusive
             && self.check(TokenType::RightBracket)
         {
@@ -2192,10 +2191,7 @@ impl Parser {
     fn array_literal(&mut self) -> Option<Expr> {
         let location = self.current_location();
 
-        let was_in_index = std::mem::replace(&mut self.in_index, false);
-        let elements = self.parse_expression_list(TokenType::RightBracket, None);
-        self.in_index = was_in_index;
-        let elements = elements?;
+        let elements = self.parse_expression_list(TokenType::RightBracket, None)?;
 
         if !self.consume(TokenType::RightBracket, "Expect ']' after array elements.") {
             return None;
@@ -2533,7 +2529,6 @@ impl Parser {
         }
     }
 
-    /// Parses `..end`, `..=end` or `..` inside an index.
     fn open_start_range(&mut self) -> Option<Expr> {
         self.advance();
         let inclusive = self.previous_token.token_type == TokenType::DotDotEqual;
@@ -2555,7 +2550,7 @@ impl Parser {
     fn index(&mut self, object: Expr, can_assign: bool) -> Option<Expr> {
         let location = self.current_location();
 
-        let was_in_index = std::mem::replace(&mut self.in_index, true);
+        let open_end_depth = self.open_end_depth.replace(self.recursion_depth + 1);
         let index = self.with_trailing_block_allowed(|parser| {
             if parser.check(TokenType::DotDot) || parser.check(TokenType::DotDotEqual) {
                 parser.open_start_range()
@@ -2563,7 +2558,7 @@ impl Parser {
                 parser.expression(false)
             }
         });
-        self.in_index = was_in_index;
+        self.open_end_depth = open_end_depth;
         let index = Box::new(index?);
 
         if !self.consume(TokenType::RightBracket, "Expect ']' after index.") {
