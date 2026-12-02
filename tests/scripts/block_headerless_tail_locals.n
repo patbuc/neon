@@ -1,0 +1,13 @@
+// Expected:
+// 5
+// 1
+
+fn tail(f) {
+    return f(1, 2)
+}
+
+print(tail {
+    val x = 5
+    x
+})
+print(tail { it })
