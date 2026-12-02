@@ -1,0 +1,10 @@
+// Expected:
+// before
+// Expected runtime error: Cannot call method 'size' on nil
+
+fn count(xs) {
+    return xs.size()
+}
+
+print("before")
+count(nil)

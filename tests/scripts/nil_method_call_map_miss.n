@@ -1,0 +1,7 @@
+// Expected:
+// before
+// Expected runtime error: Cannot call method 'push' on nil
+
+val m = {}
+print("before")
+m["a"].push(1)
