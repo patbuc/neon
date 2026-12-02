@@ -22,7 +22,9 @@ macro_rules! boolean {
 #[macro_export]
 macro_rules! string {
     ($value: expr) => {
-        $crate::common::Value::String(std::rc::Rc::new(String::from($value)))
+        $crate::common::Value::String(std::rc::Rc::new($crate::common::ObjString::new(
+            String::from($value),
+        )))
     };
 }
 
@@ -70,7 +72,7 @@ macro_rules! as_nil {
 macro_rules! as_string {
     ($value: expr) => {
         if let $crate::common::Value::String(ref value) = $value {
-            value.as_ref()
+            &***value
         } else {
             panic!("Expected Value::String, got {:?}", $value);
         }

@@ -2278,7 +2278,7 @@ impl VirtualMachine {
     fn error_field(&self, error: &ObjError, symbol: u16) -> Result<Value, RuntimeError> {
         let name = self.symbol_name(symbol);
         match &*name {
-            "message" => Ok(Value::String(Rc::new(error.message.clone()))),
+            "message" => Ok(string!(error.message.clone())),
             "line" => Ok(match error.thrown_at.get().and_then(|at| at.location) {
                 Some((line, _)) => int!(line as i64),
                 None => Value::Nil,

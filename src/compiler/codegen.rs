@@ -6,7 +6,7 @@ use crate::common::method_registry::BUILTIN_TYPE_NAMES;
 /// Code generator for the multi-pass compiler
 /// Generates bytecode from AST using the semantic pass's resolutions
 use crate::common::opcodes::OpCode;
-use crate::common::{Chunk, ObjClosure, SourceLocation, Value};
+use crate::common::{Chunk, ObjClosure, ObjString, SourceLocation, Value};
 use crate::compiler::ast::{
     BinaryOp, Binding, Expr, IfExprElse, MatchArm, MatchArmBody, MatchPattern, NodeId, PathStep,
     Pattern, Stmt, UnaryOp,
@@ -54,7 +54,7 @@ enum LoopExit {
 /// values compare equal) stay distinct pool entries.
 #[derive(PartialEq, Eq, Hash)]
 enum ConstantKey {
-    String(Rc<String>),
+    String(Rc<ObjString>),
     Number(u64),
     Int(i64),
 }

@@ -1,9 +1,14 @@
 use crate::common::*;
+use crate::string;
 use indexmap::IndexMap;
 use ordered_float::OrderedFloat;
 use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::rc::Rc;
+
+fn obj(s: &str) -> Rc<ObjString> {
+    Rc::new(ObjString::new(s.to_string()))
+}
 
 #[test]
 fn test_array_creation() {
@@ -67,10 +72,7 @@ fn test_mixed_type_array() {
 #[test]
 fn test_map_creation() {
     let mut entries = IndexMap::new();
-    entries.insert(
-        MapKey::String(Rc::new("name".to_string())),
-        Value::String(Rc::new("Alice".to_string())),
-    );
+    entries.insert(MapKey::String(obj("name")), string!("Alice"));
     entries.insert(MapKey::Number(OrderedFloat(42.0)), Value::Number(100.0));
 
     let map = Value::new_map(entries);
@@ -87,8 +89,8 @@ fn test_map_creation() {
 #[test]
 fn test_map_display() {
     let mut entries = IndexMap::new();
-    entries.insert(MapKey::String(Rc::new("a".to_string())), Value::Number(1.0));
-    entries.insert(MapKey::String(Rc::new("b".to_string())), Value::Number(2.0));
+    entries.insert(MapKey::String(obj("a")), Value::Number(1.0));
+    entries.insert(MapKey::String(obj("b")), Value::Number(2.0));
 
     let map = Value::new_map(entries);
     let display = format!("{}", map);
@@ -106,18 +108,18 @@ fn test_empty_map_display() {
 #[test]
 fn test_map_equality() {
     let mut entries1 = IndexMap::new();
-    entries1.insert(MapKey::String(Rc::new("x".to_string())), Value::Number(1.0));
-    entries1.insert(MapKey::String(Rc::new("y".to_string())), Value::Number(2.0));
+    entries1.insert(MapKey::String(obj("x")), Value::Number(1.0));
+    entries1.insert(MapKey::String(obj("y")), Value::Number(2.0));
     let map1 = Value::new_map(entries1);
 
     let mut entries2 = IndexMap::new();
-    entries2.insert(MapKey::String(Rc::new("x".to_string())), Value::Number(1.0));
-    entries2.insert(MapKey::String(Rc::new("y".to_string())), Value::Number(2.0));
+    entries2.insert(MapKey::String(obj("x")), Value::Number(1.0));
+    entries2.insert(MapKey::String(obj("y")), Value::Number(2.0));
     let map2 = Value::new_map(entries2);
 
     let mut entries3 = IndexMap::new();
-    entries3.insert(MapKey::String(Rc::new("x".to_string())), Value::Number(1.0));
-    entries3.insert(MapKey::String(Rc::new("y".to_string())), Value::Number(3.0));
+    entries3.insert(MapKey::String(obj("x")), Value::Number(1.0));
+    entries3.insert(MapKey::String(obj("y")), Value::Number(3.0));
     let map3 = Value::new_map(entries3);
 
     // These should be equal
@@ -130,13 +132,13 @@ fn test_map_equality() {
 #[test]
 fn test_map_equality_ignores_insertion_order() {
     let mut entries1 = IndexMap::new();
-    entries1.insert(MapKey::String(Rc::new("x".to_string())), Value::Number(1.0));
-    entries1.insert(MapKey::String(Rc::new("y".to_string())), Value::Number(2.0));
+    entries1.insert(MapKey::String(obj("x")), Value::Number(1.0));
+    entries1.insert(MapKey::String(obj("y")), Value::Number(2.0));
     let map1 = Value::new_map(entries1);
 
     let mut entries2 = IndexMap::new();
-    entries2.insert(MapKey::String(Rc::new("y".to_string())), Value::Number(2.0));
-    entries2.insert(MapKey::String(Rc::new("x".to_string())), Value::Number(1.0));
+    entries2.insert(MapKey::String(obj("y")), Value::Number(2.0));
+    entries2.insert(MapKey::String(obj("x")), Value::Number(1.0));
     let map2 = Value::new_map(entries2);
 
     assert_eq!(map1, map2);
@@ -145,10 +147,7 @@ fn test_map_equality_ignores_insertion_order() {
 #[test]
 fn test_map_with_different_key_types() {
     let mut entries = IndexMap::new();
-    entries.insert(
-        MapKey::String(Rc::new("name".to_string())),
-        Value::String(Rc::new("Alice".to_string())),
-    );
+    entries.insert(MapKey::String(obj("name")), string!("Alice"));
     entries.insert(MapKey::Number(OrderedFloat(42.0)), Value::Number(100.0));
     entries.insert(MapKey::Boolean(true), Value::Boolean(false));
 
@@ -164,15 +163,9 @@ fn test_map_with_different_key_types() {
 #[test]
 fn test_map_with_mixed_value_types() {
     let mut entries = IndexMap::new();
-    entries.insert(
-        MapKey::String(Rc::new("num".to_string())),
-        Value::Number(42.0),
-    );
-    entries.insert(
-        MapKey::String(Rc::new("bool".to_string())),
-        Value::Boolean(true),
-    );
-    entries.insert(MapKey::String(Rc::new("nil".to_string())), Value::Nil);
+    entries.insert(MapKey::String(obj("num")), Value::Number(42.0));
+    entries.insert(MapKey::String(obj("bool")), Value::Boolean(true));
+    entries.insert(MapKey::String(obj("nil")), Value::Nil);
 
     let map = Value::new_map(entries);
     let display = format!("{}", map);
@@ -229,18 +222,18 @@ fn test_empty_set_display() {
 #[test]
 fn test_set_equality() {
     let mut elements1 = BTreeSet::new();
-    elements1.insert(SetKey::String(Rc::new("a".to_string())));
-    elements1.insert(SetKey::String(Rc::new("b".to_string())));
+    elements1.insert(SetKey::String(obj("a")));
+    elements1.insert(SetKey::String(obj("b")));
     let set1 = Value::new_set(elements1);
 
     let mut elements2 = BTreeSet::new();
-    elements2.insert(SetKey::String(Rc::new("a".to_string())));
-    elements2.insert(SetKey::String(Rc::new("b".to_string())));
+    elements2.insert(SetKey::String(obj("a")));
+    elements2.insert(SetKey::String(obj("b")));
     let set2 = Value::new_set(elements2);
 
     let mut elements3 = BTreeSet::new();
-    elements3.insert(SetKey::String(Rc::new("a".to_string())));
-    elements3.insert(SetKey::String(Rc::new("c".to_string())));
+    elements3.insert(SetKey::String(obj("a")));
+    elements3.insert(SetKey::String(obj("c")));
     let set3 = Value::new_set(elements3);
 
     // These should be equal
@@ -253,7 +246,7 @@ fn test_set_equality() {
 #[test]
 fn test_set_with_different_key_types() {
     let mut elements = BTreeSet::new();
-    elements.insert(SetKey::String(Rc::new("hello".to_string())));
+    elements.insert(SetKey::String(obj("hello")));
     elements.insert(SetKey::Number(OrderedFloat(42.0)));
     elements.insert(SetKey::Boolean(true));
 
@@ -291,10 +284,7 @@ fn value_is_16_bytes() {
 #[test]
 fn value_debug_is_tagged() {
     assert_eq!(format!("{:?}", Value::Number(1.0)), "Number(1.0)");
-    assert_eq!(
-        format!("{:?}", Value::String(Rc::new("x".to_string()))),
-        "String(\"x\")"
-    );
+    assert_eq!(format!("{:?}", string!("x")), "String(\"x\")");
     assert_eq!(format!("{:?}", Value::Nil), "Nil");
 
     let arr = Value::new_array(vec![Value::Number(1.0), Value::Number(2.0)]);
@@ -350,7 +340,7 @@ fn copy_or_clone_scalars() {
 
 #[test]
 fn copy_or_clone_increments_refcount_for_rc_backed_value() {
-    let rc = Rc::new("hello".to_string());
+    let rc = obj("hello");
     let value = Value::String(rc.clone());
     assert_eq!(Rc::strong_count(&rc), 2);
 
@@ -364,7 +354,7 @@ fn copy_or_clone_increments_refcount_for_rc_backed_value() {
 
 #[test]
 fn discard_drops_rc_backed_value() {
-    let rc = Rc::new("hello".to_string());
+    let rc = obj("hello");
     let value = Value::String(rc.clone());
     assert_eq!(Rc::strong_count(&rc), 2);
 
@@ -433,7 +423,7 @@ fn enum_variant_inequality_different_enum_same_name() {
 fn enum_variant_inequality_other_value_kinds() {
     let variant = Value::new_enum_variant("Color".to_string(), "Red".to_string(), 0);
     assert_ne!(variant, Value::Number(0.0));
-    assert_ne!(variant, Value::String(Rc::new("Color.Red".to_string())));
+    assert_ne!(variant, string!("Color.Red"));
 }
 
 #[test]
@@ -544,17 +534,17 @@ fn map_key_int_and_float_literal_share_an_entry() {
     let mut map: IndexMap<MapKey, Value> = IndexMap::new();
     map.insert(
         MapKey::from_value(&Value::Int(1), "map key").unwrap(),
-        Value::String(Rc::new("a".to_string())),
+        string!("a"),
     );
     map.insert(
         MapKey::from_value(&Value::Number(1.0), "map key").unwrap(),
-        Value::String(Rc::new("b".to_string())),
+        string!("b"),
     );
 
     assert_eq!(map.len(), 1);
     assert_eq!(
         map.get(&MapKey::from_value(&Value::Int(1), "map key").unwrap()),
-        Some(&Value::String(Rc::new("b".to_string())))
+        Some(&string!("b"))
     );
 }
 
@@ -597,7 +587,7 @@ fn map_key_from_value_array_is_frozen_copy() {
 #[test]
 fn map_key_from_value_nested_array() {
     let inner = Value::new_array(vec![Value::Int(1), Value::Int(2)]);
-    let outer = Value::new_array(vec![inner, Value::String(Rc::new("a".to_string()))]);
+    let outer = Value::new_array(vec![inner, string!("a")]);
 
     let key = MapKey::from_value(&outer, "map key").unwrap();
     assert_eq!(
@@ -605,7 +595,7 @@ fn map_key_from_value_nested_array() {
         MapKey::Array(
             vec![
                 MapKey::Array(vec![MapKey::Int(1), MapKey::Int(2)].into()),
-                MapKey::String(Rc::new("a".to_string())),
+                MapKey::String(obj("a")),
             ]
             .into()
         )
@@ -676,7 +666,7 @@ fn map_key_enum_variant_eq() {
 
 #[test]
 fn map_key_array_display_matches_value_array() {
-    let key = MapKey::Array(vec![MapKey::Int(1), MapKey::String(Rc::new("a".to_string()))].into());
+    let key = MapKey::Array(vec![MapKey::Int(1), MapKey::String(obj("a"))].into());
     assert_eq!(format!("{}", key), "[1, a]");
 }
 
@@ -693,7 +683,7 @@ fn map_key_array_ord_lexicographic() {
 
 #[test]
 fn map_key_cross_kind_ord() {
-    let string_key = MapKey::String(Rc::new("a".to_string()));
+    let string_key = MapKey::String(obj("a"));
     let number_key = MapKey::Int(1);
     let bool_key = MapKey::Boolean(true);
     let red = Value::new_enum_variant("Color".to_string(), "Red".to_string(), 0);
@@ -717,4 +707,11 @@ fn shares_one_frozen_key_across_conversions_of_the_same_unit_variant() {
         (MapKey::EnumVariant(a), MapKey::EnumVariant(b)) => assert!(Rc::ptr_eq(&a, &b)),
         _ => panic!("expected enum variant keys"),
     }
+}
+
+#[test]
+fn obj_string_records_ascii() {
+    assert!(ObjString::new("hello".to_string()).is_ascii_only());
+    assert!(ObjString::new(String::new()).is_ascii_only());
+    assert!(!ObjString::new("héllo".to_string()).is_ascii_only());
 }

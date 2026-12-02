@@ -25,7 +25,7 @@
 ///
 /// # Supported Types
 ///
-/// - `String` → `&Rc<String>`
+/// - `String` → `&Rc<ObjString>`
 /// - `Array` → `&Rc<RefCell<Vec<Value>>>`
 /// - `Map` → `&Rc<RefCell<IndexMap<MapKey, Value>>>`
 /// - `Set` → `&Rc<RefCell<BTreeSet<SetKey>>>`
@@ -165,7 +165,7 @@ macro_rules! extract_receiver {
 ///
 /// # Supported Types
 ///
-/// - `String` → `&Rc<String>`
+/// - `String` → `&Rc<ObjString>`
 /// - `Number` → `f64`
 /// - `Set` → `&Rc<RefCell<BTreeSet<SetKey>>>`
 /// - `Array` → `&Rc<RefCell<Vec<Value>>>`

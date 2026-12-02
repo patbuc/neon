@@ -1,6 +1,6 @@
 use crate::common::Value;
 #[cfg(not(target_arch = "wasm32"))]
-use std::rc::Rc;
+use crate::string;
 
 /// Native implementation of stdin.read()
 /// Reads all remaining standard input and returns it as a string. A call
@@ -12,7 +12,7 @@ pub fn native_stdin_read(args: &[Value]) -> Result<Value, String> {
     }
 
     let contents = read_stdin_to_string("read")?;
-    Ok(Value::String(Rc::new(contents)))
+    Ok(string!(contents))
 }
 
 /// Native implementation of stdin.readLines()
@@ -28,10 +28,7 @@ pub fn native_stdin_read_lines(args: &[Value]) -> Result<Value, String> {
     }
 
     let contents = read_stdin_to_string("readLines")?;
-    let lines: Vec<Value> = contents
-        .lines()
-        .map(|line| Value::String(Rc::new(line.to_string())))
-        .collect();
+    let lines: Vec<Value> = contents.lines().map(|line| string!(line)).collect();
     Ok(Value::new_array(lines))
 }
 
