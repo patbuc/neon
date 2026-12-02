@@ -102,6 +102,14 @@ fn test_range_unchanged() {
 }
 
 #[test]
+fn test_open_range_index_unchanged() {
+    check("a[1..]\n", "a[1..]\n");
+    check("a[..2]\n", "a[..2]\n");
+    check("a[..=2]\n", "a[..=2]\n");
+    check("a[ .. ]\n", "a[..]\n");
+}
+
+#[test]
 fn test_match_arms_one_per_line() {
     check(
         "val x = match c { 1, 2 -> \"a\"\n _ -> \"b\" }\n",

@@ -49,6 +49,9 @@ pub struct Parser {
     /// True while parsing a match pattern's expression, where `Enum.Variant(`
     /// opens a list of sub-patterns instead of call arguments.
     in_match_pattern: bool,
+    /// The recursion depth of the expression that is a whole index, where
+    /// a range may lack its end.
+    open_end_depth: Option<usize>,
     /// The sub-patterns `dot` parsed for a variant pattern, awaiting
     /// `match_pattern`.
     variant_pattern_fields: Option<Vec<MatchPattern>>,
@@ -119,6 +122,7 @@ impl Parser {
             end_locations: HashMap::new(),
             suppress_trailing_block: false,
             in_match_pattern: false,
+            open_end_depth: None,
             variant_pattern_fields: None,
         }
     }
@@ -1990,6 +1994,17 @@ impl Parser {
 
         let inclusive = operator_type == TokenType::DotDotEqual;
         let precedence = self.get_precedence(&operator_type).next();
+        if self.open_end_depth == Some(self.recursion_depth)
+            && !inclusive
+            && self.check(TokenType::RightBracket)
+        {
+            return Some(Expr::OpenRange {
+                start: Some(Box::new(start)),
+                end: None,
+                inclusive,
+                location,
+            });
+        }
         let end = Box::new(self.operand(precedence)?);
 
         Some(Expr::Range {
@@ -2514,10 +2529,37 @@ impl Parser {
         }
     }
 
+    fn open_start_range(&mut self) -> Option<Expr> {
+        self.advance();
+        let inclusive = self.previous_token.token_type == TokenType::DotDotEqual;
+        let location = self.current_location();
+        let end = if !inclusive && self.check(TokenType::RightBracket) {
+            None
+        } else {
+            let precedence = Precedence::Range.next();
+            Some(Box::new(self.operand(precedence)?))
+        };
+        Some(Expr::OpenRange {
+            start: None,
+            end,
+            inclusive,
+            location,
+        })
+    }
+
     fn index(&mut self, object: Expr, can_assign: bool) -> Option<Expr> {
         let location = self.current_location();
 
-        let index = Box::new(self.with_trailing_block_allowed(|parser| parser.expression(false))?);
+        let open_end_depth = self.open_end_depth.replace(self.recursion_depth + 1);
+        let index = self.with_trailing_block_allowed(|parser| {
+            if parser.check(TokenType::DotDot) || parser.check(TokenType::DotDotEqual) {
+                parser.open_start_range()
+            } else {
+                parser.expression(false)
+            }
+        });
+        self.open_end_depth = open_end_depth;
+        let index = Box::new(index?);
 
         if !self.consume(TokenType::RightBracket, "Expect ']' after index.") {
             return None;

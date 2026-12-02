@@ -2207,6 +2207,25 @@ impl<'a> CodeGenerator<'a> {
                 );
                 self.emit_op_code(OpCode::SetIndex, *location);
             }
+            Expr::OpenRange {
+                start,
+                end,
+                inclusive,
+                location,
+            } => {
+                match start {
+                    Some(start) => self.generate_expr(start),
+                    None => self.emit_constant(int!(0), *location),
+                }
+                // An inclusive end of -1 runs through the last element.
+                match end {
+                    Some(end) => self.generate_expr(end),
+                    None => self.emit_constant(int!(-1), *location),
+                }
+                self.emit_op_code(OpCode::CreateRange, *location);
+                self.current_chunk()
+                    .write_u8(if *inclusive || end.is_none() { 1 } else { 0 });
+            }
             Expr::Range {
                 start,
                 end,

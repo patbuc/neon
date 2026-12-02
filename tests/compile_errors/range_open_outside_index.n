@@ -1,0 +1,2 @@
+// Expected compile error: 2:10 E0006 Expect expression
+val r = 1..

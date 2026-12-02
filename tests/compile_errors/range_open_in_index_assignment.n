@@ -1,0 +1,4 @@
+// Expected compile error: 4:16 E0006 Expect expression
+val a = [1, 2, 3]
+var x = 0
+print(a[x = 1..])

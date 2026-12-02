@@ -1092,6 +1092,20 @@ impl<'a> Printer<'a> {
                 self.write_space_or_continuation(index_last_line, self.map.first_line(value));
                 self.print_expr(value);
             }
+            Expr::OpenRange {
+                start,
+                end,
+                inclusive,
+                ..
+            } => {
+                if let Some(start) = start {
+                    self.print_expr(start);
+                }
+                self.write(if *inclusive { "..=" } else { ".." });
+                if let Some(end) = end {
+                    self.print_expr(end);
+                }
+            }
             Expr::Range {
                 start,
                 end,

@@ -275,6 +275,14 @@ pub enum Expr {
         inclusive: bool,
         location: SourceLocation,
     },
+    /// A range index with a bound left out, like `a[1..]` or `a[..2]`; the
+    /// missing start is 0 and the missing end is the collection's size.
+    OpenRange {
+        start: Option<Box<Expr>>,
+        end: Option<Box<Expr>>,
+        inclusive: bool,
+        location: SourceLocation,
+    },
     Conditional {
         condition: Box<Expr>,
         then_expr: Box<Expr>,
