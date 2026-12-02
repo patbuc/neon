@@ -256,6 +256,11 @@ print([1, 2, 3].map { it * 2 })   // it is the element
 twice { print("hi") }             // no parameters at all
 ```
 
+A block with no header also accepts more arguments than it declares and drops
+the extras, so `(0..3).map { [] }` works. Passing fewer than it declares is
+still an arity error, as is any mismatch for a named function, an
+`fn(...) { }` literal, or a block with a `->` header.
+
 A block that declares its own `it` — as a parameter or a `val it`/`var it` —
 doesn't get the implicit one, and nested blocks each bind their own `it`
 independently of any outer one. A `for it in ...` loop variable only exists
