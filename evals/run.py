@@ -149,7 +149,8 @@ def main(argv=None):
     tasks = find_tasks(args.names)
     system_prompt = read(SKILL_PATH)
     version = claude_version()
-    shutil.rmtree(RESULTS_DIR, ignore_errors=True)
+    if os.path.exists(RESULTS_DIR):
+        shutil.rmtree(RESULTS_DIR)
     os.makedirs(RESULTS_DIR)
 
     results = [run_task(name, system_prompt, args.model) for name in tasks]
