@@ -1,4 +1,5 @@
 import contextlib
+import functools
 import importlib.util
 import io
 import json
@@ -22,9 +23,17 @@ def load_run():
 
 run = load_run()
 REAL_NEON = run.NEON_BIN
-needs_neon = unittest.skipUnless(
-    os.path.exists(REAL_NEON), "target/release/neon missing; run cargo build --release"
-)
+
+
+def needs_neon(test):
+    @functools.wraps(test)
+    def wrapper(self):
+        if not os.path.exists(REAL_NEON):
+            self.fail(f"{REAL_NEON} missing; run cargo build --release")
+        test(self)
+
+    return wrapper
+
 
 OK = 'print("hi")\n'
 COMPILE_ERROR = "print(x)\nprint(y)\n"
@@ -60,7 +69,6 @@ class EvalTest(unittest.TestCase):
             f.write(expected)
 
     def main(self, argv, replies=OK):
-        """Runs main with ask_claude mocked; returns (stdout, exit code)."""
         if isinstance(replies, str):
             side_effect = lambda *a: replies
         else:
@@ -124,6 +132,18 @@ class EvalTest(unittest.TestCase):
         with mock.patch.object(run, "TIMEOUT_SECONDS", 1):
             self.main([], SLOW)
         self.assertEqual(self.results()[0]["result"], "timeout")
+
+    def test_timeout_limit_is_10_seconds(self):
+        self.add_task("a")
+        timeouts = []
+
+        def fake_run(cmd, **kwargs):
+            timeouts.append(kwargs.get("timeout"))
+            return subprocess.CompletedProcess(cmd, 0, stdout="hi\n", stderr="")
+
+        with mock.patch.object(run.subprocess, "run", side_effect=fake_run):
+            self.main([])
+        self.assertIn(10, timeouts)
 
     @needs_neon
     def test_fence_unwrapped(self):
@@ -210,7 +230,7 @@ class EvalTest(unittest.TestCase):
         self.assertTrue(os.path.exists(os.path.join(self.results_dir, "results.json")))
 
     def test_claude_failure_names_task(self):
-        self.add_task("a")
+        self.add_task("taskname")
         failed = subprocess.CompletedProcess([], 1, stdout="", stderr="no auth")
         err = io.StringIO()
         with mock.patch.object(run.subprocess, "run", return_value=failed):
@@ -218,7 +238,7 @@ class EvalTest(unittest.TestCase):
                 with self.assertRaises(SystemExit) as cm:
                     run.main([])
         self.assertEqual(cm.exception.code, 1)
-        self.assertIn("a", err.getvalue())
+        self.assertIn("taskname", err.getvalue())
 
     def test_claude_oserror_names_task(self):
         self.add_task("taskname")
