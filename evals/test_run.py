@@ -182,6 +182,22 @@ class EvalTest(unittest.TestCase):
         self.assertEqual(cmd[cmd.index("--model") + 1], "opus")
         self.assertEqual(kwargs["input"], "prompt for a")
 
+    def test_claude_isolated(self):
+        self.add_task("a")
+        calls = []
+
+        def fake_run(cmd, **kwargs):
+            calls.append((cmd, kwargs))
+            return subprocess.CompletedProcess(cmd, 0, stdout=OK, stderr="")
+
+        with mock.patch.object(run.subprocess, "run", side_effect=fake_run):
+            with contextlib.redirect_stdout(io.StringIO()):
+                run.main([])
+        cmd, kwargs = calls[0]
+        self.assertIn("--safe-mode", cmd)
+        cwd = os.path.realpath(kwargs["cwd"])
+        self.assertNotEqual(os.path.commonpath([cwd, run.REPO_ROOT]), run.REPO_ROOT)
+
     def test_no_model_flag_by_default(self):
         self.assertNotIn("--model", run.claude_command("s", None))
 

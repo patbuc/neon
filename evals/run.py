@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NEON_BIN = os.path.join(REPO_ROOT, "target", "release", "neon")
@@ -38,7 +39,7 @@ def find_tasks(names):
 
 
 def claude_command(system_prompt, model):
-    cmd = ["claude", "-p", "--tools", "", "--system-prompt", system_prompt]
+    cmd = ["claude", "-p", "--safe-mode", "--tools", "", "--system-prompt", system_prompt]
     if model:
         cmd += ["--model", model]
     return cmd
@@ -46,12 +47,14 @@ def claude_command(system_prompt, model):
 
 def ask_claude(task, system_prompt, prompt, model):
     try:
-        result = subprocess.run(
-            claude_command(system_prompt, model),
-            input=prompt,
-            capture_output=True,
-            text=True,
-        )
+        with tempfile.TemporaryDirectory() as empty_dir:
+            result = subprocess.run(
+                claude_command(system_prompt, model),
+                input=prompt,
+                capture_output=True,
+                text=True,
+                cwd=empty_dir,
+            )
     except OSError as e:
         fail(f"claude call failed for task {task}: {e}")
     if result.returncode != 0:
