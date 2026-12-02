@@ -10,36 +10,40 @@ pub fn format_print_args(args: &[Value]) -> String {
         .join(" ")
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+fn write_stdout(text: &str) -> Result<(), String> {
+    use std::io::Write;
+    let mut stdout = std::io::stdout();
+    match stdout
+        .write_all(text.as_bytes())
+        .and_then(|()| stdout.flush())
+    {
+        Ok(()) => Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::BrokenPipe => std::process::exit(0),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
 /// Native implementation of print(): writes its arguments, space-joined, to stdout.
-#[allow(clippy::print_stdout)]
 pub fn native_system_print(args: &[Value]) -> Result<Value, String> {
     if args.is_empty() {
         return Err("print() expects at least 1 argument".to_string());
     }
 
-    let output = format_print_args(args);
-
-    // Print to stdout
     #[cfg(not(target_arch = "wasm32"))]
-    println!("{}", output);
+    write_stdout(&format!("{}\n", format_print_args(args)))?;
 
     Ok(Value::Nil)
 }
 
 /// Native implementation of write(): like print(), without the trailing newline.
-#[allow(clippy::print_stdout)]
 pub fn native_system_write(args: &[Value]) -> Result<Value, String> {
     if args.is_empty() {
         return Err("write() expects at least 1 argument".to_string());
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    {
-        use std::io::Write;
-        let mut stdout = std::io::stdout();
-        write!(stdout, "{}", format_print_args(args)).map_err(|e| e.to_string())?;
-        stdout.flush().map_err(|e| e.to_string())?;
-    }
+    write_stdout(&format_print_args(args))?;
 
     Ok(Value::Nil)
 }

@@ -601,6 +601,99 @@ fn stdin_second_read_after_eof_returns_empty_string() {
     assert_eq!("[]\n", String::from_utf8_lossy(&output.stdout));
 }
 
+#[cfg(not(feature = "disassemble"))]
+#[allow(clippy::expect_used)]
+fn run_with_stdout_closed_after_one_line(call: &str) -> std::process::Output {
+    use std::io::{BufRead, BufReader};
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static COUNTER: AtomicUsize = AtomicUsize::new(0);
+
+    let script_path = std::env::temp_dir().join(format!(
+        "neon_cli_test_closed_stdout_{}_{}.n",
+        std::process::id(),
+        COUNTER.fetch_add(1, Ordering::Relaxed)
+    ));
+    fs::write(
+        &script_path,
+        format!("for i in 0..100000 {{\n  {call}(\"line\\n\")\n}}\n"),
+    )
+    .expect("Failed to write test script");
+
+    let mut child = Command::new(env!("CARGO_BIN_EXE_neon"))
+        .arg(&script_path)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("Failed to spawn neon binary");
+
+    let mut reader = BufReader::new(child.stdout.take().expect("child stdout"));
+    let mut first = String::new();
+    reader.read_line(&mut first).expect("Failed to read line");
+    drop(reader);
+
+    let output = wait_with_timeout(child, std::time::Duration::from_secs(10));
+    fs::remove_file(&script_path).ok();
+    output
+}
+
+#[cfg(not(feature = "disassemble"))]
+#[test]
+fn print_into_closed_pipe_exits_zero() {
+    let output = run_with_stdout_closed_after_one_line("print");
+
+    assert!(output.status.success(), "{:?}", output.status);
+}
+
+#[cfg(not(feature = "disassemble"))]
+#[test]
+fn print_into_closed_pipe_writes_nothing_to_stderr() {
+    let output = run_with_stdout_closed_after_one_line("print");
+
+    assert_eq!("", String::from_utf8_lossy(&output.stderr));
+}
+
+#[cfg(not(feature = "disassemble"))]
+#[test]
+fn write_into_closed_pipe_exits_quietly() {
+    let output = run_with_stdout_closed_after_one_line("write");
+
+    assert!(output.status.success(), "{:?}", output.status);
+    assert_eq!("", String::from_utf8_lossy(&output.stderr));
+}
+
+#[cfg(all(target_os = "linux", not(feature = "disassemble")))]
+#[allow(clippy::expect_used)]
+fn run_with_stdout_full(call: &str) -> std::process::Output {
+    let full = fs::OpenOptions::new()
+        .write(true)
+        .open("/dev/full")
+        .expect("Failed to open /dev/full");
+    Command::new(env!("CARGO_BIN_EXE_neon"))
+        .args(["-e", &format!("{call}(\"x\\n\")")])
+        .stdout(Stdio::from(full))
+        .stderr(Stdio::piped())
+        .output()
+        .expect("Failed to run neon binary")
+}
+
+#[cfg(all(target_os = "linux", not(feature = "disassemble")))]
+#[test]
+fn print_to_full_disk_is_a_runtime_error() {
+    let output = run_with_stdout_full("print");
+
+    assert_eq!(Some(70), output.status.code());
+    assert!(!output.stderr.is_empty());
+}
+
+#[cfg(all(target_os = "linux", not(feature = "disassemble")))]
+#[test]
+fn write_to_full_disk_is_a_runtime_error() {
+    let output = run_with_stdout_full("write");
+
+    assert_eq!(Some(70), output.status.code());
+    assert!(!output.stderr.is_empty());
+}
+
 #[allow(clippy::expect_used)]
 fn unique_temp_dir(name: &str) -> std::path::PathBuf {
     use std::sync::atomic::{AtomicUsize, Ordering};
