@@ -1,0 +1,18 @@
+use "std/deque"
+val g = {1: [2, 3], 2: [1, 4], 3: [1, 4], 4: [2, 3, 5], 5: [4]}
+val q = deque.new()
+val dist = {1: 0}
+q.pushBack(1)
+val order = []
+while !q.isEmpty() {
+    val n = q.popFront()
+    order.push(n)
+    for m in g[n] {
+        if !dist.contains(m) {
+            dist[m] = dist[n] + 1
+            q.pushBack(m)
+        }
+    }
+}
+print(order.join(" "))
+print(dist[5])

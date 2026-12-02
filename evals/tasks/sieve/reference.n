@@ -1,0 +1,14 @@
+val s = Array(50, true)
+val p = []
+for i in 2..50 {
+    if s[i] {
+        p.push(i)
+        var j = i * i
+        while j < 50 {
+            s[j] = false
+            j += i
+        }
+    }
+}
+print(p.join(" "))
+print(p.size())

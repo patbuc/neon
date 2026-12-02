@@ -1,0 +1,14 @@
+struct Point {
+    val x
+    val y
+}
+impl Point {
+    fn add(self, other) = Point(self.x + other.x, self.y + other.y)
+    fn scale(self, k) = Point(self.x * k, self.y * k)
+}
+val a = Point(1, 2)
+val b = Point(3, 4)
+val r = a.add(b).scale(2)
+print(r.x)
+print(r.y)
+print(r)

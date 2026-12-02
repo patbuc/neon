@@ -1,0 +1,16 @@
+enum Color {
+    Red
+    Green
+    Blue
+}
+fn describe(c) = match c {
+    Color.Red -> "warm"
+    Color.Green -> "natural"
+    Color.Blue -> "cool"
+}
+fn name(c) = match c {
+    Color.Red -> "Red"
+    Color.Green -> "Green"
+    Color.Blue -> "Blue"
+}
+for c in Color.values() { print("${name(c)}: ${describe(c)}") }

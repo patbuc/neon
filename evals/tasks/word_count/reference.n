@@ -1,0 +1,3 @@
+val m = {}
+for w in "the cat and the dog and the bird".split(" ") { m[w] = (m[w] ?? 0) + 1 }
+for k in m.keys().sorted() { print("${k}: ${m[k]}") }

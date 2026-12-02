@@ -89,7 +89,7 @@ noisy for thresholds.
 
 `evals/run.py` is a single-shot eval of how well Claude writes Neon. Run `cargo build --release` first, then
 `python3 evals/run.py [task...] [--model <model>]`; positional names filter the tasks. Each task in
-`evals/tasks/<name>/` is a `prompt.md` and an `expected.txt`. The runner calls `claude -p --safe-mode` with no tools, from an empty temp directory, and the
+`evals/tasks/<name>/` is a `prompt.md`, an `expected.txt` and a `reference.n` (a known-good solution, never sent to the model; a test runs it against `expected.txt`). The runner calls `claude -p --safe-mode` with no tools, from an empty temp directory, and the
 current `.claude/skills/writing-neon/SKILL.md` as the system prompt, so no CLAUDE.md, hooks or memory leak in. It runs the reply (code fence stripped) with a 10 s
 timeout, and classifies it as pass, compile error (codes), runtime error (message), wrong output (first differing line), or timeout. It prints
 a Markdown table and `N/M passed`, and writes the programs and `results.json` (`model`, `claude_version`, `tasks`) to the gitignored `eval-results/`. It

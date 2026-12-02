@@ -348,12 +348,42 @@ class RealTasksTest(unittest.TestCase):
         for name in names:
             task_dir = os.path.join(run.TASKS_DIR, name)
             self.assertEqual(
-                sorted(os.listdir(task_dir)), ["expected.txt", "prompt.md"], name
+                sorted(os.listdir(task_dir)),
+                ["expected.txt", "prompt.md", "reference.n"],
+                name,
             )
-            for file in ("expected.txt", "prompt.md"):
+            for file in ("expected.txt", "prompt.md", "reference.n"):
                 self.assertGreater(
                     os.path.getsize(os.path.join(task_dir, file)), 0, f"{name}/{file}"
                 )
+
+    @needs_neon
+    def test_references_produce_expected(self):
+        for name in sorted(os.listdir(run.TASKS_DIR)):
+            task_dir = os.path.join(run.TASKS_DIR, name)
+            result = subprocess.run(
+                [REAL_NEON, os.path.join(task_dir, "reference.n")],
+                capture_output=True,
+                text=True,
+                timeout=run.TIMEOUT_SECONDS,
+            )
+            self.assertEqual(result.returncode, 0, f"{name}: {result.stderr}")
+            with open(os.path.join(task_dir, "expected.txt")) as f:
+                expected = f.read()
+            self.assertEqual(result.stdout.rstrip(), expected.rstrip(), name)
+
+    def test_runner_does_not_send_reference(self):
+        task = os.path.join(run.TASKS_DIR, "fizzbuzz")
+        sent = []
+        with mock.patch.object(
+            run, "ask_claude", side_effect=lambda t, s, p, m: sent.append(p) or "x"
+        ):
+            with mock.patch.object(run, "classify", return_value=("pass", "")):
+                with tempfile.TemporaryDirectory() as results:
+                    with mock.patch.object(run, "RESULTS_DIR", results):
+                        run.run_task("fizzbuzz", "sys", None)
+        with open(os.path.join(task, "reference.n")) as f:
+            self.assertNotIn(f.read().strip(), sent[0])
 
 
 if __name__ == "__main__":

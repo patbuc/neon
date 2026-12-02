@@ -1,0 +1,5 @@
+fn fib(n) = n < 2 ? n : fib(n - 1) + fib(n - 2)
+fn fact(n) = n <= 1 ? 1 : n * fact(n - 1)
+print(fib(20))
+print(fact(20))
+print(fact(20).toString().reverse())

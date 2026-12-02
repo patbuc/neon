@@ -1,0 +1,5 @@
+val name = "Ada"
+val age = 36
+val years = 4
+print("Hello, ${name}! You are ${age}.")
+print("In ${years} years you will be ${age + years}, and double that is ${(age + years) * 2}.")

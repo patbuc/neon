@@ -1,0 +1,8 @@
+val s = "  Hello, Neon World  "
+val t = s.trim()
+print(t.toUpperCase())
+print(t.toLowerCase())
+print(t.reverse())
+print(t.indexOf("Neon"))
+print(t.replace("World", "There"))
+print(t.split(", ").join(" | "))

@@ -1,0 +1,7 @@
+fn safeDivide(a, b) {
+    if b == 0 { throw Error("division by zero") }
+    a / b
+}
+try { print("result: ${safeDivide(10, 4)}") } catch (e) { print("caught: ${e.message}") }
+try { print("result: ${safeDivide(1, 0)}") } catch (e) { print("caught: ${e.message}") }
+try { throw "oops" } catch (e) { print("caught: ${e}") }

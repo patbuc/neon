@@ -1,0 +1,11 @@
+fn compose(f, g) { fn(x) { f(g(x)) } }
+val inc = fn(x) { x + 1 }
+val dbl = fn(x) { x * 2 }
+print(compose(inc, dbl)(5))
+print(compose(dbl, inc)(5))
+fn applyN(f, n, x) {
+    var v = x
+    for i in 0..n { v = f(v) }
+    v
+}
+print(applyN(dbl, 10, 1))
