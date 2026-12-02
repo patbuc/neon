@@ -1145,6 +1145,12 @@ impl VirtualMachine {
 
     #[cold]
     #[inline(never)]
+    fn shift_count_error(&self, count: i64, op: &str) -> RuntimeError {
+        self.runtime_error(format!("shift count {} out of range in {}", count, op))
+    }
+
+    #[cold]
+    #[inline(never)]
     fn modulo_by_zero_error(&self) -> RuntimeError {
         self.runtime_error("modulo by zero")
     }
@@ -1172,7 +1178,7 @@ impl VirtualMachine {
 
     #[inline(always)]
     #[allow(clippy::expect_used)]
-    fn binary_bitwise_op(&mut self, op: &str, f: impl Fn(i64, i64) -> i64) -> OpResult {
+    fn binary_bitwise_op(&mut self, op: &str, f: impl Fn(i64, i64) -> Option<i64>) -> OpResult {
         // [.., a, b] -> [.., result]
         let b = self.pop();
         let a = match Self::as_bitwise_operand(
@@ -1184,7 +1190,10 @@ impl VirtualMachine {
             None => return Err(self.binary_number_op_error(op, &b)),
         };
         let result = match Self::as_bitwise_operand(&b) {
-            Some(bi) => f(a, bi),
+            Some(bi) => match f(a, bi) {
+                Some(result) => result,
+                None => return Err(self.shift_count_error(bi, op)),
+            },
             None => return Err(self.binary_number_op_error(op, &b)),
         };
         std::mem::forget(b);
@@ -1198,17 +1207,17 @@ impl VirtualMachine {
 
     #[inline(always)]
     pub(in crate::vm) fn op_bitwise_and(&mut self) -> OpResult {
-        self.binary_bitwise_op("&", |a, b| a & b)
+        self.binary_bitwise_op("&", |a, b| Some(a & b))
     }
 
     #[inline(always)]
     pub(in crate::vm) fn op_bitwise_or(&mut self) -> OpResult {
-        self.binary_bitwise_op("|", |a, b| a | b)
+        self.binary_bitwise_op("|", |a, b| Some(a | b))
     }
 
     #[inline(always)]
     pub(in crate::vm) fn op_bitwise_xor(&mut self) -> OpResult {
-        self.binary_bitwise_op("^", |a, b| a ^ b)
+        self.binary_bitwise_op("^", |a, b| Some(a ^ b))
     }
 
     #[inline(always)]
@@ -1223,17 +1232,15 @@ impl VirtualMachine {
 
     #[inline(always)]
     pub(in crate::vm) fn op_left_shift(&mut self) -> OpResult {
-        self.binary_bitwise_op("<<", |a, b| {
-            let shift_amount = (b & 0x3F) as u32; // mask to 0-63
-            a << shift_amount
+        self.binary_bitwise_op("<<", |a, count| {
+            (0..64).contains(&count).then(|| a << count)
         })
     }
 
     #[inline(always)]
     pub(in crate::vm) fn op_right_shift(&mut self) -> OpResult {
-        self.binary_bitwise_op(">>", |a, b| {
-            let shift_amount = (b & 0x3F) as u32; // mask to 0-63
-            a >> shift_amount
+        self.binary_bitwise_op(">>", |a, count| {
+            (0..64).contains(&count).then(|| a >> count)
         })
     }
 

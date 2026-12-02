@@ -168,7 +168,7 @@ file.n`; the same hook runs it after the compile check and blocks on an unformat
 - A decimal literal with no `.`/exponent (and hex/bin/oct literals) is an int; one with a `.` or
   exponent is a float. `+ - * %` on two ints give an int and raise `integer overflow in <op>` if the
   result doesn't fit `i64`; any float operand makes the result a float.
-- `**` is power. `& | ^ ~ << >>` are bitwise and always give an int (float operands truncated).
+- `**` is power. `& | ^ ~ << >>` are bitwise and always give an int (float operands truncated). A `<<`/`>>` count outside 0 to 63 raises `shift count <n> out of range in <op>`.
   `c ? a : b` works.
 - `+` needs two numbers or two strings: `"n=" + 3` is a runtime error. Use
   interpolation `"n=${n}"` or `n.toString()`.

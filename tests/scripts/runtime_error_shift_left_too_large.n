@@ -1,0 +1,7 @@
+// Expected:
+// before
+
+// Expected runtime error: shift count 64 out of range in <<
+
+print("before")
+print(1 << 64)
