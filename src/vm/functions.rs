@@ -1145,6 +1145,12 @@ impl VirtualMachine {
 
     #[cold]
     #[inline(never)]
+    fn shift_count_error(&self, count: i64, op: &str) -> RuntimeError {
+        self.runtime_error(format!("shift count {} out of range in {}", count, op))
+    }
+
+    #[cold]
+    #[inline(never)]
     fn modulo_by_zero_error(&self) -> RuntimeError {
         self.runtime_error("modulo by zero")
     }
@@ -1197,6 +1203,18 @@ impl VirtualMachine {
     }
 
     #[inline(always)]
+    fn shift_op(&mut self, op: &str, f: impl Fn(i64, u32) -> i64) -> OpResult {
+        // [.., a, count] -> [.., result]
+        if let Some(count) = Self::as_bitwise_operand(self.peek(0)) {
+            if !(0..64).contains(&count) {
+                return Err(self.shift_count_error(count, op));
+            }
+            return self.binary_bitwise_op(op, |a, _| f(a, count as u32));
+        }
+        self.binary_bitwise_op(op, |a, _| a)
+    }
+
+    #[inline(always)]
     pub(in crate::vm) fn op_bitwise_and(&mut self) -> OpResult {
         self.binary_bitwise_op("&", |a, b| a & b)
     }
@@ -1223,18 +1241,12 @@ impl VirtualMachine {
 
     #[inline(always)]
     pub(in crate::vm) fn op_left_shift(&mut self) -> OpResult {
-        self.binary_bitwise_op("<<", |a, b| {
-            let shift_amount = (b & 0x3F) as u32; // mask to 0-63
-            a << shift_amount
-        })
+        self.shift_op("<<", |a, count| a << count)
     }
 
     #[inline(always)]
     pub(in crate::vm) fn op_right_shift(&mut self) -> OpResult {
-        self.binary_bitwise_op(">>", |a, b| {
-            let shift_amount = (b & 0x3F) as u32; // mask to 0-63
-            a >> shift_amount
-        })
+        self.shift_op(">>", |a, count| a >> count)
     }
 
     #[inline(always)]

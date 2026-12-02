@@ -668,6 +668,7 @@ error; `sort()`, `sortBy`, `minBy` and `maxBy` never do (see Array Methods).
 - `<<` Left shift, `>>` Right shift
 
 Bitwise operators always give an int; a float operand is truncated first.
+A shift count outside 0 to 63 is a runtime error (`shift count 64 out of range in <<`).
 
 **Other:**
 - `..` Range (exclusive)
