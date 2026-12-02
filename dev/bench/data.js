@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796168624183,
+  "lastUpdate": 1796170821409,
   "repoUrl": "https://github.com/patbuc/neon",
   "entries": {
     "Benchmark": [
@@ -40334,6 +40334,370 @@ window.BENCHMARK_DATA = {
           {
             "name": "bfs neon/python",
             "value": 1.0734970828996544,
+            "unit": "ratio",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "patricbucher@icloud.com",
+            "name": "Patric Bucher",
+            "username": "patbuc"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "de341202994ffdf9d07804a0481ae4ddaaf51dae",
+          "message": "Merge pull request #668 from patbuc/fabrica/642-neon-eval-42c01aa6\n\nAdd a single-shot eval of Claude writing Neon",
+          "timestamp": "2026-12-02T01:18:03+01:00",
+          "tree_id": "8db8c983b9f9373ee1c9798c242954b36b22235a",
+          "url": "https://github.com/patbuc/neon/commit/de341202994ffdf9d07804a0481ae4ddaaf51dae"
+        },
+        "date": 1796170820474,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "fib neon (ms)",
+            "value": 180.22619620000455,
+            "range": "± 0.386",
+            "unit": "ms",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "fib python (ms)",
+            "value": 132.91815919999976,
+            "range": "± 0.381",
+            "unit": "ms",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "fib neon/python",
+            "value": 1.355918538781606,
+            "unit": "ratio",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "loop_arith neon (ms)",
+            "value": 136.12662500000852,
+            "range": "± 0.29",
+            "unit": "ms",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "loop_arith python (ms)",
+            "value": 457.4896735999971,
+            "range": "± 7.647",
+            "unit": "ms",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "loop_arith neon/python",
+            "value": 0.2975512516573869,
+            "unit": "ratio",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "closures neon (ms)",
+            "value": 151.89715879999426,
+            "range": "± 0.207",
+            "unit": "ms",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "closures python (ms)",
+            "value": 256.11011560000065,
+            "range": "± 2.402",
+            "unit": "ms",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "closures neon/python",
+            "value": 0.5930931640249272,
+            "unit": "ratio",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "structs neon (ms)",
+            "value": 81.47991600000069,
+            "range": "± 0.472",
+            "unit": "ms",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "structs python (ms)",
+            "value": 156.76743659999488,
+            "range": "± 0.988",
+            "unit": "ms",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "structs neon/python",
+            "value": 0.5197502604313385,
+            "unit": "ratio",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "nbody neon (ms)",
+            "value": 78.79361280000126,
+            "range": "± 0.842",
+            "unit": "ms",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "nbody python (ms)",
+            "value": 77.82714460000193,
+            "range": "± 1.867",
+            "unit": "ms",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "nbody neon/python",
+            "value": 1.0124181377200276,
+            "unit": "ratio",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "binary_trees neon (ms)",
+            "value": 286.0738079999976,
+            "range": "± 1.367",
+            "unit": "ms",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "binary_trees python (ms)",
+            "value": 360.544087400001,
+            "range": "± 1.454",
+            "unit": "ms",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "binary_trees neon/python",
+            "value": 0.7934502824965667,
+            "unit": "ratio",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "sieve neon (ms)",
+            "value": 245.04715100000567,
+            "range": "± 2.244",
+            "unit": "ms",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "sieve python (ms)",
+            "value": 328.8156287999982,
+            "range": "± 9.791",
+            "unit": "ms",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "sieve neon/python",
+            "value": 0.7452417997717966,
+            "unit": "ratio",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "collections neon (ms)",
+            "value": 168.2125505999977,
+            "range": "± 0.96",
+            "unit": "ms",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "collections python (ms)",
+            "value": 198.24706919999926,
+            "range": "± 2.253",
+            "unit": "ms",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "collections neon/python",
+            "value": 0.8484995580454127,
+            "unit": "ratio",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "strings neon (ms)",
+            "value": 163.77886800000283,
+            "range": "± 0.629",
+            "unit": "ms",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "strings python (ms)",
+            "value": 204.31788099999721,
+            "range": "± 2.168",
+            "unit": "ms",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "strings neon/python",
+            "value": 0.8015885207815221,
+            "unit": "ratio",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "towers neon (ms)",
+            "value": 526.2320557999999,
+            "range": "± 44.171",
+            "unit": "ms",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "towers python (ms)",
+            "value": 172.55921959999228,
+            "range": "± 0.799",
+            "unit": "ms",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "towers neon/python",
+            "value": 3.049573688498667,
+            "unit": "ratio",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "queens neon (ms)",
+            "value": 482.4839584000017,
+            "range": "± 13.237",
+            "unit": "ms",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "queens python (ms)",
+            "value": 183.2909263999909,
+            "range": "± 2.562",
+            "unit": "ms",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "queens neon/python",
+            "value": 2.6323395700837358,
+            "unit": "ratio",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "permute neon (ms)",
+            "value": 477.3926998000036,
+            "range": "± 3.548",
+            "unit": "ms",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "permute python (ms)",
+            "value": 230.14818740000464,
+            "range": "± 0.88",
+            "unit": "ms",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "permute neon/python",
+            "value": 2.0742839871698853,
+            "unit": "ratio",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "storage neon (ms)",
+            "value": 465.2793562000113,
+            "range": "± 3.453",
+            "unit": "ms",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "storage python (ms)",
+            "value": 475.3044348000003,
+            "range": "± 1.026",
+            "unit": "ms",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "storage neon/python",
+            "value": 0.9789080894980343,
+            "unit": "ratio",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "bounce neon (ms)",
+            "value": 453.2049785999959,
+            "range": "± 4.79",
+            "unit": "ms",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "bounce python (ms)",
+            "value": 334.3055753999977,
+            "range": "± 3.227",
+            "unit": "ms",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "bounce neon/python",
+            "value": 1.3556608442971216,
+            "unit": "ratio",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "list neon (ms)",
+            "value": 509.31519199999684,
+            "range": "± 1.753",
+            "unit": "ms",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "list python (ms)",
+            "value": 150.43263800001228,
+            "range": "± 20.203",
+            "unit": "ms",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "list neon/python",
+            "value": 3.3856694848358324,
+            "unit": "ratio",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "mandelbrot neon (ms)",
+            "value": 770.372242000002,
+            "range": "± 1.419",
+            "unit": "ms",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "mandelbrot python (ms)",
+            "value": 854.3499148000024,
+            "range": "± 5.561",
+            "unit": "ms",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "mandelbrot neon/python",
+            "value": 0.9017057632414477,
+            "unit": "ratio",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "bfs neon (ms)",
+            "value": 406.77774939999836,
+            "range": "± 2.197",
+            "unit": "ms",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "bfs python (ms)",
+            "value": 379.9554950000015,
+            "range": "± 0.864",
+            "unit": "ms",
+            "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
+          },
+          {
+            "name": "bfs neon/python",
+            "value": 1.070593147757994,
             "unit": "ratio",
             "extra": "CPU: INTEL(R) XEON(R) PLATINUM 8573C"
           }
