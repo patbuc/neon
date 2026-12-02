@@ -13,6 +13,10 @@
 // 98
 // 99
 // 3
+// éllo
+// éllo
+// héllo
+// é
 
 print("héllo"[1])
 print("héllo"[2..4])
@@ -28,3 +32,7 @@ print("abc".substring(-100, -1))
 print("abc".charCodeAt(1))
 print("abc".charCodeAt(-1))
 print("abc".size())
+print("héllo"[1..])
+print("héllo".substring(1, 5))
+print("héllo".substring(0, 99))
+print("hé"[1..])
