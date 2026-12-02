@@ -1,0 +1,6 @@
+var t = 0
+for i in 1..=5 {
+    print(" ".repeat(5 - i) + "*".repeat(2 * i - 1))
+    t += 2 * i - 1
+}
+print(t)

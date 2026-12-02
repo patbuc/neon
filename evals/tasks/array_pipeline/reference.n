@@ -1,0 +1,4 @@
+val r = (1..=10).toArray().filter { it % 2 == 0 }.map { it * it }
+print(r.join(", "))
+print(r.sum())
+print(r.max())

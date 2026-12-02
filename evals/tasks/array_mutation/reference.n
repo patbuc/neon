@@ -1,0 +1,13 @@
+val xs = [5, 3, 8]
+xs.push(1)
+print(xs)
+xs.insert(0, 9)
+print(xs)
+print(xs.pop())
+print(xs)
+xs.sort()
+print(xs)
+xs.removeAt(1)
+print(xs)
+print(xs.reversed())
+print(xs)

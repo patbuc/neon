@@ -1,0 +1,7 @@
+val m = {"apple": 3, "banana": 5, "cherry": 2}
+for k in m.keys().sorted() { print("${k} -> ${m[k]}") }
+print(m.values().sum())
+print(m.keys().maxBy { m[it] })
+m["date"] = 7
+m.remove("banana")
+print(m.size())

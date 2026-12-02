@@ -1,0 +1,15 @@
+fn makeCounter(start) {
+    var c = start
+    fn() {
+        val r = c
+        c += 1
+        r
+    }
+}
+val a = makeCounter(0)
+val b = makeCounter(100)
+print(a())
+print(a())
+print(b())
+print(a())
+print(b())

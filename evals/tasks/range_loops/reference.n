@@ -1,0 +1,5 @@
+print((1..=100).sum())
+print((0..10).step(3).join(","))
+print((10..=1).step(-2).join(","))
+print((5..12).size())
+print((0..10).contains(10))

@@ -85,6 +85,20 @@ default in a debug build, and it must stay fast — and give it a `// Expected:`
 to `https://patbuc.github.io/neon/dev/bench/`. It never fails the build on a regression — shared runners are too
 noisy for thresholds.
 
+### Evals
+
+`evals/run.py` is a single-shot eval of how well Claude writes Neon. Run `cargo build --release` first, then
+`python3 evals/run.py [task...] [--model <model>]`; positional names filter the tasks. Each task in
+`evals/tasks/<name>/` is a `prompt.md`, an `expected.txt` and a `reference.n` (a known-good solution, never sent to
+the model; a test runs it against `expected.txt`). The runner calls `claude -p --safe-mode` with no tools, from an
+empty temp directory, and the current `.claude/skills/writing-neon/SKILL.md` as the system prompt, so no CLAUDE.md,
+hooks or memory leak in. It runs the reply (code fence stripped) with a 10 s timeout, and classifies it as pass,
+compile error (codes), runtime error (message), wrong output (first differing line), or timeout. It prints a Markdown
+table and `N/M passed`, and writes the programs and `results.json` (`model`, `claude_version`, `tasks`) to the
+gitignored `eval-results/`, which each run clears first and which is the cwd of the programs it runs. It exits 0
+whatever the score, 1 if a claude call fails. CI does not run it, since it spends tokens. Test the runner with
+`python3 -m unittest evals.test_run` (no model calls; needs the release binary).
+
 ### Profiling
 
 Build a release binary with line tables first: `CARGO_PROFILE_RELEASE_DEBUG=line-tables-only cargo build --release`.

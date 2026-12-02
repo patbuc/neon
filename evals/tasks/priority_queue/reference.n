@@ -1,0 +1,8 @@
+use "std/pq"
+val q = pq.new()
+q.push(3, "write")
+q.push(1, "plan")
+q.push(2, "code")
+q.push(1, "review")
+while !q.isEmpty() { print(q.pop()) }
+print(q.size())
