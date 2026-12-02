@@ -1,0 +1,8 @@
+// Expected:
+// 7
+
+fn call2(f) {
+    f(1, 2)
+}
+
+print(call2 { 7 })

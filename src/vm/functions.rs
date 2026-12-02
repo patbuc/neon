@@ -298,10 +298,7 @@ impl VirtualMachine {
         closure: Rc<ObjClosure>,
         exclude_self: bool,
     ) -> OpResult {
-        let arity = closure.function.arity;
-        if arg_count != arity as usize {
-            return Err(self.arity_error(arg_count, arity, exclude_self, &closure.function.name));
-        }
+        self.fit_arguments(arg_count, &closure, exclude_self)?;
 
         // [.., frame slots..., callee, args...] -> [.., callee, args...]
         let slot_start = self.current_frame().slot_start as usize;
@@ -679,10 +676,7 @@ impl VirtualMachine {
         closure: Rc<ObjClosure>,
         exclude_self: bool,
     ) -> OpResult {
-        let arity = closure.function.arity;
-        if arg_count != arity as usize {
-            return Err(self.arity_error(arg_count, arity, exclude_self, &closure.function.name));
-        }
+        let arg_count = self.fit_arguments(arg_count, &closure, exclude_self)?;
 
         let slot_start = self.stack.len() as isize - arg_count as isize - 1;
 
@@ -693,6 +687,28 @@ impl VirtualMachine {
 
         self.push_frame(closure, slot_start);
         Ok(())
+    }
+
+    /// Checks `arg_count` against the closure's arity and returns the count
+    /// left on the stack. A function that ignores extra arguments has them
+    /// popped; any other mismatch is an arity error.
+    #[inline(always)]
+    fn fit_arguments(
+        &mut self,
+        arg_count: usize,
+        closure: &ObjClosure,
+        exclude_self: bool,
+    ) -> Result<usize, RuntimeError> {
+        let function = &closure.function;
+        let arity = function.arity as usize;
+        if arg_count == arity {
+            return Ok(arg_count);
+        }
+        if arg_count > arity && function.ignores_extra_args {
+            self.stack.truncate(self.stack.len() - (arg_count - arity));
+            return Ok(arity);
+        }
+        Err(self.arity_error(arg_count, function.arity, exclude_self, &function.name))
     }
 
     /// Replaces the callee slot and its arguments, from `callee_index` up,

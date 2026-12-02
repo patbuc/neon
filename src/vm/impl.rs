@@ -145,6 +145,7 @@ impl VirtualMachine {
             arity: 0,
             chunk: Rc::new(chunk),
             is_generator: false,
+            ignores_extra_args: false,
         });
         let script_closure = Rc::new(ObjClosure {
             function: script_function,

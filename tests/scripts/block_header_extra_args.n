@@ -1,0 +1,11 @@
+// Expected:
+// before
+
+// Expected runtime error: Expected 1 arguments but got 2 for 'anonymous'.
+
+fn call2(f) {
+    f(1, 2)
+}
+
+print("before")
+call2 { x -> x }

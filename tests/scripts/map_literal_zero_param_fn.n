@@ -1,0 +1,9 @@
+// Expected:
+// before
+
+// Expected runtime error: Expected 0 arguments but got 1 for 'anonymous'.
+
+print("before")
+print([1, 2].map(fn() {
+    1
+}))

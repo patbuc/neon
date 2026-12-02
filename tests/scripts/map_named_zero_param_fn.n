@@ -1,0 +1,11 @@
+// Expected:
+// before
+
+// Expected runtime error: Expected 0 arguments but got 1 for 'zero'.
+
+fn zero() {
+    1
+}
+
+print("before")
+print([1, 2].map(zero))
