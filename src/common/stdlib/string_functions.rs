@@ -14,12 +14,7 @@ pub fn native_string_size(args: &[Value]) -> Result<Value, String> {
     }
 
     let string = extract_receiver!(args, String, "size")?;
-    let len = if string.is_ascii_only() {
-        string.len()
-    } else {
-        string.chars().count()
-    };
-    Ok(Value::Int(len as i64))
+    Ok(Value::Int(string.char_len() as i64))
 }
 
 /// Native implementation of String.isEmpty()
@@ -55,11 +50,7 @@ pub fn native_string_substring(args: &[Value]) -> Result<Value, String> {
     let end_arg = extract_arg!(args, 2, Number, "end index", "substring")?;
 
     let ascii = string.is_ascii_only();
-    let str_len = if ascii {
-        string.len()
-    } else {
-        string.chars().count()
-    } as i32;
+    let str_len = string.char_len() as i32;
 
     // Handle negative indices
     let start_idx = if start_arg < 0.0 {
@@ -333,6 +324,7 @@ pub fn native_string_index_of(args: &[Value]) -> Result<Value, String> {
 /// Native implementation of String.charCodeAt(index)
 /// Returns the Unicode code point of the character at index, indexed by
 /// `char` like string indexing (`s[i]`).
+#[allow(clippy::expect_used)]
 pub fn native_string_char_code_at(args: &[Value]) -> Result<Value, String> {
     if args.len() != 2 {
         return Err(format!(
@@ -345,11 +337,7 @@ pub fn native_string_char_code_at(args: &[Value]) -> Result<Value, String> {
     let index_arg = extract_integer_arg(args, 1, "index", "charCodeAt")?;
 
     let ascii = string.is_ascii_only();
-    let str_len = if ascii {
-        string.len()
-    } else {
-        string.chars().count()
-    } as i64;
+    let str_len = string.char_len() as i64;
     let index = if index_arg < 0 {
         index_arg + str_len
     } else {
@@ -366,12 +354,10 @@ pub fn native_string_char_code_at(args: &[Value]) -> Result<Value, String> {
     let code = if ascii {
         string.as_bytes()[index as usize] as i64
     } else {
-        string.chars().nth(index as usize).ok_or_else(|| {
-            format!(
-                "charCodeAt() index {} out of bounds (string length: {})",
-                index_arg, str_len
-            )
-        })? as i64
+        string
+            .chars()
+            .nth(index as usize)
+            .expect("index is bounds-checked against char_len") as i64
     };
     Ok(Value::Int(code))
 }

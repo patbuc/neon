@@ -715,3 +715,10 @@ fn obj_string_records_ascii() {
     assert!(ObjString::new(String::new()).is_ascii_only());
     assert!(!ObjString::new("héllo".to_string()).is_ascii_only());
 }
+
+#[test]
+fn obj_string_char_len() {
+    assert_eq!(ObjString::new("héllo".to_string()).char_len(), 5);
+    assert_eq!(ObjString::new("abc".to_string()).char_len(), 3);
+    assert_eq!(ObjString::new(String::new()).char_len(), 0);
+}

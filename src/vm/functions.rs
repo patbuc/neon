@@ -2401,6 +2401,7 @@ impl VirtualMachine {
     }
 
     #[inline(always)]
+    #[allow(clippy::expect_used)]
     pub(in crate::vm) fn op_get_index(&mut self) -> OpResult {
         let index_value = self.pop();
         let collection_value = self.pop();
@@ -2453,11 +2454,7 @@ impl VirtualMachine {
                 Ok(())
             }
             Value::String(s) => {
-                let len = if s.is_ascii_only() {
-                    s.len()
-                } else {
-                    s.chars().count()
-                } as i64;
+                let len = s.char_len() as i64;
                 let actual_index = normalize_index(index_value, len, "String")
                     .map_err(|m| self.runtime_error(m))?;
 
@@ -2466,13 +2463,8 @@ impl VirtualMachine {
                 } else {
                     s.chars()
                         .nth(actual_index)
-                        .map(|c| c.to_string())
-                        .ok_or_else(|| {
-                            self.runtime_error(format!(
-                                "String index out of bounds: index {} (normalized: {}) on string of length {}.",
-                                actual_index, actual_index, len
-                            ))
-                        })?
+                        .expect("index is bounds-checked by normalize_index")
+                        .to_string()
                 };
                 self.push(string!(ch));
                 Ok(())

@@ -111,6 +111,14 @@ impl ObjString {
     pub fn is_ascii_only(&self) -> bool {
         self.is_ascii
     }
+
+    pub fn char_len(&self) -> usize {
+        if self.is_ascii {
+            self.text.len()
+        } else {
+            self.text.chars().count()
+        }
+    }
 }
 
 impl Deref for ObjString {
