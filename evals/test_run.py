@@ -23,6 +23,7 @@ def load_run():
 
 run = load_run()
 REAL_NEON = run.NEON_BIN
+REAL_CLAUDE_VERSION = run.claude_version
 
 
 def needs_neon(test):
@@ -59,6 +60,9 @@ class EvalTest(unittest.TestCase):
             patcher = mock.patch.object(run, attr, value)
             patcher.start()
             self.addCleanup(patcher.stop)
+        patcher = mock.patch.object(run, "claude_version", return_value="9.9.9")
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def add_task(self, name, expected="hi\n"):
         path = os.path.join(self.tasks_dir, name)
@@ -83,9 +87,12 @@ class EvalTest(unittest.TestCase):
                     code = e.code
         return out.getvalue(), code
 
-    def results(self):
+    def report(self):
         with open(os.path.join(self.results_dir, "results.json")) as f:
             return json.load(f)
+
+    def results(self):
+        return self.report()["tasks"]
 
     @needs_neon
     def test_pass(self):
@@ -223,10 +230,34 @@ class EvalTest(unittest.TestCase):
         self.assertNotIn("--model", run.claude_command("s", None))
 
     @needs_neon
-    def test_model_recorded_in_results(self):
+    def test_model_and_version_recorded(self):
         self.add_task("a")
         self.main(["--model", "opus"])
-        self.assertEqual(self.results()[0]["model"], "opus")
+        report = self.report()
+        self.assertEqual(report["model"], "opus")
+        self.assertEqual(report["claude_version"], "9.9.9")
+
+    @needs_neon
+    def test_model_defaults_to_default(self):
+        self.add_task("a")
+        self.main([])
+        self.assertEqual(self.report()["model"], "default")
+
+    def test_claude_version_reads_cli(self):
+        done = subprocess.CompletedProcess([], 0, stdout="2.1.0 (Claude Code)\n", stderr="")
+        with mock.patch.object(run.subprocess, "run", return_value=done) as m:
+            self.assertEqual(REAL_CLAUDE_VERSION(), "2.1.0 (Claude Code)")
+        self.assertEqual(m.call_args.args[0], ["claude", "--version"])
+
+    def test_claude_version_failure_fails_loudly(self):
+        failed = subprocess.CompletedProcess([], 1, stdout="", stderr="broken")
+        err = io.StringIO()
+        with mock.patch.object(run.subprocess, "run", return_value=failed):
+            with contextlib.redirect_stderr(err):
+                with self.assertRaises(SystemExit) as cm:
+                    REAL_CLAUDE_VERSION()
+        self.assertEqual(cm.exception.code, 1)
+        self.assertIn("claude --version", err.getvalue())
 
     @needs_neon
     def test_name_filter(self):

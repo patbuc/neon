@@ -63,6 +63,19 @@ def ask_claude(task, system_prompt, prompt, model):
     return result.stdout
 
 
+def claude_version():
+    try:
+        result = subprocess.run(
+            ["claude", "--version"], capture_output=True, text=True
+        )
+    except OSError as e:
+        fail(f"claude --version failed: {e}")
+    if result.returncode != 0:
+        output = result.stderr.strip() or result.stdout.strip()
+        fail(f"claude --version failed: {output}")
+    return result.stdout.strip()
+
+
 def unwrap_fence(reply):
     match = FENCE.match(reply)
     return match.group(1) if match else reply
@@ -117,10 +130,7 @@ def run_task(name, system_prompt, model):
     with open(program_path, "w") as f:
         f.write(program)
     result, detail = classify(program_path, expected)
-    entry = {"task": name, "result": result, "detail": detail}
-    if model:
-        entry["model"] = model
-    return entry
+    return {"task": name, "result": result, "detail": detail}
 
 
 def main(argv=None):
@@ -133,12 +143,18 @@ def main(argv=None):
         fail(f"{NEON_BIN} not found; run `cargo build --release` first")
     tasks = find_tasks(args.names)
     system_prompt = read(SKILL_PATH)
+    version = claude_version()
     os.makedirs(RESULTS_DIR, exist_ok=True)
 
     results = [run_task(name, system_prompt, args.model) for name in tasks]
 
+    report = {
+        "model": args.model or "default",
+        "claude_version": version,
+        "tasks": results,
+    }
     with open(os.path.join(RESULTS_DIR, "results.json"), "w") as f:
-        json.dump(results, f, indent=2)
+        json.dump(report, f, indent=2)
     print("| Task | Result | Detail |")
     print("|---|---|---|")
     for r in results:
