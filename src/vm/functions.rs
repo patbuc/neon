@@ -476,6 +476,10 @@ impl VirtualMachine {
                 self.symbol_name(method_symbol),
                 type_name
             ),
+            None if matches!(receiver, Value::Nil) => format!(
+                "Cannot call method '{}' on nil",
+                self.symbol_name(method_symbol)
+            ),
             None => "Cannot determine type of receiver for method call".to_string(),
         }))
     }
