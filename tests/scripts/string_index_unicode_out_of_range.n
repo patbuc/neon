@@ -1,0 +1,7 @@
+// Expected:
+// before
+
+// Expected runtime error: String index out of bounds: index 5 (normalized: 5) on string of length 5.
+
+print("before")
+print("héllo"[5])

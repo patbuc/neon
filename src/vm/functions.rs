@@ -2453,17 +2453,28 @@ impl VirtualMachine {
                 Ok(())
             }
             Value::String(s) => {
-                let len = s.chars().count() as i64;
+                let len = if s.is_ascii_only() {
+                    s.len()
+                } else {
+                    s.chars().count()
+                } as i64;
                 let actual_index = normalize_index(index_value, len, "String")
                     .map_err(|m| self.runtime_error(m))?;
 
-                let ch = s.chars().nth(actual_index).ok_or_else(|| {
-                    self.runtime_error(format!(
-                        "String index out of bounds: index {} (normalized: {}) on string of length {}.",
-                        actual_index, actual_index, len
-                    ))
-                })?;
-                self.push(string!(ch.to_string()));
+                let ch = if s.is_ascii_only() {
+                    s[actual_index..=actual_index].to_string()
+                } else {
+                    s.chars()
+                        .nth(actual_index)
+                        .map(|c| c.to_string())
+                        .ok_or_else(|| {
+                            self.runtime_error(format!(
+                                "String index out of bounds: index {} (normalized: {}) on string of length {}.",
+                                actual_index, actual_index, len
+                            ))
+                        })?
+                };
+                self.push(string!(ch));
                 Ok(())
             }
             _ => Err(self.runtime_error(format!(
