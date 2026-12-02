@@ -263,5 +263,21 @@ class EvalTest(unittest.TestCase):
         ask.assert_not_called()
 
 
+class RealTasksTest(unittest.TestCase):
+    def test_task_files(self):
+        tasks_dir = os.path.join(EVALS_DIR, "tasks")
+        names = sorted(os.listdir(tasks_dir))
+        self.assertGreaterEqual(len(names), 20)
+        for name in names:
+            task_dir = os.path.join(tasks_dir, name)
+            self.assertEqual(
+                sorted(os.listdir(task_dir)), ["expected.txt", "prompt.md"], name
+            )
+            for file in os.listdir(task_dir):
+                self.assertGreater(
+                    os.path.getsize(os.path.join(task_dir, file)), 0, f"{name}/{file}"
+                )
+
+
 if __name__ == "__main__":
     unittest.main()
