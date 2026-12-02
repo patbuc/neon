@@ -293,6 +293,10 @@ class EvalTest(unittest.TestCase):
     @needs_neon
     def test_program_runs_in_results_dir(self):
         self.add_task("a", expected="")
+        cwd = tempfile.TemporaryDirectory()
+        self.addCleanup(cwd.cleanup)
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(cwd.name)
         self.main([], 'use "std/file"\nfile.open("stray.txt").write("x")\n')
         self.assertTrue(os.path.exists(os.path.join(self.results_dir, "stray.txt")))
 
@@ -304,6 +308,15 @@ class EvalTest(unittest.TestCase):
         self.main(["b"])
         self.assertFalse(os.path.exists(os.path.join(self.results_dir, "a.n")))
         self.assertTrue(os.path.exists(os.path.join(self.results_dir, "b.n")))
+
+    def test_clear_failure_aborts(self):
+        self.add_task("a")
+        os.makedirs(self.results_dir)
+        with mock.patch.object(run.shutil, "rmtree", side_effect=PermissionError):
+            with mock.patch.object(run, "ask_claude") as ask:
+                with self.assertRaises(PermissionError):
+                    run.main([])
+        ask.assert_not_called()
 
     @needs_neon
     def test_files_written(self):

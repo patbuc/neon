@@ -87,7 +87,6 @@ def compile_error_codes(path):
         [NEON_BIN, "--check", "--json", path],
         capture_output=True,
         text=True,
-        cwd=RESULTS_DIR,
     )
     return ", ".join(e["code"] for e in json.loads(result.stdout))
 
