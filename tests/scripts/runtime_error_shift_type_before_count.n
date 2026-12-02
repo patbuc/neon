@@ -1,0 +1,7 @@
+// Expected:
+// before
+
+// Expected runtime error: Operands of '<<' must be numbers, got string and number
+
+print("before")
+print("x" << 64)

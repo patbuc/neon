@@ -1178,7 +1178,7 @@ impl VirtualMachine {
 
     #[inline(always)]
     #[allow(clippy::expect_used)]
-    fn binary_bitwise_op(&mut self, op: &str, f: impl Fn(i64, i64) -> i64) -> OpResult {
+    fn binary_bitwise_op(&mut self, op: &str, f: impl Fn(i64, i64) -> Option<i64>) -> OpResult {
         // [.., a, b] -> [.., result]
         let b = self.pop();
         let a = match Self::as_bitwise_operand(
@@ -1190,7 +1190,10 @@ impl VirtualMachine {
             None => return Err(self.binary_number_op_error(op, &b)),
         };
         let result = match Self::as_bitwise_operand(&b) {
-            Some(bi) => f(a, bi),
+            Some(bi) => match f(a, bi) {
+                Some(result) => result,
+                None => return Err(self.shift_count_error(bi, op)),
+            },
             None => return Err(self.binary_number_op_error(op, &b)),
         };
         std::mem::forget(b);
@@ -1203,30 +1206,18 @@ impl VirtualMachine {
     }
 
     #[inline(always)]
-    fn shift_op(&mut self, op: &str, f: impl Fn(i64, u32) -> i64) -> OpResult {
-        // [.., a, count] -> [.., result]
-        if let Some(count) = Self::as_bitwise_operand(self.peek(0)) {
-            if !(0..64).contains(&count) {
-                return Err(self.shift_count_error(count, op));
-            }
-            return self.binary_bitwise_op(op, |a, _| f(a, count as u32));
-        }
-        self.binary_bitwise_op(op, |a, _| a)
-    }
-
-    #[inline(always)]
     pub(in crate::vm) fn op_bitwise_and(&mut self) -> OpResult {
-        self.binary_bitwise_op("&", |a, b| a & b)
+        self.binary_bitwise_op("&", |a, b| Some(a & b))
     }
 
     #[inline(always)]
     pub(in crate::vm) fn op_bitwise_or(&mut self) -> OpResult {
-        self.binary_bitwise_op("|", |a, b| a | b)
+        self.binary_bitwise_op("|", |a, b| Some(a | b))
     }
 
     #[inline(always)]
     pub(in crate::vm) fn op_bitwise_xor(&mut self) -> OpResult {
-        self.binary_bitwise_op("^", |a, b| a ^ b)
+        self.binary_bitwise_op("^", |a, b| Some(a ^ b))
     }
 
     #[inline(always)]
@@ -1241,12 +1232,16 @@ impl VirtualMachine {
 
     #[inline(always)]
     pub(in crate::vm) fn op_left_shift(&mut self) -> OpResult {
-        self.shift_op("<<", |a, count| a << count)
+        self.binary_bitwise_op("<<", |a, count| {
+            (0..64).contains(&count).then(|| a << count)
+        })
     }
 
     #[inline(always)]
     pub(in crate::vm) fn op_right_shift(&mut self) -> OpResult {
-        self.shift_op(">>", |a, count| a >> count)
+        self.binary_bitwise_op(">>", |a, count| {
+            (0..64).contains(&count).then(|| a >> count)
+        })
     }
 
     #[inline(always)]
