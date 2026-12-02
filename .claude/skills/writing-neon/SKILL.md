@@ -212,7 +212,8 @@ file.n`; the same hook runs it after the compile check and blocks on an unformat
   strings; an out-of-range index is a runtime error. Strings are immutable, so `s[0] = "x"` is a runtime
   error too. `for ch in s` and `s.chars()` iterate the same way.
 - A range index slices an array or string and returns a copy, like `slice`/`substring`: `a[1..3]`,
-  `s[1..=3]`. Negative bounds count from the end (an inclusive `-1` runs through the last element).
+  `s[1..=3]`. Negative bounds count from the end (an inclusive `-1` runs through the last element). Inside the brackets a bound may be omitted: `a[1..]`,
+  `a[..2]`, `a[..=2]`, `a[..]`; `..=` needs its end, and `1..` outside an index is a compile error.
   Assigning to a range index is a runtime error.
 - Ranges: `1..10` excludes the end, `1..=10` includes it. They're immutable. `r.step(k)` returns an array
   every k-th value; a negative `k` counts down (`(5..0).step(-1)` is `[5, 4, 3, 2, 1]`).

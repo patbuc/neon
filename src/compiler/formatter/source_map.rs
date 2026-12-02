@@ -134,9 +134,17 @@ impl SourceMap {
             | Expr::Function { location, .. }
             | Expr::If { location, .. }
             | Expr::Yield { location, .. }
+            | Expr::OpenRange {
+                start: None,
+                location,
+                ..
+            }
             | Expr::Match { location, .. } => self.at(location),
             Expr::Binary { left, .. } => self.first_token(left),
             Expr::Range { start, .. } => self.first_token(start),
+            Expr::OpenRange {
+                start: Some(start), ..
+            } => self.first_token(start),
             Expr::Call { callee, .. } | Expr::StructUpdate { callee, .. } => {
                 self.first_token(callee)
             }
@@ -159,6 +167,11 @@ impl SourceMap {
             | Expr::Boolean { location, .. }
             | Expr::Nil { location }
             | Expr::Variable { location, .. }
+            | Expr::OpenRange {
+                end: None,
+                location,
+                ..
+            }
             | Expr::Grouping { location, .. } => self.at(location),
             Expr::StringInterpolation { location, .. }
             | Expr::MapLiteral { location, .. }
@@ -186,6 +199,7 @@ impl SourceMap {
             | Expr::CompoundAssignIndex { value, .. } => self.last_token(value),
             Expr::Binary { right, .. } => self.last_token(right),
             Expr::Range { end, .. } => self.last_token(end),
+            Expr::OpenRange { end: Some(end), .. } => self.last_token(end),
             Expr::Unary { operand, .. } => self.last_token(operand),
             Expr::Yield { value, location } => match value {
                 Some(value) => self.last_token(value),

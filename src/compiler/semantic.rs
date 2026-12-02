@@ -963,7 +963,7 @@ impl SemanticAnalyzer {
             Expr::MapLiteral { .. } => Some(StaticType::Map),
             Expr::SetLiteral { .. } => Some(StaticType::Set),
             Expr::Nil { .. } => Some(StaticType::Nil),
-            Expr::Range { .. } => Some(StaticType::Range),
+            Expr::Range { .. } | Expr::OpenRange { .. } => Some(StaticType::Range),
 
             // Variable lookup
             Expr::Variable { name, .. } => self.lookup_type(name),
@@ -1557,6 +1557,11 @@ impl SemanticAnalyzer {
             }
             Expr::Range { start, end, .. } => {
                 self.resolve_range_expr(start, end);
+            }
+            Expr::OpenRange { start, end, .. } => {
+                for bound in [start, end].into_iter().flatten() {
+                    self.resolve_expr(bound);
+                }
             }
             Expr::Conditional {
                 condition,
@@ -3333,6 +3338,7 @@ impl SemanticAnalyzer {
             | Expr::Function { location, .. }
             | Expr::Yield { location, .. }
             | Expr::If { location, .. }
+            | Expr::OpenRange { location, .. }
             | Expr::Match { location, .. } => *location,
         }
     }
@@ -4172,6 +4178,10 @@ fn expr_references_it(expr: &Expr) -> bool {
             ..
         } => expr_references_it(object) || expr_references_it(index) || expr_references_it(value),
         Expr::Range { start, end, .. } => expr_references_it(start) || expr_references_it(end),
+        Expr::OpenRange { start, end, .. } => [start, end]
+            .into_iter()
+            .flatten()
+            .any(|bound| expr_references_it(bound)),
         Expr::Yield { value, .. } => value.as_deref().is_some_and(expr_references_it),
         Expr::Conditional {
             condition,

@@ -202,6 +202,11 @@ mod resolutions {
                 index_expr(start, idx);
                 index_expr(end, idx);
             }
+            Expr::OpenRange { start, end, .. } => {
+                for bound in [start, end].into_iter().flatten() {
+                    index_expr(bound, idx);
+                }
+            }
             Expr::Conditional {
                 condition,
                 then_expr,
