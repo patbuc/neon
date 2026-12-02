@@ -35,6 +35,7 @@ BENCHMARKS = {
     "list": 250,
     "mandelbrot": 500,
     "bfs": 700,
+    "string_index": 1000000,
 }
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
