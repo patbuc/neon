@@ -1,0 +1,11 @@
+// Expected:
+// before
+
+// Expected runtime error: Expected 1 arguments but got 0 for 'anonymous'.
+
+fn call0(f) {
+    f()
+}
+
+print("before")
+call0 { it }

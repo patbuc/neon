@@ -656,6 +656,9 @@ pub struct ObjFunction {
     pub arity: u8,
     pub chunk: Rc<Chunk>,
     pub is_generator: bool,
+    /// Set for a trailing block without a `->` header, which drops arguments
+    /// beyond its arity instead of raising an arity error.
+    pub ignores_extra_args: bool,
 }
 
 /// A function bundled with the values it closes over. This is the only
@@ -924,6 +927,7 @@ impl Value {
         name: String,
         arity: u8,
         is_generator: bool,
+        ignores_extra_args: bool,
         mut chunk: Chunk,
     ) -> Self {
         chunk.decode();
@@ -932,6 +936,7 @@ impl Value {
             arity,
             chunk: Rc::new(chunk),
             is_generator,
+            ignores_extra_args,
         }))
     }
 

@@ -861,6 +861,7 @@ impl<'a> CodeGenerator<'a> {
             name.to_string(),
             arity as u8,
             resolutions.function(id).is_generator,
+            resolutions.function(id).ignores_extra_args,
             compiler.chunk,
         )
     }

@@ -66,7 +66,9 @@ file.n`; the same hook runs it after the compile check and blocks on an unformat
   free `it` (a block with its own `it` — a parameter or `val`/`var it` —
   doesn't; nested blocks each bind their own `it`; a `for it in ...` loop
   variable only exists inside that loop's body); a block that mentions no
-  `it` takes zero params. `return` inside returns from the block. Not
+  `it` takes zero params. A headerless block drops extra arguments
+  (`(0..3).map { [] }` is fine) but still errors on too few; named
+  functions, `fn` literals and blocks with a header stay strict. `return` inside returns from the block. Not
   allowed in `if`/`while` conditions or a `for ... in` collection —
   parenthesize the call instead.
 - Struct fields are listed one per line as `val x` or `var y`, no commas or

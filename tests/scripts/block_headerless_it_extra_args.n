@@ -1,0 +1,6 @@
+// Expected:
+// true
+// false
+
+print({"a": 1}.every { it == "a" })
+print({"a": 1}.every { it == "b" })

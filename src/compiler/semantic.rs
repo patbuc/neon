@@ -1964,7 +1964,10 @@ impl SemanticAnalyzer {
     ) {
         // Enter function scope
         self.enter_scope();
-        self.function_frames.push(FunctionResolution::default());
+        self.function_frames.push(FunctionResolution {
+            ignores_extra_args: implicit_it,
+            ..FunctionResolution::default()
+        });
 
         // A loop enclosing this declaration must not let break/continue
         // inside the function body see themselves as inside that loop.

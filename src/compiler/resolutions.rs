@@ -33,6 +33,8 @@ pub struct FunctionResolution {
     pub upvalues: Vec<Capture>,
     /// Whether the function's own body contains a `yield`.
     pub is_generator: bool,
+    /// Whether the function is a trailing block without a `->` header.
+    pub ignores_extra_args: bool,
 }
 
 /// Interns field, method, and type names into dense `u16` ids shared by
