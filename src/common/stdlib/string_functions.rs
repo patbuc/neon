@@ -584,7 +584,8 @@ pub fn native_string_lines(args: &[Value]) -> Result<Value, String> {
 }
 
 /// Native implementation of String.ints()
-/// Returns every match of `-?\d+` (ASCII digits) as an Int
+/// Returns every run of ASCII digits as an Int. A `-` right before the run is
+/// its sign unless the character before the `-` is also a digit.
 pub fn native_string_ints(args: &[Value]) -> Result<Value, String> {
     if args.len() != 1 {
         return Err(format!(
@@ -602,11 +603,8 @@ pub fn native_string_ints(args: &[Value]) -> Result<Value, String> {
             i += 1;
             continue;
         }
-        let start = if i > 0 && bytes[i - 1] == b'-' {
-            i - 1
-        } else {
-            i
-        };
+        let is_signed = i > 0 && bytes[i - 1] == b'-' && !(i > 1 && bytes[i - 2].is_ascii_digit());
+        let start = if is_signed { i - 1 } else { i };
         let mut end = i;
         while end < bytes.len() && bytes[end].is_ascii_digit() {
             end += 1;

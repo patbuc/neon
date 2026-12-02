@@ -505,7 +505,17 @@ fn test_string_ints_in_order() {
 
 #[test]
 fn test_string_ints_minus_before_digit() {
-    assert_eq!("[1, -2]", run_output(r#"print("1-2".ints())"#));
+    assert_eq!("[-3, 5]", run_output(r#"print("x=-3, y=5".ints())"#));
+    assert_eq!("[3, -5]", run_output(r#"print("3 -5".ints())"#));
+    assert_eq!("[-7]", run_output(r#"print("-7".ints())"#));
+    assert_eq!("[-7, -8]", run_output(r#"print("a-7 --8".ints())"#));
+}
+
+#[test]
+fn test_string_ints_dash_after_digit() {
+    assert_eq!("[1, 2]", run_output(r#"print("1-2".ints())"#));
+    assert_eq!("[2, 4, 6, 8]", run_output(r#"print("2-4,6-8".ints())"#));
+    assert_eq!("[10, 20, 30]", run_output(r#"print("10-20-30".ints())"#));
 }
 
 #[test]
