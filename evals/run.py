@@ -83,7 +83,10 @@ def unwrap_fence(reply):
 
 def compile_error_codes(path):
     result = subprocess.run(
-        [NEON_BIN, "--check", "--json", path], capture_output=True, text=True
+        [NEON_BIN, "--check", "--json", path],
+        capture_output=True,
+        text=True,
+        cwd=RESULTS_DIR,
     )
     return ", ".join(e["code"] for e in json.loads(result.stdout))
 
@@ -106,6 +109,7 @@ def classify(program_path, expected):
             capture_output=True,
             text=True,
             timeout=TIMEOUT_SECONDS,
+            cwd=RESULTS_DIR,
         )
     except subprocess.TimeoutExpired:
         return "timeout", f"over {TIMEOUT_SECONDS}s"

@@ -291,6 +291,12 @@ class EvalTest(unittest.TestCase):
         self.assertEqual(out.splitlines()[-1], "0/1 passed")
 
     @needs_neon
+    def test_program_runs_in_results_dir(self):
+        self.add_task("a", expected="")
+        self.main([], 'use "std/file"\nfile.open("stray.txt").write("x")\n')
+        self.assertTrue(os.path.exists(os.path.join(self.results_dir, "stray.txt")))
+
+    @needs_neon
     def test_files_written(self):
         self.add_task("a")
         self.main([])
