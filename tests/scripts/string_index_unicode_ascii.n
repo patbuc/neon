@@ -1,0 +1,38 @@
+// Expected:
+// é
+// ll
+// 5
+// 233
+// c
+// bc
+// b
+// c
+// abc
+//
+// ab
+// 98
+// 99
+// 3
+// éllo
+// éllo
+// héllo
+// é
+
+print("héllo"[1])
+print("héllo"[2..4])
+print("héllo".size())
+print("héllo".charCodeAt(1))
+print("abc"[-1])
+print("abc"[1..])
+print("abc"[1..=1])
+print("abc"[-1..])
+print("abcd".substring(-10, 3).substring(0, 100))
+print("abc".substring(2, 1))
+print("abc".substring(-100, -1))
+print("abc".charCodeAt(1))
+print("abc".charCodeAt(-1))
+print("abc".size())
+print("héllo"[1..])
+print("héllo".substring(1, 5))
+print("héllo".substring(0, 99))
+print("hé"[1..])

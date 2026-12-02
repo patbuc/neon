@@ -306,7 +306,8 @@ enforces these edges in `cargo test`.
 
 - Scalars (Number, Int, Boolean, Nil) are stored inline
 - Every heap variant (String, Function, Closure, NativeFunction, Struct, Instance, Array, Map, Set, File, Range, Deque, EnumVariant) holds a single `Rc`; collections and instances use `Rc<RefCell<..>>` for interior mutability
-- Strings are `Rc<String>` so `Value` stays 16 bytes
+- Strings are `Rc<ObjString>` (the text plus an `is_ascii_only` flag computed once at construction; `Deref` to `String`) so
+  `Value` stays 16 bytes; build one with `ObjString::new` or `string!`
 - `Uninitialized` marks a hoisted global/block-level slot before its declaration runs
 - Range is an immutable `Rc<ObjRange>` of integer bounds; for-in iterates it without allocating an array
 - Generator is an `Rc<ObjGenerator>`: a function whose own body has `yield` (`ObjFunction.is_generator`) returns one

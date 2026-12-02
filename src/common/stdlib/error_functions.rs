@@ -1,6 +1,5 @@
 use crate::common::Value;
-use crate::{extract_arg, extract_receiver};
-use std::rc::Rc;
+use crate::{extract_arg, extract_receiver, string};
 
 /// Native implementation of Error(message)
 pub fn native_error_constructor(args: &[Value]) -> Result<Value, String> {
@@ -17,5 +16,5 @@ pub fn native_error_trace(args: &[Value]) -> Result<Value, String> {
         .get()
         .map(|at| at.trace())
         .unwrap_or_default();
-    Ok(Value::String(Rc::new(trace)))
+    Ok(string!(trace))
 }

@@ -4,7 +4,7 @@ use crate::common::{
     MapKey, NativeCallError, Numeric, SeenPairs, Value, compare_array_elements, compare_numeric,
     compare_ordered,
 };
-use crate::{extract_arg, extract_receiver, extract_string_value, is_false_like};
+use crate::{extract_arg, extract_receiver, extract_string_value, is_false_like, string};
 use indexmap::IndexMap;
 use std::cell::RefCell;
 use std::collections::BTreeSet;
@@ -807,7 +807,7 @@ pub fn native_array_join(args: &[Value]) -> Result<Value, String> {
     let parts: Vec<String> = array.iter().map(|v| format!("{}", v)).collect();
     let result = parts.join(delimiter);
 
-    Ok(Value::String(std::rc::Rc::new(result)))
+    Ok(string!(result))
 }
 
 /// Native implementation of Array.indexOf(element)

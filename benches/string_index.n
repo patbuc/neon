@@ -1,0 +1,18 @@
+// Expected:
+// 670907650
+
+use "std/math"
+
+val n = args.size() > 0 ? args[0].toInt() : 200
+
+val base = "the quick brown fox jumps over the lazy dog 0123456789 "
+val text = base.repeat(math.div(n, base.size()) + 1)[0..n]
+
+var checksum = 0
+for i in 0..n - 4 {
+    val c = text[i]
+    val t = text[i..i + 4]
+    checksum = (checksum * 31 + c.charCodeAt(0) + t.charCodeAt(3)) % 1000000007
+}
+
+print(checksum)

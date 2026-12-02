@@ -1,6 +1,6 @@
 use crate::common::Value;
 use crate::common::static_type::StaticType;
-use std::rc::Rc;
+use crate::string;
 
 pub(crate) mod array_functions;
 pub(crate) mod boolean_functions;
@@ -48,9 +48,6 @@ pub fn create_builtin_objects(args: Vec<String>) -> Vec<Value> {
 }
 
 fn create_args_array(args: &[String]) -> Value {
-    let elements: Vec<Value> = args
-        .iter()
-        .map(|arg| Value::String(Rc::new(arg.clone())))
-        .collect();
+    let elements: Vec<Value> = args.iter().map(|arg| string!(arg.clone())).collect();
     Value::new_array(elements)
 }

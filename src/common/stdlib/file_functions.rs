@@ -1,6 +1,5 @@
 use crate::common::Value;
-use crate::{extract_arg, extract_receiver, extract_string_value};
-use std::rc::Rc;
+use crate::{extract_arg, extract_receiver, extract_string_value, string};
 
 /// Native implementation of file.open(path)
 /// Creates a new File object with the given path
@@ -32,7 +31,7 @@ pub fn native_file_read(args: &[Value]) -> Result<Value, String> {
     match std::fs::read_to_string(file_path.as_ref()) {
         Ok(contents) => {
             // Return the contents as a String value
-            Ok(Value::String(Rc::new(contents)))
+            Ok(string!(contents))
         }
         Err(e) => {
             // Return descriptive error message based on error kind
@@ -69,10 +68,7 @@ pub fn native_file_read_lines(args: &[Value]) -> Result<Value, String> {
     match std::fs::read_to_string(file_path.as_ref()) {
         Ok(contents) => {
             // Split by lines - this automatically strips \n and \r\n line endings
-            let lines: Vec<Value> = contents
-                .lines()
-                .map(|line| Value::String(Rc::new(line.to_string())))
-                .collect();
+            let lines: Vec<Value> = contents.lines().map(|line| string!(line)).collect();
 
             // Return an array of string values
             Ok(Value::new_array(lines))

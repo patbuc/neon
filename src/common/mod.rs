@@ -4,7 +4,8 @@ use ordered_float::OrderedFloat;
 use std::cell::{Cell, OnceCell, RefCell};
 use std::cmp::Reverse;
 use std::collections::{BTreeSet, BinaryHeap, VecDeque};
-use std::fmt::{Display, Formatter};
+use std::fmt::{Debug, Display, Formatter};
+use std::ops::Deref;
 use std::rc::Rc;
 
 pub mod chunk;
@@ -94,9 +95,55 @@ pub struct LineInfo {
     pub column: u32,
 }
 
+/// An immutable string and whether it is all ASCII, decided once at construction.
+#[derive(PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct ObjString {
+    text: String,
+    is_ascii: bool,
+}
+
+impl ObjString {
+    pub fn new(text: String) -> Self {
+        let is_ascii = text.is_ascii();
+        ObjString { text, is_ascii }
+    }
+
+    pub fn is_ascii_only(&self) -> bool {
+        self.is_ascii
+    }
+
+    pub fn char_len(&self) -> usize {
+        if self.is_ascii {
+            self.text.len()
+        } else {
+            self.text.chars().count()
+        }
+    }
+}
+
+impl Deref for ObjString {
+    type Target = String;
+
+    fn deref(&self) -> &String {
+        &self.text
+    }
+}
+
+impl Debug for ObjString {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        Debug::fmt(&self.text, f)
+    }
+}
+
+impl Display for ObjString {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        Display::fmt(&self.text, f)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum MapKey {
-    String(Rc<String>),
+    String(Rc<ObjString>),
     Int(i64),
     Number(OrderedFloat<f64>),
     Boolean(bool),
@@ -490,7 +537,7 @@ pub enum Value {
     /// until its declaration runs; GetGlobal, SetGlobal, and CheckInitialized
     /// turn reading it into a runtime error.
     Uninitialized(Rc<String>),
-    String(Rc<String>),
+    String(Rc<ObjString>),
     Function(Rc<ObjFunction>),
     Closure(Rc<ObjClosure>),
     NativeFunction(Rc<ObjNativeFunction>),

@@ -1,7 +1,7 @@
 use crate::common::chunk::Instr;
 use crate::common::opcodes::OpCode;
 use crate::common::{Chunk, Value};
-use std::rc::Rc;
+use crate::string;
 
 #[test]
 fn instr_fits_in_eight_bytes() {
@@ -801,7 +801,7 @@ fn a_literal_left_operand_decodes_without_a_local_fusion() {
 #[test]
 fn a_string_constant_followed_by_add_decodes_unfused() {
     let mut chunk = Chunk::new("string add");
-    let index = chunk.write_constant(Value::String(Rc::new("a".to_string())), 2, 1) as u16;
+    let index = chunk.write_constant(string!("a"), 2, 1) as u16;
     chunk.write_op_code(OpCode::Add, 3, 1);
     chunk.write_op_code(OpCode::Return, 4, 1);
 
