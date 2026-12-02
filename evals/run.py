@@ -55,7 +55,8 @@ def ask_claude(task, system_prompt, prompt, model):
     except OSError as e:
         fail(f"claude call failed for task {task}: {e}")
     if result.returncode != 0:
-        fail(f"claude call failed for task {task}: {result.stderr.strip()}")
+        output = result.stderr.strip() or result.stdout.strip()
+        fail(f"claude call failed for task {task}: {output}")
     return result.stdout
 
 

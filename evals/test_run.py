@@ -240,6 +240,16 @@ class EvalTest(unittest.TestCase):
         self.assertEqual(cm.exception.code, 1)
         self.assertIn("taskname", err.getvalue())
 
+    def test_claude_failure_shows_stdout(self):
+        self.add_task("taskname")
+        failed = subprocess.CompletedProcess([], 1, stdout="Not logged in", stderr="")
+        err = io.StringIO()
+        with mock.patch.object(run.subprocess, "run", return_value=failed):
+            with contextlib.redirect_stderr(err):
+                with self.assertRaises(SystemExit):
+                    run.main([])
+        self.assertIn("Not logged in", err.getvalue())
+
     def test_claude_oserror_names_task(self):
         self.add_task("taskname")
         err = io.StringIO()
