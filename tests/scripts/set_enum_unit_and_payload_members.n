@@ -1,0 +1,29 @@
+// Expected:
+// 5
+// true
+// true
+// true
+// false
+// false
+// true
+// [Alpha.Two(2), Beta.Two(1), Beta.Two(2)]
+
+enum Beta {
+    One
+    Two(n)
+}
+
+enum Alpha {
+    One
+    Two(n)
+}
+
+val items = #{Beta.Two(2), Alpha.Two(2), Beta.One, Beta.Two(1), Alpha.One, Beta.Two(2), Alpha.One}
+print(items.size())
+print(items.contains(Beta.Two(1)))
+print(items.contains(Alpha.Two(2)))
+print(items.contains(Alpha.One))
+print(items.contains(Alpha.Two(1)))
+print(items.contains(Beta.Two(3)))
+print(items == #{Alpha.One, Beta.One, Alpha.Two(2), Beta.Two(1), Beta.Two(2)})
+print(items.toArray().filter { it != Beta.One && it != Alpha.One }.map { "${it}" }.sorted())

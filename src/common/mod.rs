@@ -1,9 +1,9 @@
 use crate::common::runtime_error::RuntimeError;
-use indexmap::IndexMap;
+use indexmap::{IndexMap, IndexSet};
 use ordered_float::OrderedFloat;
 use std::cell::{Cell, OnceCell, RefCell};
 use std::cmp::Reverse;
-use std::collections::{BTreeSet, BinaryHeap, VecDeque};
+use std::collections::{BinaryHeap, VecDeque};
 use std::fmt::{Debug, Display, Formatter};
 use std::ops::Deref;
 use std::rc::Rc;
@@ -334,61 +334,6 @@ fn write_fields<T: Display>(f: &mut Formatter<'_>, fields: &[T]) -> std::fmt::Re
     write!(f, ")")
 }
 
-/// `MapKey` groups for cross-variant ordering: strings, then numbers
-/// (int and float together), then booleans, then enum variants, then
-/// arrays.
-fn map_key_rank(key: &MapKey) -> u8 {
-    match key {
-        MapKey::String(_) => 0,
-        MapKey::Int(_) | MapKey::Number(_) => 1,
-        MapKey::Boolean(_) => 2,
-        MapKey::EnumVariant(_) => 3,
-        MapKey::Array(_) => 4,
-    }
-}
-
-impl PartialOrd for MapKey {
-    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
-        Some(self.cmp(other))
-    }
-}
-
-impl Ord for MapKey {
-    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
-        use std::cmp::Ordering;
-        match (self, other) {
-            (MapKey::String(a), MapKey::String(b)) => a.cmp(b),
-            (MapKey::Int(a), MapKey::Int(b)) => a.cmp(b),
-            (MapKey::Number(a), MapKey::Number(b)) => a.cmp(b),
-            (MapKey::Int(i), MapKey::Number(n)) => {
-                compare_int_and_float(*i, n.into_inner()).unwrap_or(Ordering::Less)
-            }
-            (MapKey::Number(n), MapKey::Int(i)) => compare_int_and_float(*i, n.into_inner())
-                .map(Ordering::reverse)
-                .unwrap_or(Ordering::Greater),
-            (MapKey::Boolean(a), MapKey::Boolean(b)) => a.cmp(b),
-            (MapKey::EnumVariant(a), MapKey::EnumVariant(b)) => cmp_enum_keys(a, b),
-            (MapKey::Array(a), MapKey::Array(b)) => cmp_arrays(a, b),
-            _ => map_key_rank(self).cmp(&map_key_rank(other)),
-        }
-    }
-}
-
-/// Lexicographic by element `Ord`, then by length (`[T]`'s `Ord`).
-#[inline(never)]
-fn cmp_arrays(a: &[MapKey], b: &[MapKey]) -> std::cmp::Ordering {
-    a.cmp(b)
-}
-
-/// Orders enum variants by `enum_name`, then `ordinal`, then fields.
-#[inline(never)]
-fn cmp_enum_keys(a: &EnumKey, b: &EnumKey) -> std::cmp::Ordering {
-    a.enum_name
-        .cmp(&b.enum_name)
-        .then(a.ordinal.cmp(&b.ordinal))
-        .then_with(|| a.fields.cmp(&b.fields))
-}
-
 /// Compares an `i64` and an `f64` by their exact numeric value (not by
 /// casting the int to a possibly-imprecise float). Returns `None` for NaN.
 pub(crate) fn compare_int_and_float(i: i64, f: f64) -> Option<std::cmp::Ordering> {
@@ -546,7 +491,7 @@ pub enum Value {
     EnumVariant(Rc<ObjEnumVariant>),
     Array(Rc<RefCell<Vec<Value>>>),
     Map(Rc<RefCell<IndexMap<MapKey, Value>>>),
-    Set(Rc<RefCell<BTreeSet<SetKey>>>),
+    Set(Rc<RefCell<IndexSet<SetKey>>>),
     File(Rc<String>),
     Range(Rc<ObjRange>),
     PriorityQueue(Rc<RefCell<ObjPriorityQueue>>),
@@ -1010,7 +955,7 @@ impl Value {
         Value::Map(Rc::new(RefCell::new(entries)))
     }
 
-    pub(crate) fn new_set(elements: BTreeSet<SetKey>) -> Self {
+    pub(crate) fn new_set(elements: IndexSet<SetKey>) -> Self {
         Value::Set(Rc::new(RefCell::new(elements)))
     }
 

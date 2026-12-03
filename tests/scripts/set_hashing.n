@@ -1,0 +1,76 @@
+// Expected:
+// true
+// false
+// false
+// true
+// 2
+// false
+// 2
+// true
+// true
+// true
+// #{3, 2}
+// [1, 2, 3, 4, 5, 6]
+// #{3, 4}
+// #{1, 2}
+// true
+// false
+// 4
+// 4
+// 16
+// [2, 3, 5, 6]
+// [4, 6, 10, 12]
+// [3, 5, 6]
+// true
+// [2, 3, 5, 6]
+// true
+
+val grid = #{}
+val point = [1, 2]
+grid.add(point)
+point.push(3)
+print(grid.contains([1, 2]))
+print(grid.contains(point))
+
+val nums = #{1, 2}
+print(nums.add(1.0))
+print(nums.add(3))
+nums.remove(1)
+print(nums.size())
+print(nums.remove(99))
+print(nums.size())
+
+val forward = #{1, 2, 3}
+val backward = #{3, 2, 1}
+print(forward == backward)
+print(#{1, 2} == #{2, 1})
+print(#{1, 2} != #{2, 3})
+print(nums)
+
+val a = #{1, 2, 3, 4}
+val b = #{3, 4, 5, 6}
+print(a.union(b).toArray().sorted())
+print(a.intersection(b))
+print(a.difference(b))
+print(a.isSubset(a.union(b)))
+print(a.isSubset(b))
+
+val removed = #{1, 2, 3, 4, 5, 6}
+removed.remove(1)
+removed.remove(4)
+print(removed.size())
+var seen = 0
+var total = 0
+for x in removed {
+    seen += 1
+    total += x
+}
+print(seen)
+print(total)
+print(removed.toArray().sorted())
+print(removed.map { it * 2 }.toArray().sorted())
+print(removed.filter { it > 2 }.toArray().sorted())
+val printed = "${removed}"
+print(printed.startsWith("#{") && printed.endsWith("}"))
+print(printed[2..-1].split(", ").map { it.toInt() }.sorted())
+print(removed.toArray().sorted() == [2, 3, 5, 6])

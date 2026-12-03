@@ -32,7 +32,7 @@
 // true
 //
 // Practical example: user permissions
-// #{admin, read, write}
+// #{read, write, admin}
 // true
 // false
 // #{read, write}

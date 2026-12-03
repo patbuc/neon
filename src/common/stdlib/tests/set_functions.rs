@@ -35,6 +35,23 @@ fn test_set_for_in_array_element_fresh_copy() {
     assert_eq!("true\n[1, 2]", vm.get_output());
 }
 
+#[test]
+fn test_set_prints_in_the_same_order_every_run() {
+    let program = r#"
+        val s = #{"b", [2, 1], 7, true, "a", 3.5}
+        s.remove(7)
+        print(s)
+    "#;
+
+    let mut outputs = Vec::new();
+    for _ in 0..2 {
+        let mut vm = VirtualMachine::new();
+        assert_eq!(InterpretResult::Ok, vm.interpret(program.to_string()));
+        outputs.push(vm.get_output());
+    }
+    assert_eq!(outputs[0], outputs[1]);
+}
+
 // ============================================================================
 // Set Functions - Error Cases
 // ============================================================================

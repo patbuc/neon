@@ -10,7 +10,7 @@ use crate::common::{
 use crate::common::{ObjClosure, Upvalue, find_method_entry};
 use crate::vm::{Handler, VirtualMachine};
 use crate::{boolean, int, is_false_like, number, string};
-use indexmap::IndexMap;
+use indexmap::{IndexMap, IndexSet};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -2337,7 +2337,7 @@ impl VirtualMachine {
         let stack_len = self.stack.len();
         let elements_start = stack_len - count;
 
-        let mut set = std::collections::BTreeSet::new();
+        let mut set = IndexSet::new();
         for i in 0..count {
             let element_value = &self.stack[elements_start + i];
 
