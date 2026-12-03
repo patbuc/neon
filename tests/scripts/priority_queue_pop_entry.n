@@ -1,0 +1,31 @@
+// priority_queue_pop_entry.n - popEntry returns [priority, value] in pop order
+
+// Expected:
+// [3, a]
+// 0
+// [1, first]
+// [1, second]
+// [2, third]
+// nil
+// 1 x
+// nil
+
+use "std/pq"
+
+val q = pq.new()
+q.push(3, "a")
+print(q.popEntry())
+print(q.size())
+
+q.push(1, "first")
+q.push(2, "third")
+q.push(1, "second")
+print(q.popEntry())
+print(q.popEntry())
+print(q.popEntry())
+print(q.popEntry())
+
+q.push(1, "x")
+val (cost, node) = q.popEntry()
+print("${cost} ${node}")
+print(q.popEntry())

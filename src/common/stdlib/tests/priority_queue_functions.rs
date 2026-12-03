@@ -165,3 +165,52 @@ fn test_priority_queue_not_a_map_key() {
         vm.interpret(program.to_string())
     );
 }
+
+#[test]
+fn test_priority_queue_pop_entry() {
+    let program = r#"
+        use "std/pq"
+        val queue = pq.new()
+        queue.push(3, "a")
+        queue.push(1.5, "b")
+        print(queue.popEntry())
+        print(queue.size())
+        print(queue.popEntry())
+    "#;
+
+    let mut vm = VirtualMachine::new();
+    assert_eq!(InterpretResult::Ok, vm.interpret(program.to_string()));
+    assert_eq!("[1.5, b]\n1\n[3, a]", vm.get_output());
+}
+
+#[test]
+fn test_priority_queue_pop_entry_empty() {
+    let program = r#"
+        use "std/pq"
+        val queue = pq.new()
+        print(queue.popEntry())
+    "#;
+
+    let mut vm = VirtualMachine::new();
+    assert_eq!(InterpretResult::Ok, vm.interpret(program.to_string()));
+    assert_eq!("nil", vm.get_output());
+}
+
+#[test]
+fn test_priority_queue_pop_entry_wrong_arg_count() {
+    let program = r#"
+        use "std/pq"
+        val queue = pq.new()
+        queue.popEntry(1)
+    "#;
+
+    let mut vm = VirtualMachine::new();
+    assert_eq!(
+        InterpretResult::RuntimeError,
+        vm.interpret(program.to_string())
+    );
+    assert!(
+        vm.get_runtime_errors()
+            .contains("popEntry() expects 0 arguments")
+    );
+}

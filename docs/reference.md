@@ -1447,6 +1447,7 @@ print(arr)                // [1, 2] (order is unspecified)
 - `.push(priority, value)` - Add `value` with the given `priority` (a number); returns `nil`
 - `.pop()` - Remove and return the value with the smallest priority, or `nil` if empty. Equal
   priorities pop in insertion order
+- `.popEntry()` - Like `.pop()`, but returns `[priority, value]`; `nil` if empty
 - `.peek()` - Same as `.pop()` but leaves the queue unchanged
 - `.size()` - Number of entries
 - `.isEmpty()` - Whether the queue has no entries

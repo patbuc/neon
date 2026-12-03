@@ -51,6 +51,24 @@ pub fn native_priority_queue_pop(args: &[Value]) -> Result<Value, String> {
     Ok(pq.borrow_mut().pop().unwrap_or(Value::Nil))
 }
 
+/// Native implementation of PriorityQueue.popEntry(). Like pop(), but returns
+/// `[priority, value]`, or nil if the queue is empty.
+pub fn native_priority_queue_pop_entry(args: &[Value]) -> Result<Value, String> {
+    if args.len() != 1 {
+        return Err(format!(
+            "popEntry() expects 0 arguments (only receiver), got {}",
+            args.len() - 1
+        ));
+    }
+
+    let pq = extract_receiver!(args, PriorityQueue, "popEntry")?;
+    let entry = pq.borrow_mut().pop_entry();
+    Ok(match entry {
+        Some((priority, value)) => Value::new_array(vec![priority.into_value(), value]),
+        None => Value::Nil,
+    })
+}
+
 /// Native implementation of PriorityQueue.peek(). Same as pop() but leaves
 /// the queue unchanged.
 pub fn native_priority_queue_peek(args: &[Value]) -> Result<Value, String> {
