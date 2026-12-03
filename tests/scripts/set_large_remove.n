@@ -1,0 +1,18 @@
+// Expected:
+// 50000
+// 0
+// true
+
+val s = #{}
+for i in 0..50000 {
+    s.add(i)
+}
+print(s.size())
+var allRemoved = true
+for i in 0..50000 {
+    if !s.remove(i) {
+        allRemoved = false
+    }
+}
+print(s.size())
+print(allRemoved)

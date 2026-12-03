@@ -1,7 +1,7 @@
 use crate::common::NativeContext;
 use crate::common::{MapKey, NativeCallError, SetKey, Value};
 use crate::{extract_arg, extract_receiver, is_false_like};
-use std::collections::BTreeSet;
+use indexmap::IndexSet;
 
 /// Native implementation of Set.add(element)
 /// Adds an element to the set, returns true if added (was not present), false otherwise
@@ -39,7 +39,7 @@ pub fn native_set_remove(args: &[Value]) -> Result<Value, String> {
 
     // Remove element from set
     let mut set = set_ref.borrow_mut();
-    let was_removed = set.remove(&key);
+    let was_removed = set.swap_remove(&key);
     Ok(Value::Boolean(was_removed))
 }
 
@@ -114,7 +114,7 @@ pub fn native_set_union(args: &[Value]) -> Result<Value, String> {
 
     let set1 = set1_ref.borrow();
     let set2 = set2_ref.borrow();
-    let union_set: BTreeSet<SetKey> = set1.union(&*set2).cloned().collect();
+    let union_set: IndexSet<SetKey> = set1.union(&*set2).cloned().collect();
 
     Ok(Value::new_set(union_set))
 }
@@ -134,7 +134,7 @@ pub fn native_set_intersection(args: &[Value]) -> Result<Value, String> {
 
     let set1 = set1_ref.borrow();
     let set2 = set2_ref.borrow();
-    let intersection_set: BTreeSet<SetKey> = set1.intersection(&*set2).cloned().collect();
+    let intersection_set: IndexSet<SetKey> = set1.intersection(&*set2).cloned().collect();
 
     Ok(Value::new_set(intersection_set))
 }
@@ -154,7 +154,7 @@ pub fn native_set_difference(args: &[Value]) -> Result<Value, String> {
 
     let set1 = set1_ref.borrow();
     let set2 = set2_ref.borrow();
-    let difference_set: BTreeSet<SetKey> = set1.difference(&*set2).cloned().collect();
+    let difference_set: IndexSet<SetKey> = set1.difference(&*set2).cloned().collect();
 
     Ok(Value::new_set(difference_set))
 }
@@ -217,7 +217,7 @@ pub fn native_set_map(
     args: &[Value],
 ) -> Result<Value, NativeCallError> {
     let (elements, callback) = snapshot_elements(args, "map")?;
-    let mut mapped = BTreeSet::new();
+    let mut mapped = IndexSet::new();
     for element in elements {
         let result = vm.call_value(callback.clone(), &[element.to_value()])?;
         mapped.insert(MapKey::from_value(&result, "set element")?);
@@ -232,7 +232,7 @@ pub fn native_set_filter(
     args: &[Value],
 ) -> Result<Value, NativeCallError> {
     let (elements, callback) = snapshot_elements(args, "filter")?;
-    let mut kept = BTreeSet::new();
+    let mut kept = IndexSet::new();
     for element in elements {
         let result = vm.call_value(callback.clone(), &[element.to_value()])?;
         if !is_false_like!(result) {

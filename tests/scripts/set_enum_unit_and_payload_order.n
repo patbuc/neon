@@ -1,5 +1,5 @@
 // Expected:
-// [Alpha.One, Alpha.Two(2), Beta.One, Beta.Two(1), Beta.Two(2)]
+// [Beta.Two(2), Alpha.Two(2), Beta.One, Beta.Two(1), Alpha.One]
 
 enum Beta {
     One

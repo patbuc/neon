@@ -1,9 +1,9 @@
 use crate::common::*;
 use crate::string;
 use indexmap::IndexMap;
+use indexmap::IndexSet;
 use ordered_float::OrderedFloat;
 use std::cell::RefCell;
-use std::collections::BTreeSet;
 use std::rc::Rc;
 
 fn obj(s: &str) -> Rc<ObjString> {
@@ -178,7 +178,7 @@ fn test_map_with_mixed_value_types() {
 
 #[test]
 fn test_set_creation() {
-    let mut elements = BTreeSet::new();
+    let mut elements = IndexSet::new();
     elements.insert(SetKey::Number(OrderedFloat(1.0)));
     elements.insert(SetKey::Number(OrderedFloat(2.0)));
     elements.insert(SetKey::Number(OrderedFloat(3.0)));
@@ -196,7 +196,7 @@ fn test_set_creation() {
 
 #[test]
 fn test_set_display() {
-    let mut elements = BTreeSet::new();
+    let mut elements = IndexSet::new();
     elements.insert(SetKey::Number(OrderedFloat(1.0)));
     elements.insert(SetKey::Number(OrderedFloat(2.0)));
     elements.insert(SetKey::Number(OrderedFloat(3.0)));
@@ -214,24 +214,24 @@ fn test_set_display() {
 
 #[test]
 fn test_empty_set_display() {
-    let set = Value::new_set(BTreeSet::new());
+    let set = Value::new_set(IndexSet::new());
     let display = format!("{}", set);
     assert_eq!(display, "#{}");
 }
 
 #[test]
 fn test_set_equality() {
-    let mut elements1 = BTreeSet::new();
+    let mut elements1 = IndexSet::new();
     elements1.insert(SetKey::String(obj("a")));
     elements1.insert(SetKey::String(obj("b")));
     let set1 = Value::new_set(elements1);
 
-    let mut elements2 = BTreeSet::new();
+    let mut elements2 = IndexSet::new();
     elements2.insert(SetKey::String(obj("a")));
     elements2.insert(SetKey::String(obj("b")));
     let set2 = Value::new_set(elements2);
 
-    let mut elements3 = BTreeSet::new();
+    let mut elements3 = IndexSet::new();
     elements3.insert(SetKey::String(obj("a")));
     elements3.insert(SetKey::String(obj("c")));
     let set3 = Value::new_set(elements3);
@@ -244,8 +244,20 @@ fn test_set_equality() {
 }
 
 #[test]
+fn set_equality_ignores_order() {
+    let mut forward = IndexSet::new();
+    forward.insert(SetKey::Int(1));
+    forward.insert(SetKey::Int(2));
+    let mut backward = IndexSet::new();
+    backward.insert(SetKey::Int(2));
+    backward.insert(SetKey::Int(1));
+
+    assert_eq!(Value::new_set(forward), Value::new_set(backward));
+}
+
+#[test]
 fn test_set_with_different_key_types() {
-    let mut elements = BTreeSet::new();
+    let mut elements = IndexSet::new();
     elements.insert(SetKey::String(obj("hello")));
     elements.insert(SetKey::Number(OrderedFloat(42.0)));
     elements.insert(SetKey::Boolean(true));
@@ -261,7 +273,7 @@ fn test_set_with_different_key_types() {
 
 #[test]
 fn test_set_uniqueness() {
-    let mut elements = BTreeSet::new();
+    let mut elements = IndexSet::new();
     elements.insert(SetKey::Number(OrderedFloat(1.0)));
     elements.insert(SetKey::Number(OrderedFloat(1.0))); // Duplicate
     elements.insert(SetKey::Number(OrderedFloat(2.0)));
@@ -559,14 +571,14 @@ fn map_key_to_value_int() {
 }
 
 #[test]
-fn set_orders_int_and_float_keys_numerically() {
-    let mut elements = BTreeSet::new();
+fn set_displays_in_insertion_order() {
+    let mut elements = IndexSet::new();
     elements.insert(SetKey::Number(OrderedFloat(2.5)));
     elements.insert(SetKey::Int(1));
     elements.insert(SetKey::Int(3));
 
     let set = Value::new_set(elements);
-    assert_eq!(format!("{}", set), "#{1, 2.5, 3}");
+    assert_eq!(format!("{}", set), "#{2.5, 1, 3}");
 }
 
 #[test]

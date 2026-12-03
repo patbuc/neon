@@ -200,6 +200,8 @@ file.n`; the same hook runs it after the compile check and blocks on an unformat
 
 **Collections**
 - `{}` is an empty map; `#{}` is an empty set; `#{1, 2}` is a set literal.
+- Set order is unspecified (insertion order until a `remove`, which moves the last element into the gap). Sort first
+  (`s.toArray().sorted()`) when a script prints or iterates a set and needs a fixed order; `==` ignores order.
 - Map keys (and set elements) can be strings, numbers, booleans, enum variants (payload fields must be valid keys too), or arrays. An
   array key is compared by value and frozen at insertion: `m[[1, 2]] = 3` then mutating the
   original array doesn't change the stored key, and `m.keys()`/`entries()`/for-in/`Set.toArray()`

@@ -1,9 +1,9 @@
 use crate::common::runtime_error::RuntimeError;
-use indexmap::IndexMap;
+use indexmap::{IndexMap, IndexSet};
 use ordered_float::OrderedFloat;
 use std::cell::{Cell, OnceCell, RefCell};
 use std::cmp::Reverse;
-use std::collections::{BTreeSet, BinaryHeap, VecDeque};
+use std::collections::{BinaryHeap, VecDeque};
 use std::fmt::{Debug, Display, Formatter};
 use std::ops::Deref;
 use std::rc::Rc;
@@ -546,7 +546,7 @@ pub enum Value {
     EnumVariant(Rc<ObjEnumVariant>),
     Array(Rc<RefCell<Vec<Value>>>),
     Map(Rc<RefCell<IndexMap<MapKey, Value>>>),
-    Set(Rc<RefCell<BTreeSet<SetKey>>>),
+    Set(Rc<RefCell<IndexSet<SetKey>>>),
     File(Rc<String>),
     Range(Rc<ObjRange>),
     PriorityQueue(Rc<RefCell<ObjPriorityQueue>>),
@@ -1010,7 +1010,7 @@ impl Value {
         Value::Map(Rc::new(RefCell::new(entries)))
     }
 
-    pub(crate) fn new_set(elements: BTreeSet<SetKey>) -> Self {
+    pub(crate) fn new_set(elements: IndexSet<SetKey>) -> Self {
         Value::Set(Rc::new(RefCell::new(elements)))
     }
 

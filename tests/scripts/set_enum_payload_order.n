@@ -1,5 +1,5 @@
 // Expected:
-// [Shape.Circle(1), Shape.Square]
+// [Shape.Square, Shape.Circle(1)]
 
 enum Shape {
     Circle(radius)

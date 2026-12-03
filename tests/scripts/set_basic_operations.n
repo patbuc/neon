@@ -30,7 +30,7 @@
 // #{1, 3}
 //
 // Mixed type set
-// #{hello, 1, true}
+// #{1, hello, true}
 // true
 // true
 // true

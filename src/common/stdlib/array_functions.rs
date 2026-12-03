@@ -7,7 +7,6 @@ use crate::common::{
 use crate::{extract_arg, extract_receiver, extract_string_value, is_false_like, string};
 use indexmap::IndexMap;
 use std::cell::RefCell;
-use std::collections::BTreeSet;
 use std::convert::Infallible;
 
 /// Native implementation of Array.push(value)
@@ -700,7 +699,7 @@ pub fn native_array_to_set(args: &[Value]) -> Result<Value, String> {
     }
 
     let array_ref = extract_receiver!(args, Array, "toSet")?;
-    let mut set = BTreeSet::new();
+    let mut set = indexmap::IndexSet::new();
     for element in array_ref.borrow().iter() {
         set.insert(MapKey::from_value(element, "set element")?);
     }

@@ -470,7 +470,7 @@ for (key, value) in person {
     print("${key}: ${value}")
 }
 
-// For-in loop over set
+// For-in loop over set (order is unspecified)
 val numbers = #{1, 2, 3}
 for num in numbers {
     print(num)
@@ -1397,6 +1397,10 @@ print(map["a"])           // 1
 
 ### Set Methods
 
+A set is hashed, so its order is unspecified: it is insertion order until a `remove`, which moves the
+last element into the gap. Printing, `toArray`, for-in and the callbacks all use that order. Sort first
+(`s.toArray().sorted()`) when the order matters; `==` ignores order.
+
 - `.add(value)` - Add element (returns true if added, false if duplicate)
 - `.remove(value)` - Remove element (returns true if removed, false if not found)
 - `.contains(value)` - Check if contains value
@@ -1421,7 +1425,7 @@ print(set.size())         // 2
 print(set.contains(1))    // true
 
 val arr = set.toArray()
-print(arr)                // [1, 2] (order may vary)
+print(arr)                // [1, 2] (order is unspecified)
 ```
 
 ### File

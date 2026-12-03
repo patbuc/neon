@@ -2337,7 +2337,7 @@ impl VirtualMachine {
         let stack_len = self.stack.len();
         let elements_start = stack_len - count;
 
-        let mut set = std::collections::BTreeSet::new();
+        let mut set = indexmap::IndexSet::new();
         for i in 0..count {
             let element_value = &self.stack[elements_start + i];
 
