@@ -1,0 +1,20 @@
+// Expected:
+// 4
+// -1
+// -1
+// true
+// true
+// false
+// 3
+// true
+// 2
+
+print("abcabc".indexOf("b", 2))
+print("abc".indexOf("a", 1))
+print("abc".indexOf("a", 9))
+print("oneight".startsWith("eight", 2))
+print("abc".startsWith("c", -1))
+print("abc".startsWith("a", 9))
+print("éaéa".indexOf("a", 2))
+print("éaé".startsWith("aé", 1))
+print("abc".indexOf("c"))

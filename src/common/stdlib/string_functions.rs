@@ -259,13 +259,28 @@ pub fn native_string_trim(args: &[Value]) -> Result<Value, String> {
     Ok(string!(trimmed))
 }
 
-/// Native implementation of String.startsWith(prefix)
-/// Returns true if the string starts with the given prefix
+/// Reads the optional `from` argument of `name` as a character index into a
+/// string of `len` characters. Negative values count from the end, clamped at
+/// 0. Returns None when `from` is past the end.
+fn start_offset(args: &[Value], name: &str, len: usize) -> Result<Option<usize>, String> {
+    let from = match args.get(2) {
+        None => return Ok(Some(0)),
+        Some(Value::Int(from)) => *from,
+        Some(_) => return Err(format!("{}() from must be an integer", name)),
+    };
+    if from < 0 {
+        return Ok(Some((len as i64 + from).max(0) as usize));
+    }
+    Ok(usize::try_from(from).ok().filter(|from| *from <= len))
+}
+
+/// Native implementation of String.startsWith(prefix) / startsWith(prefix, from)
+/// Returns true if the string, from character index `from`, starts with the prefix
 pub fn native_string_starts_with(args: &[Value]) -> Result<Value, String> {
-    if args.len() != 2 {
+    if args.len() != 2 && args.len() != 3 {
         return Err(format!(
-            "startsWith() expects 1 argument (prefix), got {}",
-            args.len() - 1
+            "startsWith() expects 1 or 2 arguments (prefix, from), got {}",
+            args.len().saturating_sub(1)
         ));
     }
 
@@ -275,7 +290,19 @@ pub fn native_string_starts_with(args: &[Value]) -> Result<Value, String> {
     // Extract prefix
     let prefix = extract_string_value!(args, 1, "prefix", "startsWith");
 
-    Ok(Value::Boolean(string.starts_with(prefix)))
+    let Some(from) = start_offset(args, "startsWith", string.char_len())? else {
+        return Ok(Value::Boolean(false));
+    };
+    let byte_from = if string.is_ascii_only() {
+        from
+    } else {
+        string
+            .char_indices()
+            .nth(from)
+            .map_or(string.len(), |(byte, _)| byte)
+    };
+
+    Ok(Value::Boolean(string[byte_from..].starts_with(prefix)))
 }
 
 /// Native implementation of String.endsWith(suffix)
@@ -297,13 +324,14 @@ pub fn native_string_ends_with(args: &[Value]) -> Result<Value, String> {
     Ok(Value::Boolean(string.ends_with(suffix)))
 }
 
-/// Native implementation of String.indexOf(substring)
-/// Returns the index of the first occurrence of substring, or -1 if not found
+/// Native implementation of String.indexOf(substring) / indexOf(substring, from)
+/// Returns the character index of the first occurrence of substring at or after
+/// `from`, or -1 if not found
 pub fn native_string_index_of(args: &[Value]) -> Result<Value, String> {
-    if args.len() != 2 {
+    if args.len() != 2 && args.len() != 3 {
         return Err(format!(
-            "indexOf() expects 1 argument (substring), got {}",
-            args.len() - 1
+            "indexOf() expects 1 or 2 arguments (substring, from), got {}",
+            args.len().saturating_sub(1)
         ));
     }
 
@@ -317,13 +345,17 @@ pub fn native_string_index_of(args: &[Value]) -> Result<Value, String> {
     let chars: Vec<char> = string.chars().collect();
     let substring_chars: Vec<char> = substring.chars().collect();
 
+    let Some(from) = start_offset(args, "indexOf", chars.len())? else {
+        return Ok(Value::Int(-1));
+    };
+
     if substring_chars.is_empty() {
-        return Ok(Value::Int(0));
+        return Ok(Value::Int(from as i64));
     }
 
-    for (i, window) in chars.windows(substring_chars.len()).enumerate() {
+    for (i, window) in chars[from..].windows(substring_chars.len()).enumerate() {
         if window == substring_chars.as_slice() {
-            return Ok(Value::Int(i as i64));
+            return Ok(Value::Int((from + i) as i64));
         }
     }
 

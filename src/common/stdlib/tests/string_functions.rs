@@ -693,3 +693,87 @@ fn test_string_to_int_or_nil_arity_error() {
             .contains("toIntOrNil() expects 0 or 1 arguments (radix), got 2")
     );
 }
+
+#[test]
+fn test_string_index_of_from() {
+    let program = r#"
+        print("abcabc".indexOf("b", 2))
+        print("abc".indexOf("a", 1))
+        print("abc".indexOf("a", 9))
+        print("abcabc".indexOf("b", -3))
+        print("abc".indexOf("a", -9))
+        print("abc".indexOf("", 3))
+        print("abc".indexOf("a", 3))
+        print("abc".indexOf("", 4))
+        print("éaéa".indexOf("a", 2))
+        print("abc".indexOf("b", 0))
+    "#;
+    assert_eq!("4\n-1\n-1\n4\n0\n3\n-1\n-1\n3\n1", run_output(program));
+}
+
+#[test]
+fn test_string_starts_with_from() {
+    let program = r#"
+        print("oneight".startsWith("eight", 2))
+        print("abc".startsWith("c", -1))
+        print("abc".startsWith("a", 9))
+        print("abc".startsWith("a", -9))
+        print("abc".startsWith("", 3))
+        print("abc".startsWith("c", 3))
+        print("abc".startsWith("", 4))
+        print("éaé".startsWith("aé", 1))
+        print("éaé".startsWith("a", 0))
+        print("éaé".startsWith("é", -1))
+        print("abc".startsWith("ab", 0))
+    "#;
+    assert_eq!(
+        "true\ntrue\nfalse\ntrue\ntrue\nfalse\nfalse\ntrue\nfalse\ntrue\ntrue",
+        run_output(program)
+    );
+}
+
+#[test]
+fn test_string_from_not_int_error() {
+    for (source, message) in [
+        (
+            "\"abc\".indexOf(\"a\", \"1\")",
+            "indexOf() from must be an integer",
+        ),
+        (
+            "\"abc\".indexOf(\"a\", 1.5)",
+            "indexOf() from must be an integer",
+        ),
+        (
+            "\"abc\".startsWith(\"a\", nil)",
+            "startsWith() from must be an integer",
+        ),
+    ] {
+        let mut vm = VirtualMachine::new();
+        assert_eq!(
+            InterpretResult::RuntimeError,
+            vm.interpret(source.to_string())
+        );
+        assert!(vm.get_runtime_errors().contains(message));
+    }
+}
+
+#[test]
+fn test_string_from_arity_error() {
+    for (source, message) in [
+        (
+            "\"abc\".indexOf(\"a\", 1, 2)",
+            "indexOf() expects 1 or 2 arguments (substring, from), got 3",
+        ),
+        (
+            "\"abc\".startsWith()",
+            "startsWith() expects 1 or 2 arguments (prefix, from), got 0",
+        ),
+    ] {
+        let mut vm = VirtualMachine::new();
+        assert_eq!(
+            InterpretResult::RuntimeError,
+            vm.interpret(source.to_string())
+        );
+        assert!(vm.get_runtime_errors().contains(message));
+    }
+}
