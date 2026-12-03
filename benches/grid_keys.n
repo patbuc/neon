@@ -1,0 +1,25 @@
+// Expected:
+// 644410926
+
+val n = args.size() > 0 ? args[0].toInt() : 20
+
+val cells = #{}
+val values = {}
+for x in 0..n {
+    for y in 0..n {
+        cells.add([x, y])
+        values[[x, y]] = x * n + y
+    }
+}
+
+var checksum = 0
+for x in 0..n {
+    for y in 0..n {
+        if cells.contains([x, y - 1]) {
+            checksum += 1
+        }
+        checksum = (checksum * 31 + (values[[x, y - 1]] ?? 0)) % 1000000007
+    }
+}
+
+print(checksum)
