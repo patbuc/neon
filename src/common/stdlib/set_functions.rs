@@ -90,10 +90,7 @@ pub fn native_set_is_empty(args: &[Value]) -> Result<Value, String> {
 /// Returns a new set with the same elements in the same order
 pub fn native_set_copy(args: &[Value]) -> Result<Value, String> {
     if args.len() != 1 {
-        return Err(format!(
-            "copy() expects no arguments, got {}",
-            args.len() - 1
-        ));
+        return Err("copy() expects no arguments".to_string());
     }
 
     let set_ref = extract_receiver!(args, Set, "copy")?;

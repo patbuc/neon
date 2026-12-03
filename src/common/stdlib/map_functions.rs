@@ -35,10 +35,7 @@ pub fn native_map_size(args: &[Value]) -> Result<Value, String> {
 
 pub fn native_map_copy(args: &[Value]) -> Result<Value, String> {
     if args.len() != 1 {
-        return Err(format!(
-            "copy() expects no arguments, got {}",
-            args.len() - 1
-        ));
+        return Err("copy() expects no arguments".to_string());
     }
 
     let map_ref = extract_receiver!(args, Map, "copy")?;

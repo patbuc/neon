@@ -139,4 +139,6 @@ fn test_set_copy_wrong_arg_count() {
         InterpretResult::RuntimeError,
         vm.interpret(program.to_string())
     );
+    let errors = vm.get_runtime_errors();
+    assert!(errors.contains("copy() expects no arguments"), "{}", errors);
 }
