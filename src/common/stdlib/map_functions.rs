@@ -33,6 +33,19 @@ pub fn native_map_size(args: &[Value]) -> Result<Value, String> {
     Ok(Value::Int(map.len() as i64))
 }
 
+pub fn native_map_copy(args: &[Value]) -> Result<Value, String> {
+    if args.len() != 1 {
+        return Err(format!(
+            "copy() expects no arguments, got {}",
+            args.len() - 1
+        ));
+    }
+
+    let map_ref = extract_receiver!(args, Map, "copy")?;
+    let entries = map_ref.borrow().clone();
+    Ok(Value::new_map(entries))
+}
+
 pub fn native_map_is_empty(args: &[Value]) -> Result<Value, String> {
     if args.len() != 1 {
         return Err("isEmpty() expects no arguments".to_string());

@@ -1254,6 +1254,15 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
     ),
     (
         "Map",
+        "copy",
+        NativeCallable::InstanceMethod {
+            function: stdlib::map_functions::native_map_copy,
+            arity: 0,
+            returns: Some(StaticType::Map),
+        },
+    ),
+    (
+        "Map",
         "isEmpty",
         NativeCallable::InstanceMethod {
             function: stdlib::map_functions::native_map_is_empty,
@@ -1449,6 +1458,15 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
             function: stdlib::set_functions::native_set_is_empty,
             arity: 0,
             returns: Some(StaticType::Boolean),
+        },
+    ),
+    (
+        "Set",
+        "copy",
+        NativeCallable::InstanceMethod {
+            function: stdlib::set_functions::native_set_copy,
+            arity: 0,
+            returns: Some(StaticType::Set),
         },
     ),
     (

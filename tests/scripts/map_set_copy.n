@@ -1,0 +1,37 @@
+// Expected:
+// true
+// [b, a, c]
+// 1
+// 1
+// [1, 2]
+// true
+// [3, 1, 2]
+// 1
+// 2
+
+val m = {"b": 1, "a": 2, "c": 3}
+val mc = m.copy()
+print(mc == m)
+print(mc.keys())
+
+val small = {"a": 1}
+val sc = small.copy()
+sc["a"] = 9
+sc["b"] = 2
+print(small.size())
+print(small["a"])
+
+val nested = {"a": [1]}
+nested.copy()["a"].push(2)
+print(nested["a"])
+
+val s = #{3, 1, 2}
+val c = s.copy()
+print(c == s)
+print(c.toArray())
+
+val one = #{1}
+val oc = one.copy()
+oc.add(2)
+print(one.size())
+print(oc.size())

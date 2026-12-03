@@ -254,9 +254,9 @@ then call `math.abs(x)`. Exports are values: `val abs = math.abs`, `xs.map(math.
   `indexOf`, `sum`, `min`, `max`, `map`, `filter`, `reduce`, `forEach`, `flatMap`,
   `take`, `drop`, `first`, `last`, `chunked`, `zip`, `withIndex`, `sortBy`, `minBy`, `maxBy`,
   `groupBy`, `tally`, `takeWhile`, `dropWhile`, `partition`, `distinct`, `scan`, `windowed`
-- **Map:** `get`, `contains`, `remove`, `size`, `isEmpty`, `keys`, `values`, `entries`,
+- **Map:** `get`, `contains`, `remove`, `size`, `isEmpty`, `copy()`, `keys`, `values`, `entries`,
   `forEach(fn)`, `map(fn)`, `filter(fn)`, `mapValues(fn)`, `some(fn)`, `every(fn)`
-- **Set:** `add`, `remove`, `contains`, `size`, `isEmpty`, `clear`, `union`,
+- **Set:** `add`, `remove`, `contains`, `size`, `isEmpty`, `clear`, `copy()`, `union`,
   `intersection`, `difference`, `isSubset`, `toArray`, `map(fn)`, `filter(fn)`, `forEach(fn)`, `some(fn)`, `every(fn)`, `count(fn)`
 - **File:** `read`, `readLines`, `write(text)` (creates the file; errors if it exists)
 - **PriorityQueue:** `push(priority, value)`, `pop`, `peek`, `size`, `isEmpty` -
