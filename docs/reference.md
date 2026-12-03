@@ -1201,7 +1201,7 @@ print(d.popFront())   // 0
 - `.isLower()` - True for a non-empty string whose characters are all lowercase by Unicode case (`"é"` counts; digits, spaces and punctuation do not)
 - `.reverse()` - The characters in reverse order
 - `.startsWith(prefix)` / `.endsWith(suffix)` - Check prefix / suffix
-- `.startsWith(prefix, from)` - Check for `prefix` at character index `from`, without copying the string. A negative `from` counts from the end (clamped at 0); a `from` past the end gives `false`; a non-integer `from` is a runtime error
+- `.startsWith(prefix, from)` - Check for `prefix` at character index `from`, without copying the string. A negative `from` counts from the end (clamped at 0); a `from` past the end gives `false`; a `from` that is not a whole number is a runtime error
 - `.indexOf(substring)` - Position of the first occurrence, or `-1`
 - `.indexOf(substring, from)` - As `indexOf`, searching from character index `from` (same rules as `startsWith`, but past the end gives `-1`); the result is still an index into the whole string
 - `.charCodeAt(index)` - Unicode code point of the character at `index`

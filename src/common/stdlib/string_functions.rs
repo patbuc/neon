@@ -263,11 +263,10 @@ pub fn native_string_trim(args: &[Value]) -> Result<Value, String> {
 /// string of `len` characters. Negative values count from the end, clamped at
 /// 0. Returns None when `from` is past the end.
 fn start_offset(args: &[Value], name: &str, len: usize) -> Result<Option<usize>, String> {
-    let from = match args.get(2) {
-        None => return Ok(Some(0)),
-        Some(Value::Int(from)) => *from,
-        Some(_) => return Err(format!("{}() from must be an integer", name)),
-    };
+    if args.len() < 3 {
+        return Ok(Some(0));
+    }
+    let from = extract_integer_arg(args, 2, "from", name)?;
     if from < 0 {
         return Ok(Some((len as i64 + from).max(0) as usize));
     }

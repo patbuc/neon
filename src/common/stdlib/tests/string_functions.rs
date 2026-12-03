@@ -740,6 +740,17 @@ fn test_string_starts_with_from() {
 }
 
 #[test]
+fn test_string_from_integral_float() {
+    let program = r#"
+        print("abcabc".indexOf("b", 2.0))
+        print("abcabc".indexOf("b", 6 / 2))
+        print("oneight".startsWith("eight", 2.0))
+        print("abc".startsWith("c", -1.0))
+    "#;
+    assert_eq!("4\n4\ntrue\ntrue", run_output(program));
+}
+
+#[test]
 fn test_string_from_not_int_error() {
     for (source, message) in [
         (
@@ -748,7 +759,7 @@ fn test_string_from_not_int_error() {
         ),
         (
             "\"abc\".indexOf(\"a\", 1.5)",
-            "indexOf() from must be an integer",
+            "indexOf() from must be an integer, got 1.5",
         ),
         (
             "\"abc\".startsWith(\"a\", nil)",
