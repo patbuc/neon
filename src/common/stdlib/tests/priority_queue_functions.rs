@@ -184,6 +184,20 @@ fn test_priority_queue_pop_entry() {
 }
 
 #[test]
+fn test_priority_queue_pop_entry_int_priority() {
+    let program = r#"
+        use "std/pq"
+        val queue = pq.new()
+        queue.push(9007199254740993, "x")
+        print(queue.popEntry())
+    "#;
+
+    let mut vm = VirtualMachine::new();
+    assert_eq!(InterpretResult::Ok, vm.interpret(program.to_string()));
+    assert_eq!("[9007199254740993, x]", vm.get_output());
+}
+
+#[test]
 fn test_priority_queue_pop_entry_empty() {
     let program = r#"
         use "std/pq"
