@@ -166,6 +166,19 @@ fn test_string_to_int_invalid() {
 }
 
 #[test]
+fn test_string_to_int_invalid_message() {
+    let mut vm = VirtualMachine::new();
+    assert_eq!(
+        InterpretResult::RuntimeError,
+        vm.interpret("\"12abc\".toInt()".to_string())
+    );
+    assert!(
+        vm.get_runtime_errors()
+            .contains("toInt() failed: '12abc' is not a valid integer")
+    );
+}
+
+#[test]
 fn test_string_to_float_invalid() {
     let program = r#"
         "not a number".toFloat()
@@ -601,6 +614,21 @@ fn test_string_is_lower() {
 }
 
 #[test]
+fn test_string_case_check_arity_error() {
+    for (source, message) in [
+        ("\"AB\".isUpper(1)", "isUpper() expects no arguments, got 1"),
+        ("\"ab\".isLower(1)", "isLower() expects no arguments, got 1"),
+    ] {
+        let mut vm = VirtualMachine::new();
+        assert_eq!(
+            InterpretResult::RuntimeError,
+            vm.interpret(source.to_string())
+        );
+        assert!(vm.get_runtime_errors().contains(message));
+    }
+}
+
+#[test]
 fn test_string_reverse() {
     let program = r#"
         print("abc".reverse())
@@ -642,6 +670,10 @@ fn test_string_to_int_radix_errors() {
         (
             "\"12\".toInt(2)",
             "toInt() failed: '12' is not a valid base-2 integer",
+        ),
+        (
+            "\"xyz\".toInt(16)",
+            "toInt() failed: 'xyz' is not a valid base-16 integer",
         ),
     ];
     for (program, message) in cases {
