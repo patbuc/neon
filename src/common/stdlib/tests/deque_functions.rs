@@ -139,3 +139,96 @@ fn test_deque_200000_push_back_then_pop_front() {
         Value::Boolean(true)
     ));
 }
+
+#[test]
+fn test_deque_rotate_positive() {
+    let (result, output) = run(r#"
+        use "std/deque"
+        val d = deque.new()
+        for i in 1..=5 { d.pushBack(i) }
+        d.rotate(1)
+        print(d)
+    "#);
+    assert_eq!(InterpretResult::Ok, result);
+    assert_eq!("Deque[5, 1, 2, 3, 4]", output);
+}
+
+#[test]
+fn test_deque_rotate_negative() {
+    let (result, output) = run(r#"
+        use "std/deque"
+        val d = deque.new()
+        for i in 1..=5 { d.pushBack(i) }
+        d.rotate(-2)
+        print(d)
+    "#);
+    assert_eq!(InterpretResult::Ok, result);
+    assert_eq!("Deque[3, 4, 5, 1, 2]", output);
+}
+
+#[test]
+fn test_deque_rotate_wraps_modulo_size() {
+    let (result, output) = run(r#"
+        use "std/deque"
+        val d = deque.new()
+        for i in 1..=5 { d.pushBack(i) }
+        d.rotate(7)
+        print(d)
+    "#);
+    assert_eq!(InterpretResult::Ok, result);
+    assert_eq!("Deque[4, 5, 1, 2, 3]", output);
+}
+
+#[test]
+fn test_deque_rotate_zero() {
+    let (result, output) = run(r#"
+        use "std/deque"
+        val d = deque.new()
+        for i in 1..=5 { d.pushBack(i) }
+        d.rotate(0)
+        print(d)
+    "#);
+    assert_eq!(InterpretResult::Ok, result);
+    assert_eq!("Deque[1, 2, 3, 4, 5]", output);
+}
+
+#[test]
+fn test_deque_rotate_empty() {
+    let (result, output) = run(r#"
+        use "std/deque"
+        val d = deque.new()
+        d.rotate(3)
+        print(d)
+    "#);
+    assert_eq!(InterpretResult::Ok, result);
+    assert_eq!("Deque[]", output);
+}
+
+#[test]
+fn test_deque_rotate_i64_min() {
+    let (result, output) = run(r#"
+        use "std/deque"
+        val d = deque.new()
+        for i in 1..=5 { d.pushBack(i) }
+        d.rotate(-9223372036854775807 - 1)
+        print(d)
+    "#);
+    assert_eq!(InterpretResult::Ok, result);
+    assert_eq!("Deque[4, 5, 1, 2, 3]", output);
+}
+
+#[test]
+fn test_deque_rotate_non_integer_errors() {
+    let (result, _) = run(r#"
+        use "std/deque"
+        val d = deque.new()
+        d.rotate("a")
+    "#);
+    assert_eq!(InterpretResult::RuntimeError, result);
+    let (result, _) = run(r#"
+        use "std/deque"
+        val d = deque.new()
+        d.rotate(1.5)
+    "#);
+    assert_eq!(InterpretResult::RuntimeError, result);
+}
