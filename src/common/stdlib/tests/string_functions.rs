@@ -577,6 +577,30 @@ fn test_string_is_digit_false() {
 }
 
 #[test]
+fn test_string_is_upper() {
+    let program = r#"
+        print("AB".isUpper())
+        print("Ab".isUpper())
+        print("A1".isUpper())
+        print("".isUpper())
+        print("É".isUpper())
+    "#;
+    assert_eq!("true\nfalse\nfalse\nfalse\ntrue", run_output(program));
+}
+
+#[test]
+fn test_string_is_lower() {
+    let program = r#"
+        print("ab".isLower())
+        print("aB".isLower())
+        print("a1".isLower())
+        print("".isLower())
+        print("é".isLower())
+    "#;
+    assert_eq!("true\nfalse\nfalse\nfalse\ntrue", run_output(program));
+}
+
+#[test]
 fn test_string_reverse() {
     let program = r#"
         print("abc".reverse())

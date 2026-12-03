@@ -650,6 +650,38 @@ pub fn native_string_is_digit(args: &[Value]) -> Result<Value, String> {
     ))
 }
 
+/// Native implementation of String.isUpper()
+/// True for a non-empty string whose characters are all uppercase letters
+pub fn native_string_is_upper(args: &[Value]) -> Result<Value, String> {
+    if args.len() != 1 {
+        return Err(format!(
+            "isUpper() expects no arguments, got {}",
+            args.len() - 1
+        ));
+    }
+
+    let string = extract_receiver!(args, String, "isUpper")?;
+    Ok(Value::Boolean(
+        !string.is_empty() && string.chars().all(char::is_uppercase),
+    ))
+}
+
+/// Native implementation of String.isLower()
+/// True for a non-empty string whose characters are all lowercase letters
+pub fn native_string_is_lower(args: &[Value]) -> Result<Value, String> {
+    if args.len() != 1 {
+        return Err(format!(
+            "isLower() expects no arguments, got {}",
+            args.len() - 1
+        ));
+    }
+
+    let string = extract_receiver!(args, String, "isLower")?;
+    Ok(Value::Boolean(
+        !string.is_empty() && string.chars().all(char::is_lowercase),
+    ))
+}
+
 /// Native implementation of String.reverse()
 /// Returns the characters in reverse order
 pub fn native_string_reverse(args: &[Value]) -> Result<Value, String> {

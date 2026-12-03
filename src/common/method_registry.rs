@@ -1072,6 +1072,24 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
     ),
     (
         "String",
+        "isUpper",
+        NativeCallable::InstanceMethod {
+            function: stdlib::string_functions::native_string_is_upper,
+            arity: 0,
+            returns: Some(StaticType::Boolean),
+        },
+    ),
+    (
+        "String",
+        "isLower",
+        NativeCallable::InstanceMethod {
+            function: stdlib::string_functions::native_string_is_lower,
+            arity: 0,
+            returns: Some(StaticType::Boolean),
+        },
+    ),
+    (
+        "String",
         "reverse",
         NativeCallable::InstanceMethod {
             function: stdlib::string_functions::native_string_reverse,

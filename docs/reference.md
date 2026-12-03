@@ -1196,6 +1196,8 @@ print(d.popFront())   // 0
 - `.lines()` - Split on `\n`, stripping the `\r` of a `\r\n` ending (a lone trailing `\r` is kept) and dropping one trailing empty line
 - `.ints()` - Every integer in the string (ASCII digits) as an array of ints; a `-` right before the digits is a sign unless a digit comes before the `-`, so `"2-4".ints()` is `[2, 4]`; a number that does not fit `i64` is a runtime error
 - `.isDigit()` - True for a non-empty string of ASCII digits only
+- `.isUpper()` - True for a non-empty string of uppercase letters only (Unicode case)
+- `.isLower()` - True for a non-empty string of lowercase letters only (Unicode case)
 - `.reverse()` - The characters in reverse order
 - `.startsWith(prefix)` / `.endsWith(suffix)` - Check prefix / suffix
 - `.indexOf(substring)` - Position of the first occurrence, or `-1`
