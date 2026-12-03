@@ -259,7 +259,7 @@ then call `math.abs(x)`. Exports are values: `val abs = math.abs`, `xs.map(math.
 - **Set:** `add`, `remove`, `contains`, `size`, `isEmpty`, `clear`, `copy()`, `union`,
   `intersection`, `difference`, `isSubset`, `toArray`, `map(fn)`, `filter(fn)`, `forEach(fn)`, `some(fn)`, `every(fn)`, `count(fn)`
 - **File:** `read`, `readLines`, `write(text)` (creates the file; errors if it exists)
-- **PriorityQueue:** `push(priority, value)`, `pop`, `peek`, `size`, `isEmpty` -
+- **PriorityQueue:** `push(priority, value)`, `pop`, `popEntry` (`[priority, value]`), `peek`, `size`, `isEmpty` -
   min-heap where priority must be a number; equal priorities pop in insertion order
 - **Deque:** `pushBack(v)`, `pushFront(v)`, `popFront`, `popBack`, `peekFront`, `peekBack`, `rotate(n)`, `size`, `isEmpty` -
   double-ended queue; `rotate(n)` moves n elements from the back to the front (negative: front to back); pops and peeks on an empty deque return nil; prints elements front to back

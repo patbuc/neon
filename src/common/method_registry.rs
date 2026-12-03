@@ -1599,6 +1599,15 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
     ),
     (
         "PriorityQueue",
+        "popEntry",
+        NativeCallable::InstanceMethod {
+            function: stdlib::priority_queue_functions::native_priority_queue_pop_entry,
+            arity: 0,
+            returns: None,
+        },
+    ),
+    (
+        "PriorityQueue",
         "peek",
         NativeCallable::InstanceMethod {
             function: stdlib::priority_queue_functions::native_priority_queue_peek,

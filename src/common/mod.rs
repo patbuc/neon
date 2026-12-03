@@ -588,6 +588,12 @@ impl ObjPriorityQueue {
         self.heap.pop().map(|Reverse(entry)| entry.value)
     }
 
+    pub(crate) fn pop_entry(&mut self) -> Option<(Numeric, Value)> {
+        self.heap
+            .pop()
+            .map(|Reverse(entry)| (entry.priority, entry.value))
+    }
+
     pub(crate) fn peek(&self) -> Option<&Value> {
         self.heap.peek().map(|Reverse(entry)| &entry.value)
     }
