@@ -1,9 +1,0 @@
-// Expected:
-// [Shape.Square, Shape.Circle(1)]
-
-enum Shape {
-    Circle(radius)
-    Square
-}
-
-print(#{Shape.Square, Shape.Circle(1)}.toArray())

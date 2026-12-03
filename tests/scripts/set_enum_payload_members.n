@@ -1,0 +1,20 @@
+// Expected:
+// 2
+// true
+// true
+// false
+// true
+// [Shape.Circle(1)]
+
+enum Shape {
+    Circle(radius)
+    Square
+}
+
+val shapes = #{Shape.Square, Shape.Circle(1), Shape.Square, Shape.Circle(1)}
+print(shapes.size())
+print(shapes.contains(Shape.Square))
+print(shapes.contains(Shape.Circle(1)))
+print(shapes.contains(Shape.Circle(2)))
+print(shapes == #{Shape.Circle(1), Shape.Square})
+print(shapes.toArray().filter { it != Shape.Square })

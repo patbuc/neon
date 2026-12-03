@@ -683,32 +683,6 @@ fn map_key_array_display_matches_value_array() {
 }
 
 #[test]
-fn map_key_array_ord_lexicographic() {
-    let short = MapKey::Array(vec![MapKey::Int(1)].into());
-    let long = MapKey::Array(vec![MapKey::Int(1), MapKey::Int(0)].into());
-    assert!(short < long);
-
-    let a = MapKey::Array(vec![MapKey::Int(1), MapKey::Int(2)].into());
-    let b = MapKey::Array(vec![MapKey::Int(1), MapKey::Int(3)].into());
-    assert!(a < b);
-}
-
-#[test]
-fn map_key_cross_kind_ord() {
-    let string_key = MapKey::String(obj("a"));
-    let number_key = MapKey::Int(1);
-    let bool_key = MapKey::Boolean(true);
-    let red = Value::new_enum_variant("Color".to_string(), "Red".to_string(), 0);
-    let enum_key = MapKey::from_value(&red, "map key").unwrap();
-    let array_key = MapKey::Array(vec![].into());
-
-    assert!(string_key < number_key);
-    assert!(number_key < bool_key);
-    assert!(bool_key < enum_key);
-    assert!(enum_key < array_key);
-}
-
-#[test]
 fn shares_one_frozen_key_across_conversions_of_the_same_unit_variant() {
     let red = Value::new_enum_variant("Color".to_string(), "Red".to_string(), 0);
 
