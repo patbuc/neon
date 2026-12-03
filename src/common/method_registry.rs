@@ -1111,7 +1111,7 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
         "startsWith",
         NativeCallable::InstanceMethod {
             function: stdlib::string_functions::native_string_starts_with,
-            arity: 1,
+            arity: 2,
             returns: None,
         },
     ),
@@ -1129,7 +1129,7 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
         "indexOf",
         NativeCallable::InstanceMethod {
             function: stdlib::string_functions::native_string_index_of,
-            arity: 1,
+            arity: 2,
             returns: None,
         },
     ),
