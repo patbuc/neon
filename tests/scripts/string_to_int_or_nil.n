@@ -1,0 +1,14 @@
+// Expected:
+// 42
+// -7
+// nil
+// nil
+// 255
+// nil
+
+print("42".toIntOrNil())
+print("-7".toIntOrNil())
+print("12abc".toIntOrNil())
+print("".toIntOrNil())
+print("ff".toIntOrNil(16))
+print("zz".toIntOrNil(16))

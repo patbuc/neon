@@ -1018,6 +1018,15 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
     ),
     (
         "String",
+        "toIntOrNil",
+        NativeCallable::InstanceMethod {
+            function: stdlib::string_functions::native_string_to_int_or_nil,
+            arity: 1,
+            returns: None,
+        },
+    ),
+    (
+        "String",
         "toFloat",
         NativeCallable::InstanceMethod {
             function: stdlib::string_functions::native_string_to_float,

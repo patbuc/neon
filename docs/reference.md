@@ -1190,6 +1190,7 @@ print(d.popFront())   // 0
 - `.toLowerCase()` - Convert to lowercase
 - `.toInt()` - Convert to integer
 - `.toInt(radix)` - Parse in base 2 to 36 (`"ff".toInt(16)` is 255); an invalid digit or radix is a runtime error
+- `.toIntOrNil()` / `.toIntOrNil(radix)` - Like `toInt`, but nil where the text is not an integer; a bad radix is still a runtime error
 - `.toFloat()` - Convert to float
 - `.toBool()` - Convert to boolean (case-insensitive)
 - `.trim()` - Remove leading and trailing whitespace

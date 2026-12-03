@@ -654,3 +654,29 @@ fn test_string_to_int_radix_errors() {
         assert!(errors.contains(message), "{}: {}", program, errors);
     }
 }
+
+#[test]
+fn test_string_to_int_or_nil() {
+    let program = r#"
+        print("42".toIntOrNil())
+        print("-7".toIntOrNil())
+        print("12abc".toIntOrNil())
+        print("".toIntOrNil())
+        print("ff".toIntOrNil(16))
+        print("zz".toIntOrNil(16))
+    "#;
+    assert_eq!("42\n-7\nnil\nnil\n255\nnil", run_output(program));
+}
+
+#[test]
+fn test_string_to_int_or_nil_radix_error() {
+    let mut vm = VirtualMachine::new();
+    assert_eq!(
+        InterpretResult::RuntimeError,
+        vm.interpret("\"10\".toIntOrNil(1)".to_string())
+    );
+    assert!(
+        vm.get_runtime_errors()
+            .contains("toIntOrNil() radix must be an integer from 2 to 36")
+    );
+}

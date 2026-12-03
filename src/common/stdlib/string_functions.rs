@@ -109,19 +109,18 @@ pub fn native_string_replace(args: &[Value]) -> Result<Value, String> {
     Ok(string!(result))
 }
 
-/// Native implementation of String.toInt()
-/// Parses the string as an integer and returns it as a Number
-/// Returns an error if the string cannot be parsed as an integer
-pub fn native_string_to_int(args: &[Value]) -> Result<Value, String> {
+/// Parses the receiver as an integer for `name`. The outer error is a misuse
+/// (arity, receiver, radix); the inner one is text that is not an integer.
+fn parse_string_int(args: &[Value], name: &str) -> Result<Result<i64, String>, String> {
     if args.is_empty() || args.len() > 2 {
         return Err(format!(
-            "toInt() expects 0 or 1 arguments (radix), got {}",
+            "{}() expects 0 or 1 arguments (radix), got {}",
+            name,
             args.len().saturating_sub(1)
         ));
     }
 
-    // Extract the string
-    let string = extract_receiver!(args, String, "toInt")?;
+    let string = extract_receiver!(args, String, name)?;
 
     // Trim whitespace and parse as i64
     let trimmed = string.trim();
@@ -130,18 +129,28 @@ pub fn native_string_to_int(args: &[Value]) -> Result<Value, String> {
         Some(Value::Int(radix)) if (2..=36).contains(radix) => {
             i64::from_str_radix(trimmed, *radix as u32)
         }
-        Some(_) => return Err("toInt() radix must be an integer from 2 to 36".to_string()),
+        Some(_) => return Err(format!("{}() radix must be an integer from 2 to 36", name)),
     };
-    match parsed {
-        Ok(num) => Ok(Value::Int(num)),
-        Err(_) => Err(match args.get(1) {
-            Some(Value::Int(radix)) => format!(
-                "toInt() failed: '{}' is not a valid base-{} integer",
-                string, radix
-            ),
-            _ => format!("toInt() failed: '{}' is not a valid integer", string),
-        }),
-    }
+    Ok(parsed.map_err(|_| match args.get(1) {
+        Some(Value::Int(radix)) => format!(
+            "{}() failed: '{}' is not a valid base-{} integer",
+            name, string, radix
+        ),
+        _ => format!("{}() failed: '{}' is not a valid integer", name, string),
+    }))
+}
+
+/// Native implementation of String.toInt()
+/// Parses the string as an integer and returns it as a Number
+/// Returns an error if the string cannot be parsed as an integer
+pub fn native_string_to_int(args: &[Value]) -> Result<Value, String> {
+    parse_string_int(args, "toInt")?.map(Value::Int)
+}
+
+/// Native implementation of String.toIntOrNil()
+/// Like toInt(), but returns nil where toInt() would fail on the text
+pub fn native_string_to_int_or_nil(args: &[Value]) -> Result<Value, String> {
+    Ok(parse_string_int(args, "toIntOrNil")?.map_or(Value::Nil, Value::Int))
 }
 
 /// Native implementation of String.toFloat()
