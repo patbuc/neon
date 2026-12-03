@@ -1470,6 +1470,7 @@ print(queue.pop())   // nil
 - `.pushBack(value)` / `.pushFront(value)` - Add `value` at the back or front; returns `nil`
 - `.popFront()` / `.popBack()` - Remove and return the front or back value, or `nil` if empty
 - `.peekFront()` / `.peekBack()` - Same, but leave the deque unchanged
+- `.rotate(n)` - Move `n` elements from the back to the front (from the front to the back if `n` is negative); `n` is taken modulo the size; returns `nil`
 - `.size()` - Number of elements
 - `.isEmpty()` - Whether the deque has no elements
 

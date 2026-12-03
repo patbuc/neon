@@ -1841,6 +1841,15 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
             returns: Some(StaticType::Boolean),
         },
     ),
+    (
+        "Deque",
+        "rotate",
+        NativeCallable::InstanceMethod {
+            function: stdlib::deque_functions::native_deque_rotate,
+            arity: 1,
+            returns: None,
+        },
+    ),
     // Error instance methods
     (
         "Error",

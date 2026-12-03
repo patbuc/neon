@@ -1,4 +1,5 @@
 use crate::common::Value;
+use crate::common::stdlib::extraction_macros::extract_integer_arg;
 use crate::extract_receiver;
 
 /// Native implementation of `deque.new()`.
@@ -117,4 +118,24 @@ pub fn native_deque_is_empty(args: &[Value]) -> Result<Value, String> {
 
     let deque = extract_receiver!(args, Deque, "isEmpty")?;
     Ok(Value::Boolean(deque.borrow().is_empty()))
+}
+
+/// Native implementation of Deque.rotate(n). Moves n elements from the back to
+/// the front (from the front to the back if n is negative). Returns nil.
+pub fn native_deque_rotate(args: &[Value]) -> Result<Value, String> {
+    if args.len() != 2 {
+        return Err(format!(
+            "rotate() expects 1 argument (n), got {}",
+            args.len() - 1
+        ));
+    }
+
+    let deque = extract_receiver!(args, Deque, "rotate")?;
+    let n = extract_integer_arg(args, 1, "n", "rotate")?;
+    let mut deque = deque.borrow_mut();
+    if !deque.is_empty() {
+        let steps = n.rem_euclid(deque.len() as i64);
+        deque.rotate_right(steps as usize);
+    }
+    Ok(Value::Nil)
 }

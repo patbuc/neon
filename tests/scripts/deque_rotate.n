@@ -1,0 +1,40 @@
+// deque_rotate.n - Deque.rotate moves elements between the ends
+
+// Expected:
+// Deque[5, 1, 2, 3, 4]
+// Deque[3, 4, 5, 1, 2]
+// Deque[4, 5, 1, 2, 3]
+// Deque[1, 2, 3, 4, 5]
+// Deque[]
+// Deque[4, 5, 1, 2, 3]
+// Expected runtime error: rotate() n must be an integer, got 1.5
+
+use "std/deque"
+
+fn filled() {
+    val d = deque.new()
+    for i in 1..=5 {
+        d.pushBack(i)
+    }
+    d
+}
+
+val a = filled()
+a.rotate(1)
+print(a)
+val b = filled()
+b.rotate(-2)
+print(b)
+val c = filled()
+c.rotate(7)
+print(c)
+val z = filled()
+z.rotate(0)
+print(z)
+val e = deque.new()
+e.rotate(3)
+print(e)
+val m = filled()
+m.rotate(-9223372036854775807 - 1)
+print(m)
+m.rotate(1.5)
