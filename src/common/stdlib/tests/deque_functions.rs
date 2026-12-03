@@ -219,16 +219,18 @@ fn test_deque_rotate_i64_min() {
 
 #[test]
 fn test_deque_rotate_non_integer_errors() {
-    let (result, _) = run(r#"
+    for count in [r#""a""#, "1.5"] {
+        let program = format!(
+            r#"
         use "std/deque"
         val d = deque.new()
-        d.rotate("a")
-    "#);
-    assert_eq!(InterpretResult::RuntimeError, result);
-    let (result, _) = run(r#"
-        use "std/deque"
-        val d = deque.new()
-        d.rotate(1.5)
-    "#);
-    assert_eq!(InterpretResult::RuntimeError, result);
+        d.rotate({})
+    "#,
+            count
+        );
+        let mut vm = VirtualMachine::new();
+        assert_eq!(InterpretResult::RuntimeError, vm.interpret(program));
+        let errors = vm.get_runtime_errors();
+        assert!(errors.contains("rotate()"), "{}", errors);
+    }
 }
