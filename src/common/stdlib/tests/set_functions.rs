@@ -97,3 +97,48 @@ fn test_set_remove_wrong_arg_count() {
         vm.interpret(program.to_string())
     );
 }
+
+#[test]
+fn test_set_copy_equals_original_in_order() {
+    let program = r#"
+        val s = #{3, 1, 2}
+        val c = s.copy()
+        print(c == s)
+        print(c.toArray())
+    "#;
+
+    let mut vm = VirtualMachine::new();
+    assert_eq!(InterpretResult::Ok, vm.interpret(program.to_string()));
+    assert_eq!("true\n[3, 1, 2]", vm.get_output());
+}
+
+#[test]
+fn test_set_copy_add_leaves_original() {
+    let program = r#"
+        val s = #{1}
+        val c = s.copy()
+        c.add(2)
+        print(s.size())
+        print(c.size())
+    "#;
+
+    let mut vm = VirtualMachine::new();
+    assert_eq!(InterpretResult::Ok, vm.interpret(program.to_string()));
+    assert_eq!("1\n2", vm.get_output());
+}
+
+#[test]
+fn test_set_copy_wrong_arg_count() {
+    let program = r#"
+        val s = #{1}
+        s.copy(1)
+    "#;
+
+    let mut vm = VirtualMachine::new();
+    assert_eq!(
+        InterpretResult::RuntimeError,
+        vm.interpret(program.to_string())
+    );
+    let errors = vm.get_runtime_errors();
+    assert!(errors.contains("copy() expects no arguments"), "{}", errors);
+}

@@ -86,6 +86,18 @@ pub fn native_set_is_empty(args: &[Value]) -> Result<Value, String> {
     Ok(Value::Boolean(set.is_empty()))
 }
 
+/// Native implementation of Set.copy()
+/// Returns a new set with the same elements in the same order
+pub fn native_set_copy(args: &[Value]) -> Result<Value, String> {
+    if args.len() != 1 {
+        return Err("copy() expects no arguments".to_string());
+    }
+
+    let set_ref = extract_receiver!(args, Set, "copy")?;
+    let elements = set_ref.borrow().clone();
+    Ok(Value::new_set(elements))
+}
+
 /// Native implementation of Set.clear()
 /// Removes all elements from the set, returns nil
 pub fn native_set_clear(args: &[Value]) -> Result<Value, String> {

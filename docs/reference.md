@@ -1366,6 +1366,8 @@ print(r.map(fn(x) { return x * 2 }))  // [2, 4, 6]
 
 - `.size()` - Number of entries
 - `.isEmpty()` - Whether the map has no entries
+- `.copy()` - Shallow copy: a new map with the same entries in the same order (heap values like nested
+  arrays are still shared)
 - `.contains(key)` - Check if key exists
 - `.get(key)` - Value for `key`, or `nil` if absent
 - `.remove(key)` - Remove `key` and return its value
@@ -1407,6 +1409,7 @@ last element into the gap. Printing, `toArray`, for-in and the callbacks all use
 - `.size()` - Number of elements
 - `.isEmpty()` - Whether the set has no elements
 - `.clear()` - Remove all elements
+- `.copy()` - Shallow copy: a new set with the same elements in the same order
 - `.union(other)` - Set union
 - `.intersection(other)` - Set intersection
 - `.difference(other)` - Set difference

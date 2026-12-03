@@ -82,3 +82,63 @@ fn test_map_remove_wrong_arg_count() {
         vm.interpret(program.to_string())
     );
 }
+
+#[test]
+fn test_map_copy_equals_original_in_order() {
+    let program = r#"
+        val m = {"b": 1, "a": 2, "c": 3}
+        val c = m.copy()
+        print(c == m)
+        print(c.keys())
+    "#;
+
+    let mut vm = VirtualMachine::new();
+    assert_eq!(InterpretResult::Ok, vm.interpret(program.to_string()));
+    assert_eq!("true\n[b, a, c]", vm.get_output());
+}
+
+#[test]
+fn test_map_copy_set_leaves_original() {
+    let program = r#"
+        val m = {"a": 1}
+        val c = m.copy()
+        c["a"] = 9
+        c["b"] = 2
+        print(m.size())
+        print(m["a"])
+    "#;
+
+    let mut vm = VirtualMachine::new();
+    assert_eq!(InterpretResult::Ok, vm.interpret(program.to_string()));
+    assert_eq!("1\n1", vm.get_output());
+}
+
+#[test]
+fn test_map_copy_shares_nested_values() {
+    let program = r#"
+        val m = {"a": [1]}
+        val c = m.copy()
+        c["a"].push(2)
+        print(m["a"])
+    "#;
+
+    let mut vm = VirtualMachine::new();
+    assert_eq!(InterpretResult::Ok, vm.interpret(program.to_string()));
+    assert_eq!("[1, 2]", vm.get_output());
+}
+
+#[test]
+fn test_map_copy_wrong_arg_count() {
+    let program = r#"
+        val m = {"a": 1}
+        m.copy(1)
+    "#;
+
+    let mut vm = VirtualMachine::new();
+    assert_eq!(
+        InterpretResult::RuntimeError,
+        vm.interpret(program.to_string())
+    );
+    let errors = vm.get_runtime_errors();
+    assert!(errors.contains("copy() expects no arguments"), "{}", errors);
+}
