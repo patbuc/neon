@@ -1200,9 +1200,10 @@ print(d.popFront())   // 0
 - `.isUpper()` - True for a non-empty string whose characters are all uppercase by Unicode case (`"É"` counts; digits, spaces and punctuation do not)
 - `.isLower()` - True for a non-empty string whose characters are all lowercase by Unicode case (`"é"` counts; digits, spaces and punctuation do not)
 - `.reverse()` - The characters in reverse order
-- `.startsWith(prefix)` / `.endsWith(suffix)` - Check prefix / suffix. `startsWith(prefix, from)` checks at character index from without copying the string; a from past the end gives false, and a from equal to the size matches only the empty string
-- `.indexOf(substring)` - Position of the first occurrence, or `-1`. `indexOf(substring, from)` starts searching at character index from and still returns an index into the whole string; a from past the end gives -1, and a from equal to the size matches only the empty string
-- For both, a negative from counts from the end (clamped at 0), and from must be an integer
+- `.startsWith(prefix)` / `.endsWith(suffix)` - Check prefix / suffix
+- `.startsWith(prefix, from)` - Check for `prefix` at character index `from`, without copying the string. A negative `from` counts from the end (clamped at 0); a `from` past the end gives `false`; a non-integer `from` is a runtime error
+- `.indexOf(substring)` - Position of the first occurrence, or `-1`
+- `.indexOf(substring, from)` - As `indexOf`, searching from character index `from` (same rules as `startsWith`, but past the end gives `-1`); the result is still an index into the whole string
 - `.charCodeAt(index)` - Unicode code point of the character at `index`
 - `String.fromCharCode(n)` - One-character string for the Unicode code point `n`
 - `.repeat(n)` - Concatenate the string with itself `n` times (`n` a non-negative integer)
