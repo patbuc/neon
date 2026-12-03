@@ -651,7 +651,7 @@ pub fn native_string_is_digit(args: &[Value]) -> Result<Value, String> {
 }
 
 /// Native implementation of String.isUpper()
-/// True for a non-empty string whose characters are all uppercase letters
+/// True for a non-empty string whose characters are all uppercase by Unicode case
 pub fn native_string_is_upper(args: &[Value]) -> Result<Value, String> {
     if args.len() != 1 {
         return Err(format!(
@@ -667,7 +667,7 @@ pub fn native_string_is_upper(args: &[Value]) -> Result<Value, String> {
 }
 
 /// Native implementation of String.isLower()
-/// True for a non-empty string whose characters are all lowercase letters
+/// True for a non-empty string whose characters are all lowercase by Unicode case
 pub fn native_string_is_lower(args: &[Value]) -> Result<Value, String> {
     if args.len() != 1 {
         return Err(format!(
