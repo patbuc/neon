@@ -707,8 +707,13 @@ fn test_string_index_of_from() {
         print("abc".indexOf("", 4))
         print("éaéa".indexOf("a", 2))
         print("abc".indexOf("b", 0))
+        print("éaé".indexOf("é", 3))
+        print("éaé".indexOf("", 3))
     "#;
-    assert_eq!("4\n-1\n-1\n4\n0\n3\n-1\n-1\n3\n1", run_output(program));
+    assert_eq!(
+        "4\n-1\n-1\n4\n0\n3\n-1\n-1\n3\n1\n-1\n3",
+        run_output(program)
+    );
 }
 
 #[test]
@@ -725,9 +730,11 @@ fn test_string_starts_with_from() {
         print("éaé".startsWith("a", 0))
         print("éaé".startsWith("é", -1))
         print("abc".startsWith("ab", 0))
+        print("éaé".startsWith("é", 3))
+        print("éaé".startsWith("", 3))
     "#;
     assert_eq!(
-        "true\ntrue\nfalse\ntrue\ntrue\nfalse\nfalse\ntrue\nfalse\ntrue\ntrue",
+        "true\ntrue\nfalse\ntrue\ntrue\nfalse\nfalse\ntrue\nfalse\ntrue\ntrue\nfalse\ntrue",
         run_output(program)
     );
 }
