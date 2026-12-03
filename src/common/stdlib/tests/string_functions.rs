@@ -808,6 +808,36 @@ fn test_string_from_not_int_error() {
 }
 
 #[test]
+fn test_string_from_out_of_range_error() {
+    for (source, message) in [
+        (
+            "\"abc\".indexOf(\"a\", 1e19)",
+            "indexOf() from out of range: 10000000000000000000",
+        ),
+        (
+            "\"abc\".startsWith(\"a\", -1e19)",
+            "startsWith() from out of range: -10000000000000000000",
+        ),
+    ] {
+        let mut vm = VirtualMachine::new();
+        assert_eq!(
+            InterpretResult::RuntimeError,
+            vm.interpret(source.to_string())
+        );
+        assert!(vm.get_runtime_errors().contains(message));
+    }
+}
+
+#[test]
+fn test_string_from_i64_limits() {
+    let program = r#"
+        print("abc".indexOf("a", 9223372036854775807))
+        print("abc".startsWith("a", -9223372036854775807))
+    "#;
+    assert_eq!("-1\ntrue", run_output(program));
+}
+
+#[test]
 fn test_string_from_arity_error() {
     for (source, message) in [
         (
