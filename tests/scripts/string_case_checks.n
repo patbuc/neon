@@ -1,0 +1,18 @@
+// Expected:
+// true
+// false
+// false
+// false
+// true
+// false
+// false
+// false
+
+print("AB".isUpper())
+print("Ab".isUpper())
+print("A1".isUpper())
+print("".isUpper())
+print("ab".isLower())
+print("aB".isLower())
+print("a1".isLower())
+print("".isLower())

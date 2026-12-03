@@ -166,6 +166,19 @@ fn test_string_to_int_invalid() {
 }
 
 #[test]
+fn test_string_to_int_invalid_message() {
+    let mut vm = VirtualMachine::new();
+    assert_eq!(
+        InterpretResult::RuntimeError,
+        vm.interpret("\"12abc\".toInt()".to_string())
+    );
+    assert!(
+        vm.get_runtime_errors()
+            .contains("toInt() failed: '12abc' is not a valid integer")
+    );
+}
+
+#[test]
 fn test_string_to_float_invalid() {
     let program = r#"
         "not a number".toFloat()
@@ -577,6 +590,45 @@ fn test_string_is_digit_false() {
 }
 
 #[test]
+fn test_string_is_upper() {
+    let program = r#"
+        print("AB".isUpper())
+        print("Ab".isUpper())
+        print("A1".isUpper())
+        print("".isUpper())
+        print("É".isUpper())
+    "#;
+    assert_eq!("true\nfalse\nfalse\nfalse\ntrue", run_output(program));
+}
+
+#[test]
+fn test_string_is_lower() {
+    let program = r#"
+        print("ab".isLower())
+        print("aB".isLower())
+        print("a1".isLower())
+        print("".isLower())
+        print("é".isLower())
+    "#;
+    assert_eq!("true\nfalse\nfalse\nfalse\ntrue", run_output(program));
+}
+
+#[test]
+fn test_string_case_check_arity_error() {
+    for (source, message) in [
+        ("\"AB\".isUpper(1)", "isUpper() expects no arguments, got 1"),
+        ("\"ab\".isLower(1)", "isLower() expects no arguments, got 1"),
+    ] {
+        let mut vm = VirtualMachine::new();
+        assert_eq!(
+            InterpretResult::RuntimeError,
+            vm.interpret(source.to_string())
+        );
+        assert!(vm.get_runtime_errors().contains(message));
+    }
+}
+
+#[test]
 fn test_string_reverse() {
     let program = r#"
         print("abc".reverse())
@@ -619,6 +671,10 @@ fn test_string_to_int_radix_errors() {
             "\"12\".toInt(2)",
             "toInt() failed: '12' is not a valid base-2 integer",
         ),
+        (
+            "\"xyz\".toInt(16)",
+            "toInt() failed: 'xyz' is not a valid base-16 integer",
+        ),
     ];
     for (program, message) in cases {
         let mut vm = VirtualMachine::new();
@@ -628,5 +684,176 @@ fn test_string_to_int_radix_errors() {
         );
         let errors = vm.get_runtime_errors();
         assert!(errors.contains(message), "{}: {}", program, errors);
+    }
+}
+
+#[test]
+fn test_string_to_int_or_nil() {
+    let program = r#"
+        print("42".toIntOrNil())
+        print("-7".toIntOrNil())
+        print("12abc".toIntOrNil())
+        print("".toIntOrNil())
+        print("ff".toIntOrNil(16))
+        print("zz".toIntOrNil(16))
+    "#;
+    assert_eq!("42\n-7\nnil\nnil\n255\nnil", run_output(program));
+}
+
+#[test]
+fn test_string_to_int_or_nil_radix_error() {
+    let mut vm = VirtualMachine::new();
+    assert_eq!(
+        InterpretResult::RuntimeError,
+        vm.interpret("\"10\".toIntOrNil(1)".to_string())
+    );
+    assert!(
+        vm.get_runtime_errors()
+            .contains("toIntOrNil() radix must be an integer from 2 to 36")
+    );
+}
+
+#[test]
+fn test_string_to_int_or_nil_arity_error() {
+    let mut vm = VirtualMachine::new();
+    assert_eq!(
+        InterpretResult::RuntimeError,
+        vm.interpret("\"1\".toIntOrNil(10, 2)".to_string())
+    );
+    assert!(
+        vm.get_runtime_errors()
+            .contains("toIntOrNil() expects 0 or 1 arguments (radix), got 2")
+    );
+}
+
+#[test]
+fn test_string_index_of_from() {
+    let program = r#"
+        print("abcabc".indexOf("b", 2))
+        print("abc".indexOf("a", 1))
+        print("abc".indexOf("a", 9))
+        print("abcabc".indexOf("b", -3))
+        print("abc".indexOf("a", -9))
+        print("abc".indexOf("", 3))
+        print("abc".indexOf("a", 3))
+        print("abc".indexOf("", 4))
+        print("éaéa".indexOf("a", 2))
+        print("abc".indexOf("b", 0))
+        print("éaé".indexOf("é", 3))
+        print("éaé".indexOf("", 3))
+    "#;
+    assert_eq!(
+        "4\n-1\n-1\n4\n0\n3\n-1\n-1\n3\n1\n-1\n3",
+        run_output(program)
+    );
+}
+
+#[test]
+fn test_string_starts_with_from() {
+    let program = r#"
+        print("oneight".startsWith("eight", 2))
+        print("abc".startsWith("c", -1))
+        print("abc".startsWith("a", 9))
+        print("abc".startsWith("a", -9))
+        print("abc".startsWith("", 3))
+        print("abc".startsWith("c", 3))
+        print("abc".startsWith("", 4))
+        print("éaé".startsWith("aé", 1))
+        print("éaé".startsWith("a", 0))
+        print("éaé".startsWith("é", -1))
+        print("abc".startsWith("ab", 0))
+        print("éaé".startsWith("é", 3))
+        print("éaé".startsWith("", 3))
+    "#;
+    assert_eq!(
+        "true\ntrue\nfalse\ntrue\ntrue\nfalse\nfalse\ntrue\nfalse\ntrue\ntrue\nfalse\ntrue",
+        run_output(program)
+    );
+}
+
+#[test]
+fn test_string_from_integral_float() {
+    let program = r#"
+        print("abcabc".indexOf("b", 2.0))
+        print("abcabc".indexOf("b", 6 / 2))
+        print("oneight".startsWith("eight", 2.0))
+        print("abc".startsWith("c", -1.0))
+    "#;
+    assert_eq!("4\n4\ntrue\ntrue", run_output(program));
+}
+
+#[test]
+fn test_string_from_not_int_error() {
+    for (source, message) in [
+        (
+            "\"abc\".indexOf(\"a\", \"1\")",
+            "indexOf() from must be an integer",
+        ),
+        (
+            "\"abc\".indexOf(\"a\", 1.5)",
+            "indexOf() from must be an integer, got 1.5",
+        ),
+        (
+            "\"abc\".startsWith(\"a\", nil)",
+            "startsWith() from must be an integer",
+        ),
+    ] {
+        let mut vm = VirtualMachine::new();
+        assert_eq!(
+            InterpretResult::RuntimeError,
+            vm.interpret(source.to_string())
+        );
+        assert!(vm.get_runtime_errors().contains(message));
+    }
+}
+
+#[test]
+fn test_string_from_out_of_range_error() {
+    for (source, message) in [
+        (
+            "\"abc\".indexOf(\"a\", 1e19)",
+            "indexOf() from out of range: 10000000000000000000",
+        ),
+        (
+            "\"abc\".startsWith(\"a\", -1e19)",
+            "startsWith() from out of range: -10000000000000000000",
+        ),
+    ] {
+        let mut vm = VirtualMachine::new();
+        assert_eq!(
+            InterpretResult::RuntimeError,
+            vm.interpret(source.to_string())
+        );
+        assert!(vm.get_runtime_errors().contains(message));
+    }
+}
+
+#[test]
+fn test_string_from_i64_limits() {
+    let program = r#"
+        print("abc".indexOf("a", 9223372036854775807))
+        print("abc".startsWith("a", -9223372036854775807))
+    "#;
+    assert_eq!("-1\ntrue", run_output(program));
+}
+
+#[test]
+fn test_string_from_arity_error() {
+    for (source, message) in [
+        (
+            "\"abc\".indexOf(\"a\", 1, 2)",
+            "indexOf() expects 1 or 2 arguments (substring, from), got 3",
+        ),
+        (
+            "\"abc\".startsWith()",
+            "startsWith() expects 1 or 2 arguments (prefix, from), got 0",
+        ),
+    ] {
+        let mut vm = VirtualMachine::new();
+        assert_eq!(
+            InterpretResult::RuntimeError,
+            vm.interpret(source.to_string())
+        );
+        assert!(vm.get_runtime_errors().contains(message));
     }
 }

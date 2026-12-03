@@ -236,11 +236,11 @@ then call `math.abs(x)`. Exports are values: `val abs = math.abs`, `xs.map(math.
 
 - **Global:** `print(a, b, ...)`, `write(a, b, ...)` (print without the newline), `assert(cond)` / `assert(cond, message)` (runtime error unless `cond` is truthy), `sleep(ms)`, `args` (array of script arguments, strings)
 - **String:** `size`, `isEmpty`, `substring(start, end)` (a range index does the same), `replace(old, new)`,
-  `split()` (on Unicode whitespace) / `split(sep)`, `trim`, `startsWith`, `endsWith`, `indexOf`,
+  `split()` (on Unicode whitespace) / `split(sep)`, `trim`, `startsWith` / `startsWith(prefix, from)`, `endsWith`, `indexOf` / `indexOf(sub, from)` (from is a character index, negative counts from the end; use it instead of slicing first),
   `lastIndexOf`, `contains`, `charCodeAt(index)`, `String.fromCharCode(n)`,
   `repeat(n)`, `padStart(len, fill)`, `padEnd(len, fill)`, `chars()`,
-  `toUpperCase`, `toLowerCase`, `toInt` / `toInt(radix)`, `toFloat`, `toBool`,
-  `lines` (split on `\n`, drops a `\r` before it and one trailing empty line), `ints` (every digit run as an Int; a `-` before it is a sign unless a digit precedes the `-`, so `"2-4"` gives `[2, 4]`), `isDigit`, `reverse`
+  `toUpperCase`, `toLowerCase`, `toInt` / `toInt(radix)`, `toIntOrNil` / `toIntOrNil(radix)` (nil instead of an error on bad text), `toFloat`, `toBool`,
+  `lines` (split on `\n`, drops a `\r` before it and one trailing empty line), `ints` (every digit run as an Int; a `-` before it is a sign unless a digit precedes the `-`, so `"2-4"` gives `[2, 4]`), `isDigit`, `isUpper`, `isLower`, `reverse`
 - **Number:** `toString` / `toString(radix)` (int only), `toInt`, `toFloat`
 - **Boolean:** `toString`
 - **Array:** `Array(n, init)`, `push`, `pop`, `removeAt`, `insert(i, x)`, `remove`, `size`, `isEmpty`, `contains`, `sort()` / `sort(cmp)`,

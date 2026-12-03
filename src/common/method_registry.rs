@@ -1018,6 +1018,15 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
     ),
     (
         "String",
+        "toIntOrNil",
+        NativeCallable::InstanceMethod {
+            function: stdlib::string_functions::native_string_to_int_or_nil,
+            arity: 1,
+            returns: None,
+        },
+    ),
+    (
+        "String",
         "toFloat",
         NativeCallable::InstanceMethod {
             function: stdlib::string_functions::native_string_to_float,
@@ -1072,6 +1081,24 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
     ),
     (
         "String",
+        "isUpper",
+        NativeCallable::InstanceMethod {
+            function: stdlib::string_functions::native_string_is_upper,
+            arity: 0,
+            returns: Some(StaticType::Boolean),
+        },
+    ),
+    (
+        "String",
+        "isLower",
+        NativeCallable::InstanceMethod {
+            function: stdlib::string_functions::native_string_is_lower,
+            arity: 0,
+            returns: Some(StaticType::Boolean),
+        },
+    ),
+    (
+        "String",
         "reverse",
         NativeCallable::InstanceMethod {
             function: stdlib::string_functions::native_string_reverse,
@@ -1084,7 +1111,7 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
         "startsWith",
         NativeCallable::InstanceMethod {
             function: stdlib::string_functions::native_string_starts_with,
-            arity: 1,
+            arity: 2,
             returns: None,
         },
     ),
@@ -1102,7 +1129,7 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
         "indexOf",
         NativeCallable::InstanceMethod {
             function: stdlib::string_functions::native_string_index_of,
-            arity: 1,
+            arity: 2,
             returns: None,
         },
     ),

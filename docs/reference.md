@@ -1190,15 +1190,20 @@ print(d.popFront())   // 0
 - `.toLowerCase()` - Convert to lowercase
 - `.toInt()` - Convert to integer
 - `.toInt(radix)` - Parse in base 2 to 36 (`"ff".toInt(16)` is 255); an invalid digit or radix is a runtime error
+- `.toIntOrNil()` / `.toIntOrNil(radix)` - Like `toInt`, but nil where the text is not an integer; a bad radix is still a runtime error
 - `.toFloat()` - Convert to float
 - `.toBool()` - Convert to boolean (case-insensitive)
 - `.trim()` - Remove leading and trailing whitespace
 - `.lines()` - Split on `\n`, stripping the `\r` of a `\r\n` ending (a lone trailing `\r` is kept) and dropping one trailing empty line
 - `.ints()` - Every integer in the string (ASCII digits) as an array of ints; a `-` right before the digits is a sign unless a digit comes before the `-`, so `"2-4".ints()` is `[2, 4]`; a number that does not fit `i64` is a runtime error
 - `.isDigit()` - True for a non-empty string of ASCII digits only
+- `.isUpper()` - True for a non-empty string whose characters are all uppercase by Unicode case (`"É"` counts; digits, spaces and punctuation do not)
+- `.isLower()` - True for a non-empty string whose characters are all lowercase by Unicode case (`"é"` counts; digits, spaces and punctuation do not)
 - `.reverse()` - The characters in reverse order
 - `.startsWith(prefix)` / `.endsWith(suffix)` - Check prefix / suffix
+- `.startsWith(prefix, from)` - Check for `prefix` at character index `from`, without copying the string. A negative `from` counts from the end (clamped at 0); a `from` past the end gives `false`; a `from` that is not a whole number is a runtime error
 - `.indexOf(substring)` - Position of the first occurrence, or `-1`
+- `.indexOf(substring, from)` - As `indexOf`, searching from character index `from` (same rules as `startsWith`, but past the end gives `-1`); the result is still an index into the whole string
 - `.charCodeAt(index)` - Unicode code point of the character at `index`
 - `String.fromCharCode(n)` - One-character string for the Unicode code point `n`
 - `.repeat(n)` - Concatenate the string with itself `n` times (`n` a non-negative integer)
