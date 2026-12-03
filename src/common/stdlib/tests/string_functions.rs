@@ -680,3 +680,16 @@ fn test_string_to_int_or_nil_radix_error() {
             .contains("toIntOrNil() radix must be an integer from 2 to 36")
     );
 }
+
+#[test]
+fn test_string_to_int_or_nil_arity_error() {
+    let mut vm = VirtualMachine::new();
+    assert_eq!(
+        InterpretResult::RuntimeError,
+        vm.interpret("\"1\".toIntOrNil(10, 2)".to_string())
+    );
+    assert!(
+        vm.get_runtime_errors()
+            .contains("toIntOrNil() expects 0 or 1 arguments (radix), got 2")
+    );
+}
