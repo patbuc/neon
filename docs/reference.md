@@ -1085,6 +1085,9 @@ written in Neon, like `math.PI`; they are used the same way.
 
 ### std/math Methods
 
+The trig, `exp` and `log` functions never raise on out-of-domain input, unlike `sqrt`: they return `NaN` or an
+infinity (`math.log(-1)` gives `NaN`, `math.log(0)` gives `-inf`, and `math.exp(1000)` gives `inf`).
+
 - `math.abs(n)` - Absolute value (keeps ints as ints)
 - `math.floor(n)` - Round down, returns an int (runtime error if the result doesn't fit in `i64` or is NaN)
 - `math.ceil(n)` - Round up, returns an int (same error cases as `floor`)
