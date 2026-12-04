@@ -273,7 +273,7 @@ then call `math.abs(x)`. Exports are values: `val abs = math.abs`, `xs.map(math.
 - **std/pq:** `pq.new()` - returns a PriorityQueue
 - **std/deque:** `deque.new()` - returns a Deque
 - **std/time:** `time.millis()` - monotonic milliseconds as an Int, from an arbitrary start; errors in the browser build
-- **std/json:** `json.parse(text)` - object to Map (string keys, source order), array to Array, null to nil; an integer literal that fits 64 bits is an Int, any other number a Number; invalid JSON is a runtime error
+- **std/json:** `json.parse(text)` - object to Map (string keys, source order), array to Array, null to nil; an integer literal that fits 64 bits is an Int, any other number a Number; invalid JSON is a runtime error; a number too large for an f64 (`1e400`) is a "number out of range" error with no line/column
   `json.stringify(value)` / `json.stringify(value, indent)` - JSON text, compact or indented by 1 to 16 spaces; nil, Boolean, Int, Number, String, Array and string-keyed Map only (anything else, NaN/infinity, or a self-containing value is a runtime error); a Number with no fraction keeps a decimal point, an Int has none
 
 The source of truth is `src/common/method_registry.rs`; if it disagrees

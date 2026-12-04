@@ -1165,7 +1165,8 @@ print(time.millis() - start >= 10)   // true
 - `json.parse(text)` - Parses JSON text. An object becomes a Map with string keys in source order, an array an
   Array, a string a String, `true`/`false` a Boolean and `null` nil. A number with no fraction or exponent that
   fits an `i64` is an Int, any other number a Number. Invalid JSON, trailing text, or a non-string argument is a
-  runtime error; a parse error reads `json.parse: <message>` with the line and column.
+  runtime error; a parse error reads `json.parse: <message>` with the line and column. A number too large for an f64 (`1e400`) is a runtime error
+  `json.parse: number out of range: ...` with no line or column.
 - `json.stringify(value)` / `json.stringify(value, indent)` - Writes a value as JSON text, compact, or
   pretty-printed with `indent` spaces (an Int from 1 to 16). Accepts nil, Boolean, Int, Number, String, Array and
   Map with string keys; a Number with no fraction writes as `1.0`, an Int as `1`. Any other type, a non-string
