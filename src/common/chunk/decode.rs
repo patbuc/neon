@@ -822,7 +822,6 @@ impl Chunk {
     /// The stack height codegen expects where a statement starts at
     /// instruction `index`, if one does.
     #[cfg(debug_assertions)]
-    #[allow(dead_code)]
     pub(crate) fn expected_stack_height(&self, index: usize) -> Option<u32> {
         self.stack_heights.get(index).copied().flatten()
     }

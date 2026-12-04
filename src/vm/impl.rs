@@ -319,6 +319,19 @@ impl VirtualMachine {
         loop {
             let instr = self.chunk.code[self.ip];
 
+            #[cfg(debug_assertions)]
+            if let Some(expected) = self.chunk.expected_stack_height(self.ip) {
+                let actual = self.stack.len() - self.frame_base;
+                assert!(
+                    actual == expected as usize,
+                    "stack height mismatch in chunk '{}' at instruction {}: expected {}, found {}",
+                    self.chunk.name,
+                    self.ip,
+                    expected,
+                    actual
+                );
+            }
+
             #[cfg(feature = "opcode-stats")]
             if let Some(name) = instr.name() {
                 *self.opcode_counts.entry(name).or_insert(0) += 1;

@@ -2079,3 +2079,46 @@ fn struct_methods_live_on_the_struct() {
     assert_eq!(1, point.methods.borrow().len());
     assert!(vm.builtin_methods.iter().all(|methods| methods.is_empty()));
 }
+
+#[cfg(debug_assertions)]
+#[test]
+#[should_panic(
+    expected = "stack height mismatch in chunk 'wrong' at instruction 1: expected 3, found 1"
+)]
+fn panics_on_wrong_statement_height() {
+    let mut chunk = Chunk::new("wrong");
+    chunk.write_op_code(OpCode::Nil, 1, 1);
+    chunk.stack_height_marks.push((chunk.instructions.len(), 3));
+    chunk.write_op_code(OpCode::Pop, 1, 1);
+    chunk.write_op_code(OpCode::Return, 1, 1);
+
+    VirtualMachine::new().run_chunk(chunk);
+}
+
+#[cfg(debug_assertions)]
+#[test]
+#[should_panic(
+    expected = "stack height mismatch in chunk 'leak' at instruction 0: expected 0, found 1"
+)]
+fn panics_when_loop_body_leaks_a_slot() {
+    let mut chunk = Chunk::new("leak");
+    chunk.stack_height_marks.push((0, 0));
+    chunk.write_op_code(OpCode::Nil, 1, 1);
+    chunk.emit_loop(0, 1, 1);
+
+    VirtualMachine::new().run_chunk(chunk);
+}
+
+#[cfg(debug_assertions)]
+#[test]
+#[should_panic(
+    expected = "stack height mismatch in chunk 'end' at instruction 1: expected 0, found 1"
+)]
+fn checks_height_at_script_return() {
+    let mut chunk = Chunk::new("end");
+    chunk.write_op_code(OpCode::Nil, 1, 1);
+    chunk.stack_height_marks.push((chunk.instructions.len(), 0));
+    chunk.write_op_code(OpCode::Return, 1, 1);
+
+    VirtualMachine::new().run_chunk(chunk);
+}
