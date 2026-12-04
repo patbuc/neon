@@ -64,6 +64,17 @@ fn interpret_once_reads_math_pi() {
 }
 
 #[wasm_bindgen_test]
+fn interpret_once_round_trips_json() {
+    let source = "use \"std/json\"\nprint(json.stringify(json.parse(\"{\\\"a\\\": 1, \\\"b\\\": [true, null]}\")))\n";
+    let result: WasmResult =
+        serde_wasm_bindgen::from_value(interpret_once(source.to_string())).unwrap();
+
+    assert!(result.success);
+    assert_eq!(result.output.unwrap().trim(), "{\"a\":1,\"b\":[true,null]}");
+    assert!(result.error.is_none());
+}
+
+#[wasm_bindgen_test]
 fn interpret_once_time_millis_is_unsupported() {
     let source = "use \"std/time\"\nprint(time.millis())\n";
     let result: WasmResult =
