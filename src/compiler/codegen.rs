@@ -323,6 +323,8 @@ impl<'a> CodeGenerator<'a> {
         }
 
         // Emit final return
+        #[cfg(debug_assertions)]
+        self.record_stack_height();
         self.emit_return(eof_location);
 
         if self.errors.is_empty() {
@@ -629,6 +631,15 @@ impl<'a> CodeGenerator<'a> {
         let index = self.add_constant(template);
         self.emit_index_op(OpCode::EnumConstruct, index, "constants", location);
         self.adjust_stack_height(1 - access.fields.len() as i32);
+    }
+
+    /// Records the current stack height against the next byte emitted.
+    #[cfg(debug_assertions)]
+    fn record_stack_height(&mut self) {
+        let height = self.current().stack_height;
+        let chunk = self.current_chunk();
+        let offset = chunk.instructions.len();
+        chunk.stack_height_marks.push((offset, height));
     }
 
     fn emit_return(&mut self, location: SourceLocation) {
@@ -1426,6 +1437,8 @@ impl<'a> CodeGenerator<'a> {
     }
 
     fn generate_stmt(&mut self, stmt: &Stmt) {
+        #[cfg(debug_assertions)]
+        self.record_stack_height();
         match stmt {
             Stmt::Val {
                 pattern,

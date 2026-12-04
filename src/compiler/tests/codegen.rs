@@ -1576,3 +1576,26 @@ fn a_while_i_less_than_ten_condition_fuses() {
     let chunk = compile(program).unwrap();
     assert!(function_has_local_less_constant_jump_if_false(&chunk));
 }
+
+#[cfg(debug_assertions)]
+#[test]
+fn records_statement_stack_heights() {
+    let mut chunk = compile("val x = 1\nprint(x)\n").unwrap();
+    chunk.decode();
+
+    let at = |instr: Instr, nth: usize| {
+        chunk
+            .code
+            .iter()
+            .enumerate()
+            .filter(|&(_, &candidate)| candidate == instr)
+            .nth(nth)
+            .map(|(i, _)| chunk.expected_stack_height(i))
+    };
+    // `x`'s global slot is already on the stack when `val x = 1` starts,
+    // `print(x)` starts at the same height, and so does the script's return.
+    assert_eq!(Some(Some(1)), at(Instr::Constant(1), 0));
+    assert_eq!(Some(Some(1)), at(Instr::Constant(2), 0));
+    assert_eq!(Some(Some(1)), at(Instr::Nil, 0));
+    assert_eq!(Some(None), at(Instr::GetLocal(0), 0));
+}

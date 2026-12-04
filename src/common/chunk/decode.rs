@@ -797,10 +797,34 @@ impl Chunk {
             }
         }
 
+        #[cfg(debug_assertions)]
+        {
+            let mut stack_heights = vec![None; code.len()];
+            for &(offset, height) in &self.stack_height_marks {
+                let Some(&old) = index_of.get(offset).filter(|&&old| old != u32::MAX) else {
+                    continue;
+                };
+                let old = old as usize;
+                let new = new_index[old] as usize;
+                let starts_instr = old == 0 || new_index[old - 1] != new_index[old];
+                if new < code.len() && starts_instr {
+                    stack_heights[new] = Some(height);
+                }
+            }
+            self.stack_heights = stack_heights;
+        }
         self.code = code;
         self.instr_lines = instr_lines;
         self.fused_field_lines = fused_field_lines;
         self.closure_upvalues = closure_upvalues;
+    }
+
+    /// The stack height codegen expects where a statement starts at
+    /// instruction `index`, if one does.
+    #[cfg(debug_assertions)]
+    #[allow(dead_code)]
+    pub(crate) fn expected_stack_height(&self, index: usize) -> Option<u32> {
+        self.stack_heights.get(index).copied().flatten()
     }
 
     /// The source location of instruction `index`, like `get_line_info`
