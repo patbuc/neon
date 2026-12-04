@@ -1,256 +1,376 @@
 import sys
 
-ID_IDLE = 0
-ID_WORKER = 1
-ID_HANDLER_A = 2
-ID_HANDLER_B = 3
-ID_DEVICE_A = 4
-ID_DEVICE_B = 5
-COUNT = 10000
-DATA_SIZE = 4
-KIND_DEVICE = 0
-KIND_WORK = 1
+_NO_TASK = None
+_NO_WORK = None
 
-STATE_RUNNING = 0
-STATE_RUNNABLE = 1
-STATE_SUSPENDED = 2
-STATE_HELD = 4
-STATE_SUSPENDED_RUNNABLE = 3
+_IDLER = 0
+_WORKER = 1
+_HANDLER_A = 2
+_HANDLER_B = 3
+_DEVICE_A = 4
+_DEVICE_B = 5
 
+_NUM_TYPES = 6
 
-class Packet:
-    def __init__(self, link, id, kind):
-        self.link = link
-        self.id = id
-        self.kind = kind
-        self.datum = 0
-        self.data = [0] * 4
+_DEVICE_PACKET_KIND = 0
+_WORK_PACKET_KIND = 1
 
-    def add_to(self, queue):
-        self.link = None
-        if queue is None:
-            return self
-        next = queue
-        peek = next.link
-        while peek is not None:
-            next = peek
-            peek = next.link
-        next.link = self
-        return queue
+_DATA_SIZE = 4
 
 
-class IdleTask:
-    def __init__(self, scheduler, v1, count):
-        self.scheduler = scheduler
-        self.v1 = v1
-        self.count = count
+class _RBObject:
+    @staticmethod
+    def append(packet, queue_head):
+        packet.link = _NO_WORK
+        if _NO_WORK == queue_head:
+            return packet
 
-    def run(self, packet):
-        self.count -= 1
-        if self.count == 0:
-            return self.scheduler.hold_current()
-        if (self.v1 & 1) == 0:
-            self.v1 = self.v1 >> 1
-            return self.scheduler.release(ID_DEVICE_A)
-        self.v1 = (self.v1 >> 1) ^ 0xD008
-        return self.scheduler.release(ID_DEVICE_B)
+        mouse = queue_head
 
+        while True:
+            link = mouse.link
+            if link == _NO_WORK:
+                break
+            mouse = link
 
-class DeviceTask:
-    def __init__(self, scheduler):
-        self.scheduler = scheduler
-        self.v1 = None
-
-    def run(self, packet):
-        if packet is None:
-            if self.v1 is None:
-                return self.scheduler.suspend_current()
-            v = self.v1
-            self.v1 = None
-            return self.scheduler.queue(v)
-        self.v1 = packet
-        return self.scheduler.hold_current()
+        mouse.link = packet
+        return queue_head
 
 
-class WorkerTask:
-    def __init__(self, scheduler, v1, v2):
-        self.scheduler = scheduler
-        self.v1 = v1
-        self.v2 = v2
-
-    def run(self, packet):
-        if packet is None:
-            return self.scheduler.suspend_current()
-        self.v1 = ID_HANDLER_B if self.v1 == ID_HANDLER_A else ID_HANDLER_A
-        packet.id = self.v1
-        packet.datum = 0
-        for i in range(DATA_SIZE):
-            self.v2 += 1
-            if self.v2 > 26:
-                self.v2 = 1
-            packet.data[i] = self.v2
-        return self.scheduler.queue(packet)
-
-
-class HandlerTask:
-    def __init__(self, scheduler):
-        self.scheduler = scheduler
-        self.v1 = None
-        self.v2 = None
-
-    def run(self, packet):
-        if packet is not None:
-            if packet.kind == KIND_WORK:
-                self.v1 = packet.add_to(self.v1)
-            else:
-                self.v2 = packet.add_to(self.v2)
-        if self.v1 is not None:
-            n = self.v1.datum
-            if n < DATA_SIZE:
-                if self.v2 is not None:
-                    v = self.v2
-                    self.v2 = v.link
-                    v.datum = self.v1.data[n]
-                    self.v1.datum = n + 1
-                    return self.scheduler.queue(v)
-            else:
-                v = self.v1
-                self.v1 = v.link
-                return self.scheduler.queue(v)
-        return self.scheduler.suspend_current()
-
-
-class TaskControlBlock:
-    def __init__(self, link, id, priority, queue, task):
-        self.link = link
-        self.id = id
-        self.priority = priority
-        self.queue = queue
-        self.task = task
-        self.state = STATE_SUSPENDED if queue is None else STATE_SUSPENDED_RUNNABLE
-
-    def set_running(self):
-        self.state = STATE_RUNNING
-
-    def mark_as_not_held(self):
-        self.state = self.state & ~STATE_HELD
-
-    def mark_as_held(self):
-        self.state = self.state | STATE_HELD
-
-    def is_held_or_suspended(self):
-        return (self.state & STATE_HELD) != 0 or self.state == STATE_SUSPENDED
-
-    def mark_as_suspended(self):
-        self.state = self.state | STATE_SUSPENDED
-
-    def mark_as_runnable(self):
-        self.state = self.state | STATE_RUNNABLE
-
-    def run(self):
-        packet = None
-        if self.state == STATE_SUSPENDED_RUNNABLE:
-            packet = self.queue
-            self.queue = packet.link
-            self.state = STATE_RUNNING if self.queue is None else STATE_RUNNABLE
-        return self.task.run(packet)
-
-    def check_priority_add(self, task, packet):
-        if self.queue is None:
-            self.queue = packet
-            self.mark_as_runnable()
-            if self.priority > task.priority:
-                return self
-        else:
-            self.queue = packet.add_to(self.queue)
-        return task
-
-
-class Scheduler:
+class _Scheduler(_RBObject):
     def __init__(self):
-        self.queue_count = 0
-        self.hold_count = 0
-        self.blocks = [None] * 6
-        self.list = None
-        self.current_tcb = None
-        self.current_id = 0
+        self._task_list = _NO_TASK
+        self._current_task = _NO_TASK
+        self._current_task_identity = 0
 
-    def add_task(self, id, priority, queue, task):
-        self.current_tcb = TaskControlBlock(self.list, id, priority, queue, task)
-        self.list = self.current_tcb
-        self.blocks[id] = self.current_tcb
+        self._task_table = [_NO_TASK] * _NUM_TYPES
 
-    def add_running_task(self, id, priority, queue, task):
-        self.add_task(id, priority, queue, task)
-        self.current_tcb.set_running()
+        self._queue_count = 0
+        self._hold_count = 0
+
+    def create_device(self, identity, priority, work, state):
+        data = _DeviceTaskDataRecord()
+
+        def fn(function_work, data_record):
+            if _NO_WORK == function_work:
+                function_work = data_record.pending
+                if _NO_WORK == function_work:
+                    return self.mark_waiting()
+
+                data_record.pending = _NO_WORK
+                return self.queue_packet(function_work)
+
+            data_record.pending = function_work
+            return self._hold_self()
+
+        self.create_task(identity, priority, work, state, data, fn)
+
+    def create_handler(self, identity, priority, work, state):
+        data = _HandlerTaskDataRecord()
+
+        def fn(work_arg, data_record):
+            if _NO_WORK != work_arg:
+                if _WORK_PACKET_KIND == work_arg.kind:
+                    data_record.work_in_add(work_arg)
+                else:
+                    data_record.device_in_add(work_arg)
+
+            work_packet = data_record.work_in
+            if _NO_WORK == work_packet:
+                return self.mark_waiting()
+
+            count = work_packet.datum
+            if count >= _DATA_SIZE:
+                data_record.work_in = work_packet.link
+                return self.queue_packet(work_packet)
+
+            device_packet = data_record.device_in
+            if _NO_WORK == device_packet:
+                return self.mark_waiting()
+
+            data_record.device_in = device_packet.link
+            device_packet.datum = work_packet.data[count]
+            work_packet.datum = count + 1
+            return self.queue_packet(device_packet)
+
+        self.create_task(identity, priority, work, state, data, fn)
+
+    def create_idler(self, identity, priority, work, state):
+        data = _IdleTaskDataRecord()
+
+        def fn(_work, data_record):
+            data_record.count = data_record.count - 1
+            if 0 == data_record.count:
+                return self._hold_self()
+
+            if 0 == (data_record.control & 1):
+                data_record.control = data_record.control // 2
+                return self.release(_DEVICE_A)
+
+            data_record.control = (data_record.control // 2) ^ 53_256
+            return self.release(_DEVICE_B)
+
+        self.create_task(identity, priority, work, state, data, fn)
+
+    def create_packet(self, link, identity, kind):
+        return _Packet(link, identity, kind)
+
+    def create_task(self, identity, priority, work, state, data, fn):
+        t = _TaskControlBlock(
+            self._task_list, identity, priority, work, state, data, fn
+        )
+        self._task_list = t
+        self._task_table[identity] = t
+
+    def create_worker(self, identity, priority, work, state):
+        data = _WorkerTaskDataRecord()
+
+        def fn(work, data_record):
+            if _NO_WORK == work:
+                return self.mark_waiting()
+
+            data_record.destination = (
+                _HANDLER_B if _HANDLER_A == data_record.destination else _HANDLER_A
+            )
+
+            work.identity = data_record.destination
+            work.datum = 0
+            for i in range(_DATA_SIZE):
+                data_record.count = data_record.count + 1
+                if data_record.count > 26:
+                    data_record.count = 1
+                work.data[i] = 65 + data_record.count - 1
+
+            return self.queue_packet(work)
+
+        self.create_task(identity, priority, work, state, data, fn)
+
+    def start(self):
+        self.create_idler(_IDLER, 0, _NO_WORK, _TaskState.with_running())
+        wkq = self.create_packet(_NO_WORK, _WORKER, _WORK_PACKET_KIND)
+        wkq = self.create_packet(wkq, _WORKER, _WORK_PACKET_KIND)
+
+        self.create_worker(_WORKER, 1000, wkq, _TaskState.with_waiting_with_packet())
+        wkq = self.create_packet(_NO_WORK, _DEVICE_A, _DEVICE_PACKET_KIND)
+        wkq = self.create_packet(wkq, _DEVICE_A, _DEVICE_PACKET_KIND)
+        wkq = self.create_packet(wkq, _DEVICE_A, _DEVICE_PACKET_KIND)
+
+        self.create_handler(
+            _HANDLER_A, 2000, wkq, _TaskState.with_waiting_with_packet()
+        )
+        wkq = self.create_packet(_NO_WORK, _DEVICE_B, _DEVICE_PACKET_KIND)
+        wkq = self.create_packet(wkq, _DEVICE_B, _DEVICE_PACKET_KIND)
+        wkq = self.create_packet(wkq, _DEVICE_B, _DEVICE_PACKET_KIND)
+
+        self.create_handler(
+            _HANDLER_B, 3000, wkq, _TaskState.with_waiting_with_packet()
+        )
+        self.create_device(_DEVICE_A, 4000, _NO_WORK, _TaskState.with_waiting())
+        self.create_device(_DEVICE_B, 5000, _NO_WORK, _TaskState.with_waiting())
+
+        self.schedule()
+
+        return self._queue_count == 23_246 and self._hold_count == 9297
+
+    def find_task(self, identity):
+        t = self._task_table[identity]
+        if _NO_TASK == t:
+            raise Exception("find_task failed")
+        return t
+
+    def _hold_self(self):
+        self._hold_count += 1
+        self._current_task.set_task_holding(True)
+        return self._current_task.link
+
+    def queue_packet(self, packet):
+        task = self.find_task(packet.identity)
+        if _NO_TASK == task:
+            return _NO_TASK
+
+        self._queue_count += 1
+
+        packet.link = _NO_WORK
+        packet.identity = self._current_task_identity
+        return task.add_input_and_check_priority(packet, self._current_task)
+
+    def release(self, identity):
+        task = self.find_task(identity)
+        if _NO_TASK == task:
+            return _NO_TASK
+
+        task.set_task_holding(False)
+
+        if task.priority > self._current_task.priority:
+            return task
+        return self._current_task
+
+    def mark_waiting(self):
+        self._current_task.set_task_waiting(True)
+        return self._current_task
 
     def schedule(self):
-        self.current_tcb = self.list
-        while self.current_tcb is not None:
-            if self.current_tcb.is_held_or_suspended():
-                self.current_tcb = self.current_tcb.link
+        self._current_task = self._task_list
+        while _NO_TASK is not self._current_task:
+            if self._current_task.is_task_holding_or_waiting():
+                self._current_task = self._current_task.link
             else:
-                self.current_id = self.current_tcb.id
-                self.current_tcb = self.current_tcb.run()
-
-    def release(self, id):
-        tcb = self.blocks[id]
-        if tcb is None:
-            return tcb
-        tcb.mark_as_not_held()
-        if tcb.priority > self.current_tcb.priority:
-            return tcb
-        return self.current_tcb
-
-    def hold_current(self):
-        self.hold_count += 1
-        self.current_tcb.mark_as_held()
-        return self.current_tcb.link
-
-    def suspend_current(self):
-        self.current_tcb.mark_as_suspended()
-        return self.current_tcb
-
-    def queue(self, packet):
-        t = self.blocks[packet.id]
-        if t is None:
-            return t
-        self.queue_count += 1
-        packet.link = None
-        packet.id = self.current_id
-        return t.check_priority_add(self.current_tcb, packet)
+                self._current_task_identity = self._current_task.identity
+                self._current_task = self._current_task.run_task()
 
 
-def benchmark():
-    scheduler = Scheduler()
-    scheduler.add_running_task(ID_IDLE, 0, None, IdleTask(scheduler, 1, COUNT))
+class _DeviceTaskDataRecord(_RBObject):
+    def __init__(self):
+        self.pending = _NO_WORK
 
-    queue = Packet(None, ID_WORKER, KIND_WORK)
-    queue = Packet(queue, ID_WORKER, KIND_WORK)
-    scheduler.add_task(ID_WORKER, 1000, queue, WorkerTask(scheduler, ID_HANDLER_A, 0))
 
-    queue = Packet(None, ID_DEVICE_A, KIND_DEVICE)
-    queue = Packet(queue, ID_DEVICE_A, KIND_DEVICE)
-    queue = Packet(queue, ID_DEVICE_A, KIND_DEVICE)
-    scheduler.add_task(ID_HANDLER_A, 2000, queue, HandlerTask(scheduler))
+class _HandlerTaskDataRecord(_RBObject):
+    def __init__(self):
+        self.work_in = _NO_WORK
+        self.device_in = _NO_WORK
 
-    queue = Packet(None, ID_DEVICE_B, KIND_DEVICE)
-    queue = Packet(queue, ID_DEVICE_B, KIND_DEVICE)
-    queue = Packet(queue, ID_DEVICE_B, KIND_DEVICE)
-    scheduler.add_task(ID_HANDLER_B, 3000, queue, HandlerTask(scheduler))
+    def device_in_add(self, packet):
+        self.device_in = self.append(packet, self.device_in)
 
-    scheduler.add_task(ID_DEVICE_A, 4000, None, DeviceTask(scheduler))
-    scheduler.add_task(ID_DEVICE_B, 5000, None, DeviceTask(scheduler))
+    def work_in_add(self, packet):
+        self.work_in = self.append(packet, self.work_in)
 
-    scheduler.schedule()
-    return scheduler.queue_count == 23246 and scheduler.hold_count == 9297
+
+class _IdleTaskDataRecord(_RBObject):
+    def __init__(self):
+        self.control = 1
+        self.count = 10_000
+
+
+class _Packet(_RBObject):
+    def __init__(self, link, identity, kind):
+        self.link = link
+        self.kind = kind
+        self.identity = identity
+        self.datum = 0
+        self.data = [0] * _DATA_SIZE
+
+
+class _TaskState(_RBObject):
+    def __init__(self):
+        self._task_holding = False
+        self._task_waiting = False
+        self._packet_pending = False
+
+    def is_packet_pending(self):
+        return self._packet_pending
+
+    def is_task_waiting(self):
+        return self._task_waiting
+
+    def is_task_holding(self):
+        return self._task_holding
+
+    def set_task_holding(self, task):
+        self._task_holding = task
+
+    def set_task_waiting(self, task):
+        self._task_waiting = task
+
+    def packet_pending(self):
+        self._packet_pending = True
+        self._task_waiting = False
+        self._task_holding = False
+        return self
+
+    def running(self):
+        self._packet_pending = self._task_waiting = self._task_holding = False
+        return self
+
+    def waiting(self):
+        self._packet_pending = self._task_holding = False
+        self._task_waiting = True
+        return self
+
+    def waiting_with_packet(self):
+        self._task_holding = False
+        self._task_waiting = self._packet_pending = True
+        return self
+
+    def is_task_holding_or_waiting(self):
+        return self._task_holding or (not self._packet_pending and self._task_waiting)
+
+    def is_waiting_with_packet(self):
+        return self._packet_pending and self._task_waiting and not self._task_holding
+
+    @classmethod
+    def with_running(cls):
+        return cls().running()
+
+    @classmethod
+    def with_waiting(cls):
+        return cls().waiting()
+
+    @classmethod
+    def with_waiting_with_packet(cls):
+        return cls().waiting_with_packet()
+
+
+class _TaskControlBlock(_TaskState):
+    def __init__(
+        self,
+        link,
+        identity,
+        priority,
+        initial_work_queue,
+        initial_state,
+        private_data,
+        fn,
+    ):
+        super().__init__()
+        self.link = link
+        self.identity = identity
+        self.function = fn
+        self.priority = priority
+        self._input = initial_work_queue
+        self._handle = private_data
+
+        self._packet_pending = initial_state.is_packet_pending()
+        self._task_waiting = initial_state.is_task_waiting()
+        self._task_holding = initial_state.is_task_holding()
+
+    def add_input_and_check_priority(self, packet, old_task):
+        if _NO_WORK == self._input:
+            self._input = packet
+            self._packet_pending = True
+            if self.priority > old_task.priority:
+                return self
+        else:
+            self._input = self.append(packet, self._input)
+
+        return old_task
+
+    def run_task(self):
+        if self.is_waiting_with_packet():
+            message = self._input
+            self._input = message.link
+            if _NO_WORK == self._input:
+                self.running()
+            else:
+                self.packet_pending()
+        else:
+            message = _NO_WORK
+
+        return self.function(message, self._handle)
+
+
+class _WorkerTaskDataRecord(_RBObject):
+    def __init__(self):
+        self.destination = _HANDLER_A
+        self.count = 0
 
 
 iterations = int(sys.argv[1]) if len(sys.argv) > 1 else 1
 
 checksum = 0
 for _ in range(iterations):
-    if not benchmark():
+    result = _Scheduler().start()
+    if not result:
         raise Exception("Richards verification failed")
-    checksum += 1
+    checksum += result
 print(checksum)

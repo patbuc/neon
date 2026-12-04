@@ -1,312 +1,409 @@
 // Expected:
 // 1
 
-val idIdle = 0
-val idWorker = 1
-val idHandlerA = 2
-val idHandlerB = 3
-val idDeviceA = 4
-val idDeviceB = 5
-val count = 10000
+use "std/math"
+
+val noTask = nil
+val noWork = nil
+
+val idler = 0
+val worker = 1
+val handlerA = 2
+val handlerB = 3
+val deviceA = 4
+val deviceB = 5
+
+val numTypes = 6
+
+val devicePacketKind = 0
+val workPacketKind = 1
+
 val dataSize = 4
-val kindDevice = 0
-val kindWork = 1
 
-val stateRunning = 0
-val stateRunnable = 1
-val stateSuspended = 2
-val stateHeld = 4
-val stateSuspendedRunnable = 3
+fn append(packet, queueHead) {
+    packet.link = noWork
+    if noWork == queueHead {
+        return packet
+    }
 
-struct Packet {
-    var link
-    var id
-    val kind
-    var datum
-    val data
-}
+    var mouse = queueHead
 
-impl Packet {
-    fn addTo(self, queue) {
-        self.link = nil
-        if queue == nil {
-            return self
+    while true {
+        val link = mouse.link
+        if link == noWork {
+            break
         }
-        var next = queue
-        var peek = next.link
-        while peek != nil {
-            next = peek
-            peek = next.link
-        }
-        next.link = self
-        queue
-    }
-}
-
-fn newPacket(link, id, kind) = Packet(link, id, kind, 0, Array(4, 0))
-
-struct IdleTask {
-    val scheduler
-    var v1
-    var count
-}
-
-impl IdleTask {
-    fn run(self, packet) {
-        self.count -= 1
-        if self.count == 0 {
-            return self.scheduler.holdCurrent()
-        }
-        if (self.v1 & 1) == 0 {
-            self.v1 = self.v1 >> 1
-            return self.scheduler.release(idDeviceA)
-        } else {
-            self.v1 = (self.v1 >> 1) ^ 0xD008
-            return self.scheduler.release(idDeviceB)
-        }
-    }
-}
-
-struct DeviceTask {
-    val scheduler
-    var v1
-}
-
-impl DeviceTask {
-    fn run(self, packet) {
-        if packet == nil {
-            if self.v1 == nil {
-                return self.scheduler.suspendCurrent()
-            }
-            val v = self.v1
-            self.v1 = nil
-            return self.scheduler.queue(v)
-        } else {
-            self.v1 = packet
-            return self.scheduler.holdCurrent()
-        }
-    }
-}
-
-struct WorkerTask {
-    val scheduler
-    var v1
-    var v2
-}
-
-impl WorkerTask {
-    fn run(self, packet) {
-        if packet == nil {
-            return self.scheduler.suspendCurrent()
-        }
-        self.v1 = self.v1 == idHandlerA ? idHandlerB : idHandlerA
-        packet.id = self.v1
-        packet.datum = 0
-        for i in 0..dataSize {
-            self.v2 += 1
-            if self.v2 > 26 {
-                self.v2 = 1
-            }
-            packet.data[i] = self.v2
-        }
-        self.scheduler.queue(packet)
-    }
-}
-
-struct HandlerTask {
-    val scheduler
-    var v1
-    var v2
-}
-
-impl HandlerTask {
-    fn run(self, packet) {
-        if packet != nil {
-            if packet.kind == kindWork {
-                self.v1 = packet.addTo(self.v1)
-            } else {
-                self.v2 = packet.addTo(self.v2)
-            }
-        }
-        if self.v1 != nil {
-            val n = self.v1.datum
-            if n < dataSize {
-                if self.v2 != nil {
-                    val v = self.v2
-                    self.v2 = v.link
-                    v.datum = self.v1.data[n]
-                    self.v1.datum = n + 1
-                    return self.scheduler.queue(v)
-                }
-            } else {
-                val v = self.v1
-                self.v1 = v.link
-                return self.scheduler.queue(v)
-            }
-        }
-        self.scheduler.suspendCurrent()
-    }
-}
-
-struct TaskControlBlock {
-    val link
-    val id
-    val priority
-    var queue
-    val task
-    var state
-}
-
-fn newTcb(link, id, priority, queue, task) {
-    val state = queue == nil ? stateSuspended : stateSuspendedRunnable
-    TaskControlBlock(link, id, priority, queue, task, state)
-}
-
-impl TaskControlBlock {
-    fn setRunning(self) {
-        self.state = stateRunning
+        mouse = link
     }
 
-    fn markAsNotHeld(self) {
-        self.state = self.state & ~stateHeld
-    }
-
-    fn markAsHeld(self) {
-        self.state = self.state | stateHeld
-    }
-
-    fn isHeldOrSuspended(self) = (self.state & stateHeld) != 0 || self.state == stateSuspended
-
-    fn markAsSuspended(self) {
-        self.state = self.state | stateSuspended
-    }
-
-    fn markAsRunnable(self) {
-        self.state = self.state | stateRunnable
-    }
-
-    fn run(self) {
-        var packet = nil
-        if self.state == stateSuspendedRunnable {
-            packet = self.queue
-            self.queue = packet.link
-            self.state = self.queue == nil ? stateRunning : stateRunnable
-        }
-        self.task.run(packet)
-    }
-
-    fn checkPriorityAdd(self, task, packet) {
-        if self.queue == nil {
-            self.queue = packet
-            self.markAsRunnable()
-            if self.priority > task.priority {
-                return self
-            }
-        } else {
-            self.queue = packet.addTo(self.queue)
-        }
-        task
-    }
+    mouse.link = packet
+    queueHead
 }
 
 struct Scheduler {
-    var queueCount
-    var holdCount
-    val blocks
-    var list
-    var currentTcb
-    var currentId
+    var taskList = noTask
+    var currentTask = noTask
+    var currentTaskIdentity = 0
+    val taskTable = Array(numTypes, noTask)
+    var queueCount = 0
+    var holdCount = 0
 }
 
 impl Scheduler {
-    fn addTask(self, id, priority, queue, task) {
-        self.currentTcb = newTcb(self.list, id, priority, queue, task)
-        self.list = self.currentTcb
-        self.blocks[id] = self.currentTcb
+    fn createDevice(self, identity, priority, work, state) {
+        val data = DeviceTaskDataRecord()
+
+        fn run(work, dataRecord) {
+            var functionWork = work
+            if noWork == functionWork {
+                functionWork = dataRecord.pending
+                if noWork == functionWork {
+                    return self.markWaiting()
+                }
+
+                dataRecord.pending = noWork
+                return self.queuePacket(functionWork)
+            }
+
+            dataRecord.pending = functionWork
+            self.holdSelf()
+        }
+
+        self.createTask(identity, priority, work, state, data, run)
     }
 
-    fn addRunningTask(self, id, priority, queue, task) {
-        self.addTask(id, priority, queue, task)
-        self.currentTcb.setRunning()
+    fn createHandler(self, identity, priority, work, state) {
+        val data = HandlerTaskDataRecord()
+
+        fn run(workArg, dataRecord) {
+            if noWork != workArg {
+                if workPacketKind == workArg.kind {
+                    dataRecord.workInAdd(workArg)
+                } else {
+                    dataRecord.deviceInAdd(workArg)
+                }
+            }
+
+            val workPacket = dataRecord.workIn
+            if noWork == workPacket {
+                return self.markWaiting()
+            }
+
+            val count = workPacket.datum
+            if count >= dataSize {
+                dataRecord.workIn = workPacket.link
+                return self.queuePacket(workPacket)
+            }
+
+            val devicePacket = dataRecord.deviceIn
+            if noWork == devicePacket {
+                return self.markWaiting()
+            }
+
+            dataRecord.deviceIn = devicePacket.link
+            devicePacket.datum = workPacket.data[count]
+            workPacket.datum = count + 1
+            self.queuePacket(devicePacket)
+        }
+
+        self.createTask(identity, priority, work, state, data, run)
+    }
+
+    fn createIdler(self, identity, priority, work, state) {
+        val data = IdleTaskDataRecord()
+
+        fn run(work, dataRecord) {
+            dataRecord.count = dataRecord.count - 1
+            if 0 == dataRecord.count {
+                return self.holdSelf()
+            }
+
+            if 0 == (dataRecord.control & 1) {
+                dataRecord.control = math.div(dataRecord.control, 2)
+                return self.release(deviceA)
+            }
+
+            dataRecord.control = math.div(dataRecord.control, 2) ^ 53256
+            self.release(deviceB)
+        }
+
+        self.createTask(identity, priority, work, state, data, run)
+    }
+
+    fn createPacket(self, link, identity, kind) = Packet(link, identity, kind)
+
+    fn createTask(self, identity, priority, work, state, data, function) {
+        val t = TaskControlBlock.new(self.taskList, identity, priority, work, state, data, function)
+        self.taskList = t
+        self.taskTable[identity] = t
+    }
+
+    fn createWorker(self, identity, priority, work, state) {
+        val data = WorkerTaskDataRecord()
+
+        fn run(work, dataRecord) {
+            if noWork == work {
+                return self.markWaiting()
+            }
+
+            dataRecord.destination = handlerA == dataRecord.destination ? handlerB : handlerA
+
+            work.identity = dataRecord.destination
+            work.datum = 0
+            for i in 0..dataSize {
+                dataRecord.count = dataRecord.count + 1
+                if dataRecord.count > 26 {
+                    dataRecord.count = 1
+                }
+                work.data[i] = 65 + dataRecord.count - 1
+            }
+
+            self.queuePacket(work)
+        }
+
+        self.createTask(identity, priority, work, state, data, run)
+    }
+
+    fn start(self) {
+        self.createIdler(idler, 0, noWork, withRunning())
+        var wkq = self.createPacket(noWork, worker, workPacketKind)
+        wkq = self.createPacket(wkq, worker, workPacketKind)
+
+        self.createWorker(worker, 1000, wkq, withWaitingWithPacket())
+        wkq = self.createPacket(noWork, deviceA, devicePacketKind)
+        wkq = self.createPacket(wkq, deviceA, devicePacketKind)
+        wkq = self.createPacket(wkq, deviceA, devicePacketKind)
+
+        self.createHandler(handlerA, 2000, wkq, withWaitingWithPacket())
+        wkq = self.createPacket(noWork, deviceB, devicePacketKind)
+        wkq = self.createPacket(wkq, deviceB, devicePacketKind)
+        wkq = self.createPacket(wkq, deviceB, devicePacketKind)
+
+        self.createHandler(handlerB, 3000, wkq, withWaitingWithPacket())
+        self.createDevice(deviceA, 4000, noWork, withWaiting())
+        self.createDevice(deviceB, 5000, noWork, withWaiting())
+
+        self.schedule()
+
+        self.queueCount == 23246 && self.holdCount == 9297
+    }
+
+    fn findTask(self, identity) {
+        val t = self.taskTable[identity]
+        if noTask == t {
+            throw "findTask failed"
+        }
+        t
+    }
+
+    fn holdSelf(self) {
+        self.holdCount += 1
+        setTaskHolding(self.currentTask, true)
+        self.currentTask.link
+    }
+
+    fn queuePacket(self, packet) {
+        val task = self.findTask(packet.identity)
+        if noTask == task {
+            return noTask
+        }
+
+        self.queueCount += 1
+
+        packet.link = noWork
+        packet.identity = self.currentTaskIdentity
+        task.addInputAndCheckPriority(packet, self.currentTask)
+    }
+
+    fn release(self, identity) {
+        val task = self.findTask(identity)
+        if noTask == task {
+            return noTask
+        }
+
+        setTaskHolding(task, false)
+
+        if task.priority > self.currentTask.priority {
+            return task
+        }
+        self.currentTask
+    }
+
+    fn markWaiting(self) {
+        setTaskWaiting(self.currentTask, true)
+        self.currentTask
     }
 
     fn schedule(self) {
-        self.currentTcb = self.list
-        while self.currentTcb != nil {
-            if self.currentTcb.isHeldOrSuspended() {
-                self.currentTcb = self.currentTcb.link
+        self.currentTask = self.taskList
+        while noTask != self.currentTask {
+            if isTaskHoldingOrWaiting(self.currentTask) {
+                self.currentTask = self.currentTask.link
             } else {
-                self.currentId = self.currentTcb.id
-                self.currentTcb = self.currentTcb.run()
+                self.currentTaskIdentity = self.currentTask.identity
+                self.currentTask = self.currentTask.runTask()
             }
         }
     }
+}
 
-    fn release(self, id) {
-        val tcb = self.blocks[id]
-        if tcb == nil {
-            return tcb
-        }
-        tcb.markAsNotHeld()
-        if tcb.priority > self.currentTcb.priority {
-            return tcb
-        }
-        self.currentTcb
+struct DeviceTaskDataRecord {
+    var pending = noWork
+}
+
+struct HandlerTaskDataRecord {
+    var workIn = noWork
+    var deviceIn = noWork
+}
+
+impl HandlerTaskDataRecord {
+    fn deviceInAdd(self, packet) {
+        self.deviceIn = append(packet, self.deviceIn)
     }
 
-    fn holdCurrent(self) {
-        self.holdCount += 1
-        self.currentTcb.markAsHeld()
-        self.currentTcb.link
-    }
-
-    fn suspendCurrent(self) {
-        self.currentTcb.markAsSuspended()
-        self.currentTcb
-    }
-
-    fn queue(self, packet) {
-        val t = self.blocks[packet.id]
-        if t == nil {
-            return t
-        }
-        self.queueCount += 1
-        packet.link = nil
-        packet.id = self.currentId
-        t.checkPriorityAdd(self.currentTcb, packet)
+    fn workInAdd(self, packet) {
+        self.workIn = append(packet, self.workIn)
     }
 }
 
-fn benchmark() {
-    val scheduler = Scheduler(0, 0, Array(6, nil), nil, nil, 0)
-    scheduler.addRunningTask(idIdle, 0, nil, IdleTask(scheduler, 1, count))
+struct IdleTaskDataRecord {
+    var control = 1
+    var count = 10000
+}
 
-    var queue = newPacket(nil, idWorker, kindWork)
-    queue = newPacket(queue, idWorker, kindWork)
-    scheduler.addTask(idWorker, 1000, queue, WorkerTask(scheduler, idHandlerA, 0))
+struct Packet {
+    var link
+    var identity
+    val kind
+    var datum = 0
+    val data = Array(dataSize, 0)
+}
 
-    queue = newPacket(nil, idDeviceA, kindDevice)
-    queue = newPacket(queue, idDeviceA, kindDevice)
-    queue = newPacket(queue, idDeviceA, kindDevice)
-    scheduler.addTask(idHandlerA, 2000, queue, HandlerTask(scheduler, nil, nil))
+// TaskState's fields and methods; TaskControlBlock carries the same three
+// flags, so these functions serve both.
+struct TaskState {
+    var taskHolding = false
+    var taskWaiting = false
+    var packetPending = false
+}
 
-    queue = newPacket(nil, idDeviceB, kindDevice)
-    queue = newPacket(queue, idDeviceB, kindDevice)
-    queue = newPacket(queue, idDeviceB, kindDevice)
-    scheduler.addTask(idHandlerB, 3000, queue, HandlerTask(scheduler, nil, nil))
+fn isPacketPending(state) = state.packetPending
 
-    scheduler.addTask(idDeviceA, 4000, nil, DeviceTask(scheduler, nil))
-    scheduler.addTask(idDeviceB, 5000, nil, DeviceTask(scheduler, nil))
+fn isTaskWaiting(state) = state.taskWaiting
 
-    scheduler.schedule()
-    scheduler.queueCount == 23246 && scheduler.holdCount == 9297
+fn isTaskHolding(state) = state.taskHolding
+
+fn setTaskHolding(state, task) {
+    state.taskHolding = task
+}
+
+fn setTaskWaiting(state, task) {
+    state.taskWaiting = task
+}
+
+fn packetPending(state) {
+    state.packetPending = true
+    state.taskWaiting = false
+    state.taskHolding = false
+    state
+}
+
+fn running(state) {
+    state.packetPending = false
+    state.taskWaiting = false
+    state.taskHolding = false
+    state
+}
+
+fn waiting(state) {
+    state.packetPending = false
+    state.taskHolding = false
+    state.taskWaiting = true
+    state
+}
+
+fn waitingWithPacket(state) {
+    state.taskHolding = false
+    state.taskWaiting = true
+    state.packetPending = true
+    state
+}
+
+fn isTaskHoldingOrWaiting(state) = state.taskHolding || (!state.packetPending && state.taskWaiting)
+
+fn isWaitingWithPacket(state) = state.packetPending && state.taskWaiting && !state.taskHolding
+
+fn withRunning() = running(TaskState())
+
+fn withWaiting() = waiting(TaskState())
+
+fn withWaitingWithPacket() = waitingWithPacket(TaskState())
+
+struct TaskControlBlock {
+    var link
+    val identity
+    val function
+    val priority
+    var input
+    val handle
+    var taskHolding
+    var taskWaiting
+    var packetPending
+}
+
+impl TaskControlBlock {
+    fn new(link, identity, priority, initialWorkQueue, initialState, privateData, function) = TaskControlBlock(
+        link,
+        identity,
+        function,
+        priority,
+        initialWorkQueue,
+        privateData,
+        isTaskHolding(initialState),
+        isTaskWaiting(initialState),
+        isPacketPending(initialState),
+    )
+
+    fn addInputAndCheckPriority(self, packet, oldTask) {
+        if noWork == self.input {
+            self.input = packet
+            self.packetPending = true
+            if self.priority > oldTask.priority {
+                return self
+            }
+        } else {
+            self.input = append(packet, self.input)
+        }
+
+        oldTask
+    }
+
+    fn runTask(self) {
+        var message = noWork
+        if isWaitingWithPacket(self) {
+            message = self.input
+            self.input = message.link
+            if noWork == self.input {
+                running(self)
+            } else {
+                packetPending(self)
+            }
+        }
+
+        self.function(message, self.handle)
+    }
+}
+
+struct WorkerTaskDataRecord {
+    var destination = handlerA
+    var count = 0
 }
 
 val iterations = args.size() > 0 ? args[0].toInt() : 1
 
 var checksum = 0
 for _ in 0..iterations {
-    if !benchmark() {
+    if !Scheduler().start() {
         throw "Richards verification failed"
     }
     checksum += 1
