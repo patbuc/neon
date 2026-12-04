@@ -1,7 +1,6 @@
 use crate::common::method_registry::NATIVE_METHODS;
-use crate::common::stdlib::{neon_source, neon_source_modules};
-use crate::compiler::ast::Stmt;
-use crate::compiler::parser::Parser;
+use crate::common::stdlib::neon_source_modules;
+use crate::compiler::Compiler;
 use std::collections::BTreeSet;
 
 const UNDOCUMENTED: &[(&str, &str)] = &[
@@ -203,28 +202,13 @@ fn section_body<'a>(text: &'a str, start_heading: &str) -> &'a str {
     }
 }
 
-fn source_exports(module: &str, source: &str) -> BTreeSet<(String, String)> {
-    let ast = Parser::new(source)
-        .parse()
-        .unwrap_or_else(|_| panic!("{module} source does not parse"));
-    let mut names = BTreeSet::new();
-    for stmt in &ast {
-        let Stmt::Export { declaration, .. } = stmt else {
-            continue;
-        };
-        match declaration.as_ref() {
-            Stmt::Fn { name, .. } | Stmt::Struct { name, .. } | Stmt::Enum { name, .. } => {
-                names.insert((module.to_string(), name.clone()));
-            }
-            Stmt::Val { pattern, .. } | Stmt::Var { pattern, .. } => {
-                for binding in pattern.bindings() {
-                    names.insert((module.to_string(), binding.name.clone()));
-                }
-            }
-            _ => {}
-        }
-    }
-    names
+fn source_exports(module: &str) -> BTreeSet<(String, String)> {
+    let (table, symbols) = Compiler::compile_std_source(module);
+    let names = symbols.names();
+    table
+        .symbols()
+        .map(|id| (module.to_string(), names[usize::from(id)].to_string()))
+        .collect()
 }
 
 fn registry_methods() -> BTreeSet<(String, String)> {
@@ -236,8 +220,7 @@ fn registry_methods() -> BTreeSet<(String, String)> {
         .map(|(type_name, method_name, _)| (type_name.to_string(), method_name.to_string()))
         .collect();
     for module in neon_source_modules() {
-        let source = neon_source(module).expect("module listed by neon_source_modules");
-        methods.extend(source_exports(module, source));
+        methods.extend(source_exports(module));
     }
     methods
 }
@@ -314,10 +297,15 @@ fn reference_method_not_in_registry() {
 
 #[test]
 fn neon_source_export_missing_from_doc() {
-    let exports = source_exports("std/math", "pub val PI = 3\nval hidden = 1\n");
-    assert_eq!(exports.len(), 1);
-    let mismatches = diff("docs/reference.md", &BTreeSet::new(), &exports);
-    assert_eq!(mismatches, vec!["docs/reference.md: std/math.PI missing"]);
+    let text = "\n## Native methods that exist\n\n- **Array:** `push`\n";
+    let doc_methods = parse_skill_methods(text);
+    let registry: BTreeSet<_> = [
+        ("Array".to_string(), "push".to_string()),
+        ("std/math".to_string(), "PI".to_string()),
+    ]
+    .into();
+    let mismatches = diff("SKILL.md", &doc_methods, &registry);
+    assert_eq!(mismatches, vec!["SKILL.md: std/math.PI missing"]);
 }
 
 #[test]

@@ -483,26 +483,9 @@ fn std_sources_do_not_export_a_name_their_rows_do() {
     use crate::common::stdlib::neon_source_modules;
     use crate::compiler::Compiler;
     use crate::compiler::exports::ExportTable;
-    use crate::compiler::global_env::GlobalEnv;
-    use std::collections::HashMap;
 
     for path in neon_source_modules() {
-        let mut sources = HashMap::new();
-        let graph = ModuleGraph::build_with_sources(
-            &format!("use \"{path}\"\n"),
-            EntryLocation::None,
-            &mut sources,
-        )
-        .expect("graph should build");
-        let (_, env, source_table) = Compiler::new()
-            .compile_unit(
-                &graph.modules()[0],
-                &GlobalEnv::default(),
-                &HashMap::new(),
-                None,
-            )
-            .expect("std source compiles");
-        let mut symbols = env.symbols.clone();
+        let (source_table, mut symbols) = Compiler::compile_std_source(path);
         let rows = ExportTable::builtin(path, &mut symbols).expect("symbols fit");
         for symbol in rows.symbols() {
             assert!(

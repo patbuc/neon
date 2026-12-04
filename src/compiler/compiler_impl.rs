@@ -200,6 +200,30 @@ impl Compiler {
         })
     }
 
+    /// Compiles the embedded Neon source of the builtin module `path` and
+    /// returns its exports with the symbols they were interned in.
+    #[cfg(test)]
+    pub(crate) fn compile_std_source(
+        path: &str,
+    ) -> (ExportTable, crate::compiler::resolutions::Symbols) {
+        let mut sources = HashMap::new();
+        let graph = ModuleGraph::build_with_sources(
+            &format!("use \"{path}\"\n"),
+            EntryLocation::None,
+            &mut sources,
+        )
+        .expect("graph should build");
+        let (_, env, table) = Compiler::new()
+            .compile_unit(
+                &graph.modules()[0],
+                &GlobalEnv::default(),
+                &HashMap::new(),
+                None,
+            )
+            .expect("std source compiles");
+        (table, env.symbols)
+    }
+
     pub(crate) fn compile_unit(
         &mut self,
         module: &Module,

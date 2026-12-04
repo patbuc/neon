@@ -78,7 +78,7 @@ impl Symbols {
         Some(id)
     }
 
-    fn names(&self) -> Rc<[Rc<str>]> {
+    pub(crate) fn names(&self) -> Rc<[Rc<str>]> {
         Rc::from(self.names.as_slice())
     }
 
