@@ -1089,6 +1089,12 @@ written in Neon, like `math.PI`; they are used the same way.
 - `math.floor(n)` - Round down, returns an int (runtime error if the result doesn't fit in `i64` or is NaN)
 - `math.ceil(n)` - Round up, returns an int (same error cases as `floor`)
 - `math.sqrt(n)` - Square root
+- `math.sin(n)`, `math.cos(n)`, `math.tan(n)` - Trigonometry in radians, returns a float
+- `math.asin(n)`, `math.acos(n)`, `math.atan(n)` - Inverse trigonometry, returns a float in radians
+- `math.atan2(y, x)` - Angle in radians of the point `(x, y)`, returns a float
+- `math.exp(n)` - `e` raised to `n`, returns a float
+- `math.log(n)`, `math.log2(n)`, `math.log10(n)` - Natural, base-2 and base-10 logarithm, returns a float
+- `math.trunc(n)` - Round toward zero, returns an int (same error cases as `floor`)
 - `math.PI` - The constant pi (`3.141592653589793`)
 - `math.E` - Euler's number (`2.718281828459045`)
 - `math.min(a, b, ...)` - Minimum value (variadic, keeps ints as ints)

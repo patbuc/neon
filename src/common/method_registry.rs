@@ -1668,6 +1668,102 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
     ),
     (
         "std/math",
+        "sin",
+        NativeCallable::StaticMethod {
+            function: stdlib::math_functions::native_math_sin,
+            arity: 1,
+        },
+    ),
+    (
+        "std/math",
+        "cos",
+        NativeCallable::StaticMethod {
+            function: stdlib::math_functions::native_math_cos,
+            arity: 1,
+        },
+    ),
+    (
+        "std/math",
+        "tan",
+        NativeCallable::StaticMethod {
+            function: stdlib::math_functions::native_math_tan,
+            arity: 1,
+        },
+    ),
+    (
+        "std/math",
+        "asin",
+        NativeCallable::StaticMethod {
+            function: stdlib::math_functions::native_math_asin,
+            arity: 1,
+        },
+    ),
+    (
+        "std/math",
+        "acos",
+        NativeCallable::StaticMethod {
+            function: stdlib::math_functions::native_math_acos,
+            arity: 1,
+        },
+    ),
+    (
+        "std/math",
+        "atan",
+        NativeCallable::StaticMethod {
+            function: stdlib::math_functions::native_math_atan,
+            arity: 1,
+        },
+    ),
+    (
+        "std/math",
+        "exp",
+        NativeCallable::StaticMethod {
+            function: stdlib::math_functions::native_math_exp,
+            arity: 1,
+        },
+    ),
+    (
+        "std/math",
+        "log",
+        NativeCallable::StaticMethod {
+            function: stdlib::math_functions::native_math_log,
+            arity: 1,
+        },
+    ),
+    (
+        "std/math",
+        "log2",
+        NativeCallable::StaticMethod {
+            function: stdlib::math_functions::native_math_log2,
+            arity: 1,
+        },
+    ),
+    (
+        "std/math",
+        "log10",
+        NativeCallable::StaticMethod {
+            function: stdlib::math_functions::native_math_log10,
+            arity: 1,
+        },
+    ),
+    (
+        "std/math",
+        "atan2",
+        NativeCallable::StaticMethod {
+            function: stdlib::math_functions::native_math_atan2,
+            arity: 2,
+        },
+    ),
+    (
+        "std/math",
+        "trunc",
+        NativeCallable::StaticMethod {
+            function: stdlib::math_functions::native_math_trunc,
+            arity: 1,
+        },
+    ),
+    (
+        "std/math",
         "min",
         NativeCallable::StaticMethod {
             function: stdlib::math_functions::native_math_min,

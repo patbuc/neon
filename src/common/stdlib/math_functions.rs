@@ -68,6 +68,61 @@ pub fn native_math_ceil(args: &[Value]) -> Result<Value, String> {
     }
 }
 
+/// Defines a native `math.<name>(x)` that applies an `f64` method to an int or
+/// float and returns a float; domain errors give NaN or infinity as in IEEE 754.
+macro_rules! float_math_fn {
+    ($fn_name:ident, $name:literal, $method:ident) => {
+        pub fn $fn_name(args: &[Value]) -> Result<Value, String> {
+            if args.len() != 1 {
+                return Err(format!(
+                    "{}() expects 1 argument, got {}",
+                    $name,
+                    args.len()
+                ));
+            }
+
+            let n = extract_numeric(args, 0, "x", $name)?.as_f64();
+            Ok(Value::Number(n.$method()))
+        }
+    };
+}
+
+float_math_fn!(native_math_sin, "sin", sin);
+float_math_fn!(native_math_cos, "cos", cos);
+float_math_fn!(native_math_tan, "tan", tan);
+float_math_fn!(native_math_asin, "asin", asin);
+float_math_fn!(native_math_acos, "acos", acos);
+float_math_fn!(native_math_atan, "atan", atan);
+float_math_fn!(native_math_exp, "exp", exp);
+float_math_fn!(native_math_log, "log", ln);
+float_math_fn!(native_math_log2, "log2", log2);
+float_math_fn!(native_math_log10, "log10", log10);
+
+/// Native implementation of math.atan2(y, x)
+/// Returns the angle in radians of the point (x, y) from the positive x axis.
+pub fn native_math_atan2(args: &[Value]) -> Result<Value, String> {
+    if args.len() != 2 {
+        return Err(format!("atan2() expects 2 arguments, got {}", args.len()));
+    }
+
+    let y = extract_numeric(args, 0, "y", "atan2")?.as_f64();
+    let x = extract_numeric(args, 1, "x", "atan2")?.as_f64();
+    Ok(Value::Number(y.atan2(x)))
+}
+
+/// Native implementation of math.trunc(x)
+/// Returns a number rounded toward zero as an int.
+pub fn native_math_trunc(args: &[Value]) -> Result<Value, String> {
+    if args.len() != 1 {
+        return Err(format!("trunc() expects 1 argument, got {}", args.len()));
+    }
+
+    match extract_numeric(args, 0, "x", "trunc")? {
+        Numeric::Int(n) => Ok(Value::Int(n)),
+        Numeric::Float(n) => integral_to_int(n.trunc(), "trunc"),
+    }
+}
+
 /// Native implementation of math.sqrt(x)
 /// Returns the square root of a number
 pub fn native_math_sqrt(args: &[Value]) -> Result<Value, String> {

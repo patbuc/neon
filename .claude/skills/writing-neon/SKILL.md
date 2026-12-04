@@ -266,7 +266,8 @@ then call `math.abs(x)`. Exports are values: `val abs = math.abs`, `xs.map(math.
 - **Generator:** `next()` - resumes a generator function until its next yield (returns the yielded value, or the body's return value, nil if none, at the end); error on a finished or running generator. `isDone()` - true once `next()` ran past the end
 - **Error:** `Error(message)` - an error value with message and line fields (line is nil until it is thrown) and a `trace()` method; prints as "Error: <message>"
 - **std/math:** `math.PI`, `math.E` (constants), `math.abs`, `math.floor`, `math.ceil`, `math.sqrt`, `math.min(...)`, `math.max(...)`,
-  `math.div(a, b)`, `math.round`, `math.sign`, `math.gcd(a, b)`, `math.lcm(a, b)`, `math.mod(a, b)`
+  `math.div(a, b)`, `math.round`, `math.sign`, `math.gcd(a, b)`, `math.lcm(a, b)`, `math.mod(a, b)`,
+  `math.sin`, `math.cos`, `math.tan`, `math.asin`, `math.acos`, `math.atan`, `math.atan2(y, x)`, `math.exp`, `math.log`, `math.log2`, `math.log10` (floats; domain errors give NaN/inf), `math.trunc`
 - **std/file:** `file.open(path)` - returns a File
 - **std/stdin:** `stdin.read()`, `stdin.readLines()` - read to EOF; `read()` after EOF returns `""`
 - **std/pq:** `pq.new()` - returns a PriorityQueue

@@ -1,0 +1,10 @@
+// Expected:
+// 2
+// -2
+// 5
+
+use "std/math"
+
+print(math.trunc(2.7))
+print(math.trunc(-2.7))
+print(math.trunc(5))
