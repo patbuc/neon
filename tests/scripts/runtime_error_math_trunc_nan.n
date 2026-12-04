@@ -1,0 +1,9 @@
+// Expected:
+// before
+
+// Expected runtime error: trunc() result is out of range
+
+use "std/math"
+
+print("before")
+print(math.trunc(0 / 0))
