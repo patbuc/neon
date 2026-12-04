@@ -1843,6 +1843,22 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
         },
     ),
     (
+        "std/json",
+        "parse",
+        NativeCallable::StaticMethod {
+            function: stdlib::json_functions::native_json_parse,
+            arity: 1,
+        },
+    ),
+    (
+        "std/json",
+        "stringify",
+        NativeCallable::StaticMethod {
+            function: stdlib::json_functions::native_json_stringify,
+            arity: VARIADIC_ARITY,
+        },
+    ),
+    (
         "std/time",
         "millis",
         NativeCallable::StaticMethod {

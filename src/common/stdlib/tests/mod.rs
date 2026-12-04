@@ -1,6 +1,7 @@
 mod array_functions;
 mod builtins;
 mod deque_functions;
+mod json_functions;
 mod map_functions;
 mod math_errors;
 mod math_functions;

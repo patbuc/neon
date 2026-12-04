@@ -1,0 +1,8 @@
+// Expected:
+// before
+// Expected runtime error: json.parse: trailing characters at line 1 column 3
+
+use "std/json"
+
+print("before")
+json.parse("1 x")

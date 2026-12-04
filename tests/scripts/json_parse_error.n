@@ -1,0 +1,18 @@
+// Expected:
+// json.parse: EOF while parsing a value at line 1 column 3
+// json.parse: number out of range: 1e+400
+// Expected runtime error: json.parse: expected value at line 1 column 7
+
+use "std/json"
+
+try {
+    json.parse("[1,")
+} catch (e) {
+    print(e.message)
+}
+try {
+    json.parse("1e400")
+} catch (e) {
+    print(e.message)
+}
+json.parse("{\"a\": }")

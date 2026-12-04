@@ -1,0 +1,28 @@
+// Expected:
+// {"a":1,"b":[true,null]}
+// {
+// .."a":.1,
+// .."b":.[
+// ....true,
+// ....null
+// ..]
+// }
+// "say \"hi\" \\ line\nnext"
+// 1.0
+// 1
+// [1,2.5,"x"]
+// true
+// true
+
+use "std/json"
+
+val v = {"a": 1, "b": [true, nil]}
+print(json.stringify(v))
+print(json.stringify(v, 2).replace(" ", "."))
+print(json.stringify("say \"hi\" \\ line\nnext"))
+print(json.stringify(1.0))
+print(json.stringify(1))
+print(json.stringify([1, 2.5, "x"]))
+val nested = {"k": [1, {"z": [nil, 1.5, 2.0, "s"]}, []], "m": {}}
+print(json.parse(json.stringify(nested)) == nested)
+print(json.stringify(json.parse(json.stringify(nested))) == json.stringify(nested))
