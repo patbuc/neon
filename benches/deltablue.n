@@ -1,0 +1,860 @@
+// Expected:
+// 1
+
+use "std/math"
+
+struct Vector {
+    var items = []
+    var firstIdx = 0
+}
+
+impl Vector {
+    fn append(self, elem) {
+        self.items.push(elem)
+    }
+
+    fn isEmpty(self) = self.firstIdx == self.items.size()
+
+    fn forEach(self, callback) {
+        for i in self.firstIdx..self.items.size() {
+            callback(self.items[i])
+        }
+    }
+
+    fn at(self, idx) = self.items[idx]
+
+    fn removeFirst(self) {
+        if self.isEmpty() {
+            return nil
+        }
+        self.firstIdx += 1
+        self.items[self.firstIdx - 1]
+    }
+
+    fn remove(self, obj, same) {
+        val kept = []
+        var found = false
+        for i in self.firstIdx..self.items.size() {
+            val it = self.items[i]
+            if same(it, obj) {
+                found = true
+            } else {
+                kept.push(it)
+            }
+        }
+
+        self.items = kept
+        self.firstIdx = 0
+        found
+    }
+
+    fn sort(self, comparator) {
+        if self.firstIdx < self.items.size() {
+            self.sortRange(self.firstIdx, self.items.size() - 1, comparator)
+        }
+    }
+
+    fn sortRange(self, i, j, c) {
+        val n = j + 1 - i
+        if n <= 1 {
+            return
+        }
+
+        val items = self.items
+        var di = items[i]
+        var dj = items[j]
+
+        if c(di, dj) > 0 {
+            items[i] = dj
+            items[j] = di
+            val tmp = di
+            di = dj
+            dj = tmp
+        }
+
+        if n > 2 {
+            val ij = math.div(i + j, 2)
+            var dij = items[ij]
+
+            if c(di, dij) <= 0 {
+                if c(dij, dj) > 0 {
+                    val tmp = items[ij]
+                    items[ij] = items[j]
+                    items[j] = tmp
+                    dij = dj
+                }
+            } else {
+                val tmp = items[ij]
+                items[ij] = items[i]
+                items[i] = tmp
+                dij = di
+            }
+
+            if n > 3 {
+                var k = i
+                var l = j - 1
+
+                while true {
+                    while k <= l && c(dij, items[l]) <= 0 {
+                        l -= 1
+                    }
+
+                    k += 1
+                    while k <= l && c(items[k], dij) <= 0 {
+                        k += 1
+                    }
+
+                    if k > l {
+                        break
+                    }
+
+                    val tmp = items[k]
+                    items[k] = items[l]
+                    items[l] = tmp
+                }
+
+                self.sortRange(i, l, c)
+                self.sortRange(k, j, c)
+            }
+        }
+    }
+}
+
+fn vectorWith(elem) {
+    val v = Vector()
+    v.append(elem)
+    v
+}
+
+fn executePlan(plan) {
+    plan.forEach(fn(c) {
+        c.execute()
+    })
+}
+
+struct Planner {
+    var currentMark = 1
+}
+
+impl Planner {
+    fn incrementalAdd(self, c) {
+        val mark = self.newMark()
+        var overridden = satisfy(c, mark, self)
+
+        while overridden != nil {
+            overridden = satisfy(overridden, mark, self)
+        }
+    }
+
+    fn incrementalRemove(self, c) {
+        val out = c.getOutput()
+        c.markUnsatisfied()
+        c.removeFromGraph()
+
+        val unsatisfied = self.removePropagateFrom(out)
+        unsatisfied.forEach(fn(u) {
+            self.incrementalAdd(u)
+        })
+    }
+
+    fn extractPlanFromConstraints(self, constraints) {
+        val sources = Vector()
+
+        constraints.forEach(fn(c) {
+            if c.isInput() && c.isSatisfied() {
+                sources.append(c)
+            }
+        })
+
+        self.makePlan(sources)
+    }
+
+    fn makePlan(self, sources) {
+        val mark = self.newMark()
+        val plan = Vector()
+        val todo = sources
+
+        while !todo.isEmpty() {
+            val c = todo.removeFirst()
+
+            if c.getOutput().mark != mark && inputsKnown(c, mark) {
+                plan.append(c)
+                c.getOutput().mark = mark
+                addConstraintsConsumingTo(c.getOutput(), todo)
+            }
+        }
+        plan
+    }
+
+    fn addPropagate(self, c, mark) {
+        val todo = vectorWith(c)
+
+        while !todo.isEmpty() {
+            val d = todo.removeFirst()
+
+            if d.getOutput().mark == mark {
+                self.incrementalRemove(c)
+                return false
+            }
+
+            d.recalculate()
+            addConstraintsConsumingTo(d.getOutput(), todo)
+        }
+
+        true
+    }
+
+    fn change(self, v, newValue) {
+        val editC = EditConstraint.new(v, preferredSym, self)
+
+        val editV = vectorWith(editC)
+        val plan = self.extractPlanFromConstraints(editV)
+        for _ in 0..10 {
+            v.value = newValue
+            executePlan(plan)
+        }
+
+        destroyConstraint(editC, self)
+    }
+
+    fn newMark(self) {
+        self.currentMark += 1
+        self.currentMark
+    }
+
+    fn removePropagateFrom(self, out) {
+        val unsatisfied = Vector()
+
+        out.determinedBy = nil
+        out.walkStrength = absoluteWeakest
+        out.stay = true
+
+        val todo = vectorWith(out)
+
+        while !todo.isEmpty() {
+            val v = todo.removeFirst()
+
+            v.constraints.forEach(fn(c) {
+                if !c.isSatisfied() {
+                    unsatisfied.append(c)
+                }
+            })
+
+            constraintsConsuming(v, fn(c) {
+                c.recalculate()
+                todo.append(c.getOutput())
+            })
+        }
+
+        unsatisfied.sort(fn(c1, c2) {
+            c1.strength.stronger(c2.strength) ? -1 : 1
+        })
+        unsatisfied
+    }
+
+    fn chainTest(n) {
+        val planner = Planner()
+        val variables = Array(n + 1, nil)
+        for i in 0..n + 1 {
+            variables[i] = Variable()
+        }
+
+        for i in 0..n {
+            val v1 = variables[i]
+            val v2 = variables[i + 1]
+            EqualityConstraint.new(v1, v2, requiredSym, planner)
+        }
+
+        StayConstraint.new(variables[n], strongDefaultSym, planner)
+        val editC = EditConstraint.new(variables[0], preferredSym, planner)
+
+        val editV = vectorWith(editC)
+        val plan = planner.extractPlanFromConstraints(editV)
+        for i in 0..100 {
+            variables[0].value = i
+            executePlan(plan)
+            if variables[n].value != i {
+                throw "Chain test failed!"
+            }
+        }
+
+        destroyConstraint(editC, planner)
+    }
+
+    fn projectionTest(n) {
+        val planner = Planner()
+
+        val dests = Vector()
+
+        val scale = Variable(10)
+        val offset = Variable(1000)
+
+        var src = nil
+        var dst = nil
+        for i in 1..n + 1 {
+            src = Variable(i)
+            dst = Variable(i)
+            dests.append(dst)
+            StayConstraint.new(src, defaultSym, planner)
+            ScaleConstraint.new(src, scale, offset, dst, requiredSym, planner)
+        }
+
+        planner.change(src, 17)
+        if dst.value != 1170 {
+            throw "Projection test 1 failed!"
+        }
+
+        planner.change(dst, 1050)
+        if src.value != 5 {
+            throw "Projection test 2 failed!"
+        }
+
+        planner.change(scale, 5)
+        for i in 0..n - 1 {
+            if dests.at(i).value != (i + 1) * 5 + 1000 {
+                throw "Projection test 3 failed!"
+            }
+        }
+
+        planner.change(offset, 2000)
+        for i in 0..n - 1 {
+            if dests.at(i).value != (i + 1) * 5 + 2000 {
+                throw "Projection test 4 failed!"
+            }
+        }
+    }
+}
+
+fn addConstraintsConsumingTo(v, coll) {
+    val determiningC = v.determinedBy
+
+    v.constraints.forEach(fn(c) {
+        if !sameConstraint(c, determiningC) && c.isSatisfied() {
+            coll.append(c)
+        }
+    })
+}
+
+fn constraintsConsuming(v, callback) {
+    val determiningC = v.determinedBy
+
+    v.constraints.forEach(fn(c) {
+        if !sameConstraint(c, determiningC) && c.isSatisfied() {
+            callback(c)
+        }
+    })
+}
+
+struct Sym {
+    val hash
+}
+
+val absoluteStrongestSym = Sym(0)
+val requiredSym = Sym(1)
+val strongPreferredSym = Sym(2)
+val preferredSym = Sym(3)
+val strongDefaultSym = Sym(4)
+val defaultSym = Sym(5)
+val weakDefaultSym = Sym(6)
+val absoluteWeakestSym = Sym(7)
+
+struct Strength {
+    val arithmeticValue
+}
+
+impl Strength {
+    fn new(strengthSym) = Strength(strengthTable[strengthSym.hash])
+
+    fn sameAs(self, s) = self.arithmeticValue == s.arithmeticValue
+
+    fn stronger(self, s) = self.arithmeticValue < s.arithmeticValue
+
+    fn weaker(self, s) = self.arithmeticValue > s.arithmeticValue
+
+    fn weakest(self, s) = s.weaker(self) ? s : self
+
+    fn of(strength) = strengthConstant[strength.hash]
+}
+
+fn createStrengthTable() {
+    val table = {}
+    table[absoluteStrongestSym.hash] = -10000
+    table[requiredSym.hash] = -800
+    table[strongPreferredSym.hash] = -600
+    table[preferredSym.hash] = -400
+    table[strongDefaultSym.hash] = -200
+    table[defaultSym.hash] = 0
+    table[weakDefaultSym.hash] = 500
+    table[absoluteWeakestSym.hash] = 10000
+    table
+}
+
+fn createStrengthConstants() {
+    val constants = {}
+    for key in strengthTable.keys() {
+        constants[key] = Strength.new(Sym(key))
+    }
+    constants
+}
+
+val strengthTable = createStrengthTable()
+val strengthConstant = createStrengthConstants()
+
+val absoluteWeakest = Strength.of(absoluteWeakestSym)
+val required = Strength.of(requiredSym)
+
+enum Direction {
+    Forward
+    Backward
+}
+
+var nextConstraintId = 0
+
+fn newConstraintId() {
+    nextConstraintId += 1
+    nextConstraintId
+}
+
+fn sameConstraint(a, b) = a != nil && b != nil && a.id == b.id
+
+fn addConstraint(c, planner) {
+    c.addToGraph()
+    planner.incrementalAdd(c)
+}
+
+fn destroyConstraint(c, planner) {
+    if c.isSatisfied() {
+        planner.incrementalRemove(c)
+    }
+
+    c.removeFromGraph()
+}
+
+fn inputsKnown(c, mark) = !c.inputsHasOne(fn(v) {
+    !(v.mark == mark || v.stay || v.determinedBy == nil)
+})
+
+fn satisfy(c, mark, planner) {
+    c.chooseMethod(mark)
+
+    var overridden = nil
+    if c.isSatisfied() {
+        c.inputsDo(fn(input) {
+            input.mark = mark
+        })
+
+        val out = c.getOutput()
+        overridden = out.determinedBy
+        if overridden != nil {
+            overridden.markUnsatisfied()
+        }
+
+        out.determinedBy = c
+        if !planner.addPropagate(c, mark) {
+            throw "Cycle encountered"
+        }
+
+        out.mark = mark
+    } else if c.strength.sameAs(required) {
+        throw "Could not satisfy a required constraint"
+    }
+
+    overridden
+}
+
+fn binaryAddToGraph(c) {
+    c.v1.addConstraint(c)
+    c.v2.addConstraint(c)
+    c.direction = nil
+}
+
+fn binaryRemoveFromGraph(c) {
+    if c.v1 != nil {
+        c.v1.removeConstraint(c)
+    }
+    if c.v2 != nil {
+        c.v2.removeConstraint(c)
+    }
+    c.direction = nil
+}
+
+fn binaryChooseMethod(c, mark) {
+    if c.v1.mark == mark {
+        if c.v2.mark != mark && c.strength.stronger(c.v2.walkStrength) {
+            c.direction = Direction.Forward
+            return c.direction
+        }
+
+        c.direction = nil
+        return c.direction
+    }
+
+    if c.v2.mark == mark {
+        if c.v1.mark != mark && c.strength.stronger(c.v1.walkStrength) {
+            c.direction = Direction.Backward
+            return c.direction
+        }
+
+        c.direction = nil
+        return c.direction
+    }
+
+    if c.v1.walkStrength.weaker(c.v2.walkStrength) {
+        if c.strength.stronger(c.v1.walkStrength) {
+            c.direction = Direction.Backward
+            return c.direction
+        }
+
+        c.direction = nil
+        return c.direction
+    }
+
+    if c.strength.stronger(c.v2.walkStrength) {
+        c.direction = Direction.Forward
+        return c.direction
+    }
+
+    c.direction = nil
+    c.direction
+}
+
+fn binaryInputsDo(c, callback) {
+    if c.direction == Direction.Forward {
+        callback(c.v1)
+    } else {
+        callback(c.v2)
+    }
+}
+
+fn binaryInputsHasOne(c, callback) {
+    if c.direction == Direction.Forward {
+        return callback(c.v1)
+    }
+
+    callback(c.v2)
+}
+
+fn binaryGetOutput(c) = c.direction == Direction.Forward ? c.v2 : c.v1
+
+fn binaryRecalculate(c) {
+    var input = nil
+    var output = nil
+    if c.direction == Direction.Forward {
+        input = c.v1
+        output = c.v2
+    } else {
+        input = c.v2
+        output = c.v1
+    }
+
+    output.walkStrength = c.strength.weakest(input.walkStrength)
+    output.stay = input.stay
+    if output.stay {
+        c.execute()
+    }
+}
+
+fn unaryAddToGraph(c) {
+    c.output.addConstraint(c)
+    c.satisfied = false
+}
+
+fn unaryRemoveFromGraph(c) {
+    if c.output != nil {
+        c.output.removeConstraint(c)
+    }
+    c.satisfied = false
+}
+
+fn unaryChooseMethod(c, mark) {
+    c.satisfied = c.output.mark != mark && c.strength.stronger(c.output.walkStrength)
+}
+
+fn unaryRecalculate(c) {
+    c.output.walkStrength = c.strength
+    c.output.stay = !c.isInput()
+    if c.output.stay {
+        c.execute()
+    }
+}
+
+struct EditConstraint {
+    val id
+    val strength
+    val output
+    var satisfied = false
+}
+
+impl EditConstraint {
+    fn new(v, strength, planner) {
+        val c = EditConstraint(newConstraintId(), Strength.of(strength), v)
+        addConstraint(c, planner)
+        c
+    }
+
+    fn isInput(self) = true
+
+    fn isSatisfied(self) = self.satisfied
+
+    fn addToGraph(self) {
+        unaryAddToGraph(self)
+    }
+
+    fn removeFromGraph(self) {
+        unaryRemoveFromGraph(self)
+    }
+
+    fn chooseMethod(self, mark) {
+        unaryChooseMethod(self, mark)
+    }
+
+    fn execute(self) {}
+
+    fn inputsDo(self, callback) {}
+
+    fn inputsHasOne(self, callback) = false
+
+    fn markUnsatisfied(self) {
+        self.satisfied = false
+    }
+
+    fn getOutput(self) = self.output
+
+    fn recalculate(self) {
+        unaryRecalculate(self)
+    }
+}
+
+struct EqualityConstraint {
+    val id
+    val strength
+    val v1
+    val v2
+    var direction = nil
+}
+
+impl EqualityConstraint {
+    fn new(var1, var2, strength, planner) {
+        val c = EqualityConstraint(newConstraintId(), Strength.of(strength), var1, var2)
+        addConstraint(c, planner)
+        c
+    }
+
+    fn isInput(self) = false
+
+    fn isSatisfied(self) = self.direction != nil
+
+    fn addToGraph(self) {
+        binaryAddToGraph(self)
+    }
+
+    fn removeFromGraph(self) {
+        binaryRemoveFromGraph(self)
+    }
+
+    fn chooseMethod(self, mark) {
+        binaryChooseMethod(self, mark)
+    }
+
+    fn execute(self) {
+        if self.direction == Direction.Forward {
+            self.v2.value = self.v1.value
+        } else {
+            self.v1.value = self.v2.value
+        }
+    }
+
+    fn inputsDo(self, callback) {
+        binaryInputsDo(self, callback)
+    }
+
+    fn inputsHasOne(self, callback) = binaryInputsHasOne(self, callback)
+
+    fn markUnsatisfied(self) {
+        self.direction = nil
+    }
+
+    fn getOutput(self) = binaryGetOutput(self)
+
+    fn recalculate(self) {
+        binaryRecalculate(self)
+    }
+}
+
+struct ScaleConstraint {
+    val id
+    val strength
+    val v1
+    val v2
+    val scale
+    val offset
+    var direction = nil
+}
+
+impl ScaleConstraint {
+    fn new(src, scale, offset, dest, strength, planner) {
+        val c = ScaleConstraint(newConstraintId(), Strength.of(strength), src, dest, scale, offset)
+        addConstraint(c, planner)
+        c
+    }
+
+    fn isInput(self) = false
+
+    fn isSatisfied(self) = self.direction != nil
+
+    fn addToGraph(self) {
+        self.v1.addConstraint(self)
+        self.v2.addConstraint(self)
+        self.scale.addConstraint(self)
+        self.offset.addConstraint(self)
+        self.direction = nil
+    }
+
+    fn removeFromGraph(self) {
+        if self.v1 != nil {
+            self.v1.removeConstraint(self)
+        }
+        if self.v2 != nil {
+            self.v2.removeConstraint(self)
+        }
+        if self.scale != nil {
+            self.scale.removeConstraint(self)
+        }
+        if self.offset != nil {
+            self.offset.removeConstraint(self)
+        }
+        self.direction = nil
+    }
+
+    fn chooseMethod(self, mark) {
+        binaryChooseMethod(self, mark)
+    }
+
+    fn execute(self) {
+        if self.direction == Direction.Forward {
+            self.v2.value = self.v1.value * self.scale.value + self.offset.value
+        } else {
+            self.v1.value = (self.v2.value - self.offset.value) / self.scale.value
+        }
+    }
+
+    fn inputsDo(self, callback) {
+        if self.direction == Direction.Forward {
+            callback(self.v1)
+            callback(self.scale)
+            callback(self.offset)
+        } else {
+            callback(self.v2)
+            callback(self.scale)
+            callback(self.offset)
+        }
+    }
+
+    fn inputsHasOne(self, callback) = binaryInputsHasOne(self, callback)
+
+    fn markUnsatisfied(self) {
+        self.direction = nil
+    }
+
+    fn getOutput(self) = binaryGetOutput(self)
+
+    fn recalculate(self) {
+        var input = nil
+        var output = nil
+        if self.direction == Direction.Forward {
+            input = self.v1
+            output = self.v2
+        } else {
+            output = self.v1
+            input = self.v2
+        }
+
+        output.walkStrength = self.strength.weakest(input.walkStrength)
+        output.stay = input.stay && self.scale.stay && self.offset.stay
+        if output.stay {
+            self.execute()
+        }
+    }
+}
+
+struct StayConstraint {
+    val id
+    val strength
+    val output
+    var satisfied = false
+}
+
+impl StayConstraint {
+    fn new(v, strength, planner) {
+        val c = StayConstraint(newConstraintId(), Strength.of(strength), v)
+        addConstraint(c, planner)
+        c
+    }
+
+    fn isInput(self) = false
+
+    fn isSatisfied(self) = self.satisfied
+
+    fn addToGraph(self) {
+        unaryAddToGraph(self)
+    }
+
+    fn removeFromGraph(self) {
+        unaryRemoveFromGraph(self)
+    }
+
+    fn chooseMethod(self, mark) {
+        unaryChooseMethod(self, mark)
+    }
+
+    fn execute(self) {}
+
+    fn inputsDo(self, callback) {}
+
+    fn inputsHasOne(self, callback) = false
+
+    fn markUnsatisfied(self) {
+        self.satisfied = false
+    }
+
+    fn getOutput(self) = self.output
+
+    fn recalculate(self) {
+        unaryRecalculate(self)
+    }
+}
+
+struct Variable {
+    var value = 0
+    val constraints = Vector()
+    var determinedBy = nil
+    var mark = 0
+    var walkStrength = absoluteWeakest
+    var stay = true
+}
+
+impl Variable {
+    fn addConstraint(self, c) {
+        self.constraints.append(c)
+    }
+
+    fn removeConstraint(self, c) {
+        self.constraints.remove(c, sameConstraint)
+        if sameConstraint(self.determinedBy, c) {
+            self.determinedBy = nil
+        }
+    }
+}
+
+fn innerBenchmarkLoop(innerIterations) {
+    Planner.chainTest(innerIterations)
+    Planner.projectionTest(innerIterations)
+    true
+}
+
+val size = args.size() > 0 ? args[0].toInt() : 15
+
+if !innerBenchmarkLoop(size) {
+    throw "DeltaBlue verification failed"
+}
+print(1)

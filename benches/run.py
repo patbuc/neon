@@ -34,6 +34,7 @@ BENCHMARKS = {
     "bounce": 350,
     "list": 250,
     "richards": 8,
+    "deltablue": 6000,
     "mandelbrot": 500,
     "bfs": 700,
     "string_index": 1000000,
