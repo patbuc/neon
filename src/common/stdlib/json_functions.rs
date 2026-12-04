@@ -6,7 +6,10 @@ use std::rc::Rc;
 /// Parses JSON text into nil, Boolean, Int, Number, String, Array and Map values
 pub fn native_json_parse(args: &[Value]) -> Result<Value, String> {
     if args.len() != 1 {
-        return Err(format!("parse() expects 1 argument, got {}", args.len()));
+        return Err(format!(
+            "json.parse: expects 1 argument, got {}",
+            args.len()
+        ));
     }
 
     let text = match &args[0] {
@@ -29,7 +32,7 @@ pub fn native_json_parse(args: &[Value]) -> Result<Value, String> {
 pub fn native_json_stringify(args: &[Value]) -> Result<Value, String> {
     if args.is_empty() || args.len() > 2 {
         return Err(format!(
-            "stringify() expects 1 or 2 arguments, got {}",
+            "json.stringify: expects 1 or 2 arguments, got {}",
             args.len()
         ));
     }
@@ -53,14 +56,15 @@ pub fn native_json_stringify(args: &[Value]) -> Result<Value, String> {
 
     let json = to_json(&args[0], &mut Vec::new())?;
     let text = match indent {
-        None => serde_json::to_string(&json),
+        None => serde_json::to_string(&json).map_err(|e| e.to_string()),
         Some(width) => {
             let spaces = " ".repeat(width);
             let formatter = serde_json::ser::PrettyFormatter::with_indent(spaces.as_bytes());
             let mut out = Vec::new();
             let mut serializer = serde_json::Serializer::with_formatter(&mut out, formatter);
             serde::Serialize::serialize(&json, &mut serializer)
-                .map(|_| String::from_utf8_lossy(&out).into_owned())
+                .map_err(|e| e.to_string())
+                .and_then(|_| String::from_utf8(out).map_err(|e| e.to_string()))
         }
     }
     .map_err(|e| format!("json.stringify: {}", e))?;
@@ -95,7 +99,7 @@ fn to_json(value: &Value, path: &mut Vec<*const ()>) -> Result<serde_json::Value
                 let MapKey::String(key) = key else {
                     return Err(format!(
                         "json.stringify: map key must be a string, got {}",
-                        key_type_name(key)
+                        key.to_value().type_name()
                     ));
                 };
                 out.insert(key.to_string(), to_json(item, path)?);
@@ -118,16 +122,6 @@ fn enter(path: &mut Vec<*const ()>, id: *const ()) -> Result<(), String> {
     }
     path.push(id);
     Ok(())
-}
-
-fn key_type_name(key: &MapKey) -> &'static str {
-    match key {
-        MapKey::String(_) => "string",
-        MapKey::Int(_) | MapKey::Number(_) => "number",
-        MapKey::Boolean(_) => "boolean",
-        MapKey::Array(_) => "array",
-        MapKey::EnumVariant(_) => "enum",
-    }
 }
 
 fn from_json(value: serde_json::Value) -> Result<Value, String> {

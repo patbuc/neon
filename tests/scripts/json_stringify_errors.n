@@ -11,6 +11,13 @@
 // json.stringify: value contains itself
 // json.stringify: value contains itself
 // [[1],[1]]
+// [{"a":1},{"a":1}]
+// [|.1|]
+// [|................1|]
+// json.stringify: expects 1 or 2 arguments, got 0
+// json.stringify: expects 1 or 2 arguments, got 3
+// json.parse: expects 1 argument, got 0
+// json.parse: expects 1 argument, got 2
 
 use "std/json"
 
@@ -67,3 +74,21 @@ attempt(fn() {
 })
 val shared = [1]
 print(json.stringify([shared, shared]))
+val sm = {"a": 1}
+print(json.stringify([sm, sm]))
+print(json.stringify([1], 1).replace("\n", "|").replace(" ", "."))
+print(json.stringify([1], 16).replace("\n", "|").replace(" ", "."))
+val stringify = json.stringify
+val parse = json.parse
+attempt(fn() {
+    stringify()
+})
+attempt(fn() {
+    stringify(1, 2, 3)
+})
+attempt(fn() {
+    parse()
+})
+attempt(fn() {
+    parse("1", 2)
+})
