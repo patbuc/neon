@@ -1,0 +1,9 @@
+// Expected compile error: 5:6 E0044 Cannot implement methods on enum 'Color'
+enum Color {
+    Red
+}
+impl Color {
+    fn m(self) {
+        return 1
+    }
+}

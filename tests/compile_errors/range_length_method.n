@@ -1,0 +1,3 @@
+// Expected compile error: 3:22 E0030 Type 'Range' has no method named 'length'. Did you mean 'size'?
+
+val x = (1..3).length()

@@ -1,0 +1,6 @@
+// Expected compile error: 4:8 E0049 unreachable pattern
+val c = true
+val r = match 1 {
+    _, 1 if c -> "a"
+    _ -> "b"
+}

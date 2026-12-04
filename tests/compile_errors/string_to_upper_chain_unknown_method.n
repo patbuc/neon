@@ -1,0 +1,2 @@
+// Expected compile error: 2:25 E0030 Type 'String' has no method named 'bogus'
+"ab".toUpperCase().bogus()

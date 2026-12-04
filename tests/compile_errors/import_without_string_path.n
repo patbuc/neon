@@ -1,0 +1,2 @@
+// Expected compile error: 2:5 E0005 expected a string path after use
+use utils

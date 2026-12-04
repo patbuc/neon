@@ -1,0 +1,2 @@
+// Expected compile error: 2:1 E0015 Cannot assign to immutable variable 'args'
+args = 5

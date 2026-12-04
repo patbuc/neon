@@ -1,0 +1,6 @@
+// Expected compile error: 3:12 E0019 Struct 'P' must be declared at the top level
+fn f() {
+    struct P { val x }
+    return P(1)
+}
+print(f().x)

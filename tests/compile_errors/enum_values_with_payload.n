@@ -1,0 +1,6 @@
+// Expected compile error: 6:19 E0030 'values()' is not available on enum 'Shape'
+enum Shape {
+    Circle(radius)
+    Square
+}
+print(Shape.values())

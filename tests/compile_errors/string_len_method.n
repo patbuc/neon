@@ -1,0 +1,3 @@
+// Expected compile error: 3:18 E0030 Type 'String' has no method named 'len'. Did you mean 'size'?
+
+val x = "abc".len()

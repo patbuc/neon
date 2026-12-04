@@ -1,0 +1,2 @@
+// Expected compile error: 2:8 E0003 Invalid escape sequence
+print("\q")

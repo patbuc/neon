@@ -1,0 +1,7 @@
+// Expected compile error: 4:12 E0006 Expect expression
+fn f() {
+    print(1,
+        2 +,
+        3)
+    val y = 1
+}

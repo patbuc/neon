@@ -1,0 +1,2 @@
+// Expected compile error: 2:15 E0005 Expect '{' or 'if' after 'else'
+if x { } else print(x)

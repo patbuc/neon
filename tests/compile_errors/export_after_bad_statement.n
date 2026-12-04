@@ -1,0 +1,3 @@
+// Expected compile error: 3:5 E0005 Expecting variable name.
+// Expected compile error: 3:11 E0005 pub must precede a fn, val, var, struct or enum
+val 1 pub print(1)

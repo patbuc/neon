@@ -1,0 +1,10 @@
+// Expected compile error: 6:11 E0006 Expect expression
+// Expected compile error: 7:11 E0006 Expect expression
+// Expected compile error: 8:15 E0006 Expect expression
+// Expected compile error: 10:7 E0006 Expect expression
+fn f() {
+    val x = 
+    val y = 
+    val z = 3 +
+}
+val w = 

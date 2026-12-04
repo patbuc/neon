@@ -1,0 +1,7 @@
+// Expected compile error: 7:9 E0030 Type 'S' has no method named 'len'
+
+struct S { val a }
+impl S {
+    fn size(self) = 1
+}
+S(1).len()

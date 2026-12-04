@@ -1,0 +1,10 @@
+// Expected compile error: 8:10 E0041 Enum 'Color' has no variant named 'Purple'
+enum Color {
+    Red
+}
+val c = Color.Red
+val x = match c {
+    Color.Red -> 1
+    Color.Purple -> 2
+    _ -> 0
+}

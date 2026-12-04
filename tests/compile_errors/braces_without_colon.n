@@ -1,0 +1,4 @@
+// Expected compile error: 3:19 E0005 Expect ':' after map key.
+
+        val s = {1, 2}
+        

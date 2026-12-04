@@ -1,0 +1,6 @@
+// Expected compile error: 4:5 E0050 Invalid match pattern: expected a literal, an integer range, an enum variant, a name, an array pattern, or '_'
+fn f() = 1
+val r = match 1 {
+    f() -> 1
+    _ -> 0
+}

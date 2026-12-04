@@ -1,0 +1,7 @@
+// Expected compile error: 4:5 E0005 Expect '}' after set elements.
+fn f() {
+    #{1
+    x = )
+    }
+    val y = 1
+}

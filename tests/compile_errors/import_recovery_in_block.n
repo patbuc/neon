@@ -1,0 +1,5 @@
+// Expected compile error: 4:7 E0005 Expecting variable name.
+// Expected compile error: 4:9 E0051 use is only allowed at the top level
+fn f() {
+  var 1 use "a"
+}

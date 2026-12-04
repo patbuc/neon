@@ -1,0 +1,6 @@
+// Expected compile error: 6:12 E0036 Function 'add' expects 2 arguments but got 3
+
+fn add(a, b) {
+    return a + b
+}
+val x = add(1, 2, 3)

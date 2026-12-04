@@ -1,0 +1,5 @@
+// Expected compile error: 3:8 E0018 Struct name 'String' is reserved for a builtin type
+
+struct String {
+    val v
+}

@@ -1,0 +1,7 @@
+// Expected compile error: 5:8 E0012 Symbol 'Color' already defined in this scope
+enum Color {
+    Red
+}
+struct Color {
+    val x
+}

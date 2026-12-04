@@ -1,0 +1,8 @@
+// Expected compile error: 7:5 E0049 unreachable pattern
+enum Color {
+    Red
+}
+val x = match Color.Red {
+    Color.Red -> 1
+    Color.Red -> 2
+}

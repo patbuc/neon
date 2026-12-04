@@ -1,0 +1,6 @@
+// Expected compile error: 6:12 E0041 Enum 'Color' has no variant named 'Purple'
+enum Color {
+    Red
+    Green
+}
+print(Color.Purple)

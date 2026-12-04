@@ -1,0 +1,10 @@
+// Expected compile error: 7:8 E0023 Method 'radius' has the same name as field 'radius' on struct 'Circle'
+
+struct Circle {
+    val radius
+}
+impl Circle {
+    fn radius(self) {
+        return 1
+    }
+}

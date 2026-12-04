@@ -1,0 +1,7 @@
+// Expected compile error: 5:4 E0012 Symbol 'Color' already defined in this scope
+enum Color {
+    Red
+}
+fn Color() {
+    return 1
+}

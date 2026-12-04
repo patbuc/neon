@@ -1,0 +1,5 @@
+// Expected compile error: 4:9 E0038 Struct 'A' declares field 'x' more than once
+struct A {
+    val x
+    val x
+}

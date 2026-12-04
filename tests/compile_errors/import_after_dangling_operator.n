@@ -1,0 +1,3 @@
+// Expected compile error: 2:11 E0006 Expect expression
+val x = 1 +
+use "a"

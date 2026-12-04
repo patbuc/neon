@@ -1,0 +1,3 @@
+// Expected compile error: 3:9 E0027 'math' is a module, not a value
+use "std/math"
+val m = math

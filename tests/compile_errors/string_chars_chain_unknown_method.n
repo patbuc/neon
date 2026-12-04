@@ -1,0 +1,2 @@
+// Expected compile error: 2:19 E0030 Type 'Array' has no method named 'bogus'
+"ab".chars().bogus()

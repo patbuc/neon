@@ -1,0 +1,5 @@
+// Expected compile error: 3:12 E0019 Struct 'P' must be declared at the top level
+if (true) {
+    struct P { val x }
+    print(P(1).x)
+}

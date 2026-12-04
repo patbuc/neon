@@ -1,0 +1,12 @@
+// Expected compile error: 7:10 E0020 'impl' blocks are only allowed at the top level
+
+struct Point {
+    val x
+}
+fn wrapper() {
+    impl Point {
+        fn len(self) {
+            return 1
+        }
+    }
+}

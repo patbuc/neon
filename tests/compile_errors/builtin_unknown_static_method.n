@@ -1,0 +1,2 @@
+// Expected compile error: 2:20 E0025 Type 'String' has no static method 'nope'
+val x = String.nope(1)

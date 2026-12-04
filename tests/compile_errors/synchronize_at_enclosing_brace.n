@@ -1,0 +1,4 @@
+// Expected compile error: 3:18 E0006 Expect expression
+// Expected compile error: 4:7 E0006 Expect expression
+fn f() { val x = ) }
+val w = 

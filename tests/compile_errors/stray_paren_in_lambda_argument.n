@@ -1,0 +1,8 @@
+// Expected compile error: 6:24 E0006 Expect expression
+// Expected compile error: 7:13 E0006 Expect expression
+// Expected compile error: 9:1 E0005 Expect ')' after arguments.
+// Expected compile error: 9:1 E0005 Expect '}' after block.
+fn f() {
+    foo(fn() { val a = )
+    val b = +
+}

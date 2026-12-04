@@ -1,0 +1,8 @@
+// Expected compile error: 6:5 E0050 Invalid match pattern: unit variant Shape.Dot takes no parentheses
+enum Shape {
+    Dot
+}
+val r = match Shape.Dot {
+    Shape.Dot() -> 1
+    _ -> 0
+}

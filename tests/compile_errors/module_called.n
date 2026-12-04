@@ -1,0 +1,4 @@
+// Expected compile error: 4:9 E0027 'math' is a module, not a value
+// Expected compile error: 4:13 E0034 'math' is not a function
+use "std/math"
+val m = math(1)

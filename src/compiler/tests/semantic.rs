@@ -1,4 +1,4 @@
-use super::helpers::{assert_compile_error, compile_errors};
+use super::helpers::compile_errors;
 use crate::common::errors::CompilationErrorKind;
 use crate::compiler::parser::Parser;
 use crate::compiler::semantic::SemanticAnalyzer;
@@ -707,21 +707,6 @@ fn outer() {
         assert!(!res.is_checked(self_call));
     }
 }
-
-#[test]
-fn test_tuple_pattern_underscore_declares_nothing() {
-    let program = "val (p, _) = [1, 2]\nprint(_)\n";
-    let errors = assert_compile_error(program, "Undefined variable '_'");
-    assert_eq!(errors.len(), 1);
-}
-
-#[test]
-fn test_tuple_pattern_duplicate_name_is_duplicate_declaration() {
-    let program = "val (a, a) = [1, 2]\n";
-    let errors = assert_compile_error(program, "Symbol 'a' already defined in this scope");
-    assert_eq!(errors.len(), 1);
-}
-
 #[test]
 fn test_defined_variable() {
     let program = "val x = 5\nprint(x)\n";
@@ -733,77 +718,6 @@ fn test_defined_variable() {
 
     assert!(result.is_ok());
 }
-
-#[test]
-fn test_assign_to_immutable() {
-    let program = "val x = 5\nx = 10\n";
-    let errors = assert_compile_error(program, "Cannot assign to immutable");
-    assert_eq!(errors.len(), 1);
-}
-
-#[test]
-fn test_compound_assign_to_immutable() {
-    let program = "val x = 1\nx += 1\n";
-    let errors = compile_errors(program);
-    assert!(errors.iter().any(|e| {
-        e.message
-            .contains("Cannot assign to immutable variable 'x'")
-    }));
-}
-
-#[test]
-fn test_compound_assign_to_undefined_variable() {
-    let program = "y += 1\n";
-    let errors = assert_compile_error(program, "Undefined variable 'y'");
-    assert_eq!(errors.len(), 1);
-}
-
-#[test]
-fn test_compound_assign_before_declaration() {
-    let program = "g += 1\nvar g = 0\n";
-    let errors = assert_compile_error(program, "Cannot use 'g' before its declaration");
-    assert_eq!(errors.len(), 1);
-}
-
-#[test]
-fn test_compound_assign_both_sides_undefined() {
-    let program = "y += z\n";
-    let errors = compile_errors(program);
-    assert_eq!(errors.len(), 2);
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.message.contains("Undefined variable 'y'"))
-    );
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.message.contains("Undefined variable 'z'"))
-    );
-}
-
-#[test]
-fn test_implicit_it_undefined_without_it_in_scope() {
-    let program = "[1].map { x -> it }\n";
-    let errors = assert_compile_error(program, "Undefined variable 'it'");
-    assert_eq!(errors.len(), 1);
-}
-
-#[test]
-fn test_compound_assign_self_reference_before_declaration() {
-    let program = "g += g\nvar g = 0\n";
-    let errors = compile_errors(program);
-    // The two uses of 'g' are at different columns, so both are distinct
-    // diagnostics - only an identical (same message and location) repeat
-    // is deduplicated.
-    assert_eq!(errors.len(), 2);
-    assert!(
-        errors
-            .iter()
-            .all(|e| e.message.contains("Cannot use 'g' before its declaration"))
-    );
-}
-
 #[test]
 fn test_assign_to_mutable() {
     let program = "var x = 5\nx = 10\n";
@@ -841,23 +755,6 @@ val x = foo(1, 2)
     }
     assert!(result.is_ok());
 }
-
-#[test]
-fn test_function_arity_mismatch() {
-    let program = r#"
-fn add(a, b) {
-    return a + b
-}
-val x = add(1, 2, 3)
-"#;
-    let errors = compile_errors(program);
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.message.contains("expects 2 arguments but got 3"))
-    );
-}
-
 #[test]
 fn test_nested_scopes() {
     let program = r#"
@@ -896,17 +793,6 @@ print(x)
 
     assert!(result.is_ok());
 }
-
-#[test]
-fn test_duplicate_declaration() {
-    let program = r#"
-val x = 10
-val x = 20
-"#;
-    let errors = compile_errors(program);
-    assert!(errors.iter().any(|e| e.message.contains("already defined")));
-}
-
 #[test]
 fn test_forward_function_reference() {
     let program = r#"
@@ -981,132 +867,6 @@ val x = [1, 2, 3].size()
     }
     assert!(result.is_ok());
 }
-
-#[test]
-fn test_typo_on_method_name_suggests_correction() {
-    let program = r#"
-val x = [1, 2, 3].szie()
-"#;
-    let errors = compile_errors(program);
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.message.contains("Did you mean 'size'"))
-    );
-}
-
-#[test]
-fn test_string_len_suggests_size() {
-    let program = r#"
-val x = "abc".len()
-"#;
-    let errors = compile_errors(program);
-    assert!(
-        errors.iter().any(|e| {
-            e.message == "Type 'String' has no method named 'len'. Did you mean 'size'?"
-        })
-    );
-}
-
-#[test]
-fn test_string_char_at_removed() {
-    let program = r#"
-val x = "abc".charAt(0)
-"#;
-    let errors = compile_errors(program);
-    assert!(errors.iter().any(|e| {
-        e.message
-            .starts_with("Type 'String' has no method named 'charAt'")
-    }));
-}
-
-#[test]
-fn test_string_includes_suggests_contains() {
-    let program = r#"
-val x = "abc".includes("a")
-"#;
-    let errors = compile_errors(program);
-    assert!(errors.iter().any(|e| {
-        e.message == "Type 'String' has no method named 'includes'. Did you mean 'contains'?"
-    }));
-}
-
-#[test]
-fn test_array_length_suggests_size() {
-    let program = r#"
-val x = [1].length()
-"#;
-    let errors = compile_errors(program);
-    assert!(errors.iter().any(|e| {
-        e.message == "Type 'Array' has no method named 'length'. Did you mean 'size'?"
-    }));
-}
-
-#[test]
-fn test_range_length_suggests_size() {
-    let program = r#"
-val x = (1..3).length()
-"#;
-    let errors = compile_errors(program);
-    assert!(errors.iter().any(|e| {
-        e.message == "Type 'Range' has no method named 'length'. Did you mean 'size'?"
-    }));
-}
-
-#[test]
-fn test_map_has_suggests_contains() {
-    let program = r#"
-val x = {"a": 1}.has("a")
-"#;
-    let errors = compile_errors(program);
-    assert!(errors.iter().any(|e| {
-        e.message == "Type 'Map' has no method named 'has'. Did you mean 'contains'?"
-    }));
-}
-
-#[test]
-fn test_set_has_suggests_contains() {
-    let program = r#"
-val x = #{1}.has(1)
-"#;
-    let errors = compile_errors(program);
-    assert!(errors.iter().any(|e| {
-        e.message == "Type 'Set' has no method named 'has'. Did you mean 'contains'?"
-    }));
-}
-
-#[test]
-fn test_struct_with_size_method_len_does_not_suggest_size() {
-    let program = r#"
-struct S { val a }
-impl S {
-    fn size(self) = 1
-}
-S(1).len()
-"#;
-    let errors = compile_errors(program);
-    assert_eq!(errors[0].kind, CompilationErrorKind::UnknownMethod);
-    assert!(
-        !errors
-            .iter()
-            .any(|e| e.message.contains("Did you mean 'size'"))
-    );
-}
-
-#[test]
-fn test_number_len_does_not_suggest_size() {
-    let program = r#"
-val x = 5.len()
-"#;
-    let errors = compile_errors(program);
-    assert_eq!(errors[0].kind, CompilationErrorKind::UnknownMethod);
-    assert!(
-        !errors
-            .iter()
-            .any(|e| e.message.contains("Did you mean 'size'"))
-    );
-}
-
 #[test]
 fn test_non_existent_method_shows_available_methods() {
     let program = r#"
@@ -1142,21 +902,6 @@ val len = arr.size()
     }
     assert!(result.is_ok());
 }
-
-#[test]
-fn test_invalid_method_on_tracked_variable() {
-    let program = r#"
-val arr = [1, 2, 3]
-val result = arr.badMethod()
-"#;
-    let errors = compile_errors(program);
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.message.contains("has no method named 'badMethod'"))
-    );
-}
-
 #[test]
 fn test_valid_method_on_string_literal() {
     let program = r#"
@@ -1175,20 +920,6 @@ val x = "hello".size()
     }
     assert!(result.is_ok());
 }
-
-#[test]
-fn test_invalid_method_on_string_literal() {
-    let program = r#"
-val x = "hello".invalidMethod()
-"#;
-    let errors = compile_errors(program);
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.message.contains("has no method named 'invalidMethod'"))
-    );
-}
-
 #[test]
 fn test_valid_method_on_map_literal() {
     let program = r#"
@@ -1208,20 +939,6 @@ val k = m.keys()
     }
     assert!(result.is_ok());
 }
-
-#[test]
-fn test_invalid_method_on_map_literal() {
-    let program = r#"
-val result = {"a": 1}.wrongMethod()
-"#;
-    let errors = compile_errors(program);
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.message.contains("has no method named 'wrongMethod'"))
-    );
-}
-
 #[test]
 fn test_valid_method_on_set_literal() {
     let program = r#"
@@ -1241,20 +958,6 @@ val arr = s.toArray()
     }
     assert!(result.is_ok());
 }
-
-#[test]
-fn test_invalid_method_on_set_literal() {
-    let program = r#"
-val result = #{1, 2, 3}.invalidMethod()
-"#;
-    let errors = compile_errors(program);
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.message.contains("has no method named 'invalidMethod'"))
-    );
-}
-
 #[test]
 fn test_method_chaining_with_type_inference() {
     let program = r#"
@@ -1274,21 +977,6 @@ val len = m.keys().size()
     }
     assert!(result.is_ok());
 }
-
-#[test]
-fn test_invalid_method_in_chain() {
-    let program = r#"
-val m = {"a": 1, "b": 2}
-val result = m.keys().invalidMethod()
-"#;
-    let errors = compile_errors(program);
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.message.contains("has no method named 'invalidMethod'"))
-    );
-}
-
 #[test]
 fn test_string_split_returns_array() {
     let program = r#"
@@ -1308,20 +996,6 @@ val len = parts.size()
     }
     assert!(result.is_ok());
 }
-
-#[test]
-fn test_multiple_method_validation_errors() {
-    let program = r#"
-val a = [1, 2, 3].badMethod()
-val b = "hello".wrongMethod()
-"#;
-    let errors = compile_errors(program);
-    // Should have at least 2 errors
-    assert!(errors.len() >= 2);
-    assert!(errors.iter().any(|e| e.message.contains("badMethod")));
-    assert!(errors.iter().any(|e| e.message.contains("wrongMethod")));
-}
-
 #[test]
 fn test_method_on_number_literal() {
     let program = r#"
@@ -1344,58 +1018,6 @@ val result = 42.toString()
 }
 
 // ===== Integration Tests =====
-
-#[test]
-fn test_integration_multiple_errors_in_complex_program() {
-    let program = r#"
-fn processData(data) {
-    val arr = [1, 2, 3]
-    val filtered = arr.contans()  // typo: should be 'contains'
-
-    val text = "hello world"
-    val upper = text.repalce()  // typo: should be 'replace'
-
-    val map = {"a": 1, "b": 2}
-    val entries = map.entrys()  // typo: should be 'entries'
-
-    val set = #{1, 2, 3}
-    val missing = set.notAMethod()  // completely wrong method
-
-    return filtered
-}
-
-val result = processData(42)
-"#;
-    let errors = compile_errors(program);
-
-    // Should have at least 4 errors (one for each invalid method)
-    assert!(
-        errors.len() >= 4,
-        "Expected at least 4 errors, got {}",
-        errors.len()
-    );
-
-    // Verify each error is present and has helpful messages
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.message.contains("contans") && e.message.contains("contains")),
-        "Expected suggestion for 'contans' -> 'contains'"
-    );
-    assert!(
-        errors.iter().any(|e| e.message.contains("repalce")),
-        "Expected error for 'repalce'"
-    );
-    assert!(
-        errors.iter().any(|e| e.message.contains("entrys")),
-        "Expected error for 'entrys'"
-    );
-    assert!(
-        errors.iter().any(|e| e.message.contains("notAMethod")),
-        "Expected error for 'notAMethod'"
-    );
-}
-
 #[test]
 fn test_integration_complex_valid_program() {
     let program = r#"
@@ -1481,21 +1103,6 @@ val parts = empty.split(",")
         "Empty strings with valid methods should not error"
     );
 }
-
-#[test]
-fn test_integration_edge_case_special_characters_in_method_names() {
-    // Test that method names with special characters are handled correctly
-    let program = r#"
-val arr = [1, 2, 3]
-val result = arr.with_underscore()  // Invalid method with underscore
-"#;
-    let errors = compile_errors(program);
-    assert!(
-        errors.iter().any(|e| e.message.contains("with_underscore")),
-        "Should report error for invalid method 'with_underscore'"
-    );
-}
-
 #[test]
 fn test_integration_graceful_degradation_unknown_type_from_function() {
     // When type cannot be inferred (e.g., from function return), no error should be generated
@@ -1686,96 +1293,6 @@ val empty = s.isEmpty()
         "All valid set methods should be accepted without errors"
     );
 }
-
-#[test]
-fn test_integration_mixed_valid_and_invalid_methods() {
-    // Real-world scenario: some methods valid, some invalid on known types
-    let program = r#"
-fn processData() {
-    val text = "hello world"
-    val textLen = text.size()           // valid
-    val upper = text.toUpper()         // invalid: not implemented
-
-    val numbers = [1, 2, 3, 4, 5]
-    val last = numbers.pop()           // valid
-    val filtered = numbers.filtr()     // invalid: typo
-    val length = numbers.size()        // valid
-
-    return upper
-}
-"#;
-    let errors = compile_errors(program);
-
-    // Debug: print(all errors)
-    eprintln!("Errors found:");
-    for (i, err) in errors.iter().enumerate() {
-        eprintln!("  {}: {}", i, err.message);
-    }
-
-    // Should have exactly 2 errors (toUpper and filtr)
-    assert!(
-        errors.len() >= 2,
-        "Expected at least 2 errors, got {}",
-        errors.len()
-    );
-
-    // Check for specific errors
-    assert!(
-        errors.iter().any(|e| e.message.contains("toUpper")),
-        "Should have error for 'toUpper'"
-    );
-    assert!(
-        errors.iter().any(|e| e.message.contains("filtr")),
-        "Should have error for 'filtr'"
-    );
-
-    // Verify no errors for valid methods
-    // Check that there's no error saying these methods don't exist (but they can appear in suggestions)
-    assert!(
-        !errors
-            .iter()
-            .any(|e| e.message.contains("has no method named 'size'")),
-        "Should not error on valid 'size' method"
-    );
-    assert!(
-        !errors
-            .iter()
-            .any(|e| e.message.contains("has no method named 'pop'")),
-        "Should not error on valid 'pop' method"
-    );
-}
-
-#[test]
-fn test_integration_error_messages_are_actionable() {
-    // Verify that error messages provide actionable guidance
-    let program = r#"
-val arr = [1, 2, 3]
-val result = arr.szie()  // typo: should be 'size'
-"#;
-    let errors = compile_errors(program);
-
-    let error_msg = &errors[0].message;
-
-    // Error message should be user-friendly and actionable:
-    // 1. Mention the type
-    assert!(
-        error_msg.contains("Array") || error_msg.contains("array"),
-        "Error should mention the type 'Array'"
-    );
-
-    // 2. Mention the invalid method name
-    assert!(
-        error_msg.contains("szie"),
-        "Error should mention the invalid method 'szie'"
-    );
-
-    // 3. Provide a suggestion
-    assert!(
-        error_msg.contains("Did you mean") || error_msg.contains("size"),
-        "Error should provide a suggestion"
-    );
-}
-
 #[test]
 fn test_integration_nested_method_calls_in_conditions() {
     // Test method validation in conditional expressions
@@ -1839,29 +1356,6 @@ while (i < items.size()) {
 // =============================================================================
 // Break and Continue Statement Tests
 // =============================================================================
-
-#[test]
-fn test_break_outside_loop() {
-    let program = r#"
-        var x = 5
-        break
-        print(x)
-        "#;
-    let errors = assert_compile_error(program, "Cannot use 'break' outside of a loop");
-    assert_eq!(errors.len(), 1);
-}
-
-#[test]
-fn test_continue_outside_loop() {
-    let program = r#"
-        var x = 5
-        continue
-        print(x)
-        "#;
-    let errors = assert_compile_error(program, "Cannot use 'continue' outside of a loop");
-    assert_eq!(errors.len(), 1);
-}
-
 #[test]
 fn test_break_in_while_loop_valid() {
     let program = r#"
@@ -2003,35 +1497,6 @@ fn test_nested_break_valid() {
 
     assert!(result.is_ok());
 }
-
-#[test]
-fn test_break_outside_function_in_loop() {
-    let program = r#"
-        fn test() {
-            break
-        }
-        while (true) {
-            test()
-        }
-        "#;
-    let errors = assert_compile_error(program, "Cannot use 'break' outside of a loop");
-    assert_eq!(errors.len(), 1);
-}
-
-#[test]
-fn test_continue_outside_function_in_loop() {
-    let program = r#"
-        fn test() {
-            continue
-        }
-        while (true) {
-            test()
-        }
-        "#;
-    let errors = assert_compile_error(program, "Cannot use 'continue' outside of a loop");
-    assert_eq!(errors.len(), 1);
-}
-
 // =============================================================================
 // Nested Function Declaration Tests
 // =============================================================================
@@ -2115,122 +1580,6 @@ fn outer() {
     let result = analyzer.analyze(&ast);
 
     assert!(result.is_ok());
-}
-
-#[test]
-fn test_break_in_nested_fn_inside_loop_is_error() {
-    let program = r#"
-while (true) {
-    fn f() {
-        break
-    }
-    f()
-}
-"#;
-    let errors = compile_errors(program);
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.message.contains("Cannot use 'break' outside of a loop"))
-    );
-}
-
-#[test]
-fn test_continue_in_nested_fn_inside_loop_is_error() {
-    let program = r#"
-while (true) {
-    fn f() {
-        continue
-    }
-    f()
-}
-"#;
-    let errors = compile_errors(program);
-    assert!(errors.iter().any(|e| {
-        e.message
-            .contains("Cannot use 'continue' outside of a loop")
-    }));
-}
-
-// =============================================================================
-// Builtin Module Tests (std/math, std/file)
-// =============================================================================
-
-#[test]
-fn test_std_module_as_value_is_error() {
-    assert_compile_error(
-        "use \"std/math\"\nval m = math\n",
-        "'math' is a module, not a value",
-    );
-}
-
-#[test]
-fn test_file_without_import_is_undefined_variable() {
-    let errors = assert_compile_error("val f = File\n", "Undefined variable 'File'");
-    assert_eq!(errors[0].kind, CompilationErrorKind::UndefinedVariable);
-}
-
-#[test]
-fn test_array_as_value_is_undefined_variable() {
-    let errors = assert_compile_error("val a = Array\n", "Undefined variable 'Array'");
-    assert_eq!(errors[0].kind, CompilationErrorKind::UndefinedVariable);
-}
-
-#[test]
-fn test_std_file_open_wrong_arity() {
-    let program = "use \"std/file\"\nval f = file.open(\"x.txt\", \"y.txt\")\n";
-    let errors = compile_errors(program);
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.message.contains("expects 1 arguments but got 2"))
-    );
-}
-
-#[test]
-fn test_calling_std_module_is_not_a_function_error() {
-    let program = "use \"std/math\"\nval m = math(1)\n";
-    let errors = compile_errors(program);
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.message == "'math' is not a function")
-    );
-}
-
-#[test]
-fn test_break_in_lambda_inside_loop_is_error() {
-    let program = r#"
-while (true) {
-    val f = fn() {
-        break
-    }
-    f()
-}
-"#;
-    let errors = compile_errors(program);
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.message.contains("Cannot use 'break' outside of a loop"))
-    );
-}
-
-#[test]
-fn test_continue_in_lambda_inside_loop_is_error() {
-    let program = r#"
-while (true) {
-    val f = fn() {
-        continue
-    }
-    f()
-}
-"#;
-    let errors = compile_errors(program);
-    assert!(errors.iter().any(|e| {
-        e.message
-            .contains("Cannot use 'continue' outside of a loop")
-    }));
 }
 
 // ===== Issue #98: scoped type environment =====
@@ -2393,42 +1742,6 @@ print(result.toUpperCase())
 }
 
 // ===== Issue #98: struct field and constructor arity checks =====
-
-#[test]
-fn test_unknown_field_get_on_known_struct_is_compile_error() {
-    let program = r#"
-struct P {
-    val x
-}
-val p = P(1)
-print(p.y)
-"#;
-    let errors = compile_errors(program);
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.message.contains("no field named 'y'"))
-    );
-}
-
-#[test]
-fn test_unknown_field_set_on_known_struct_is_compile_error() {
-    let program = r#"
-struct P {
-    val x
-    val y
-}
-val p = P(1, 2)
-p.z = 3
-"#;
-    let errors = compile_errors(program);
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.message.contains("no field named 'z'"))
-    );
-}
-
 #[test]
 fn test_valid_field_get_set_on_known_struct_compiles() {
     let program = r#"
@@ -2454,25 +1767,6 @@ print(p.y)
     }
     assert!(result.is_ok());
 }
-
-#[test]
-fn test_static_call_on_field_name_is_compile_error() {
-    // Fields only exist on instances, so a static call naming a field is
-    // still an unknown method, even though s.f(...) on an instance is fine.
-    let program = r#"
-struct S {
-    val f
-}
-S.f(1)
-"#;
-    let errors = compile_errors(program);
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.message.contains("has no method named 'f'"))
-    );
-}
-
 #[test]
 fn test_field_access_on_untyped_parameter_does_not_false_positive() {
     let program = r#"
@@ -2581,24 +1875,6 @@ print(s.toUpperCase())
     }
     assert!(result.is_ok());
 }
-
-#[test]
-fn test_struct_constructor_wrong_arity_is_compile_error() {
-    let program = r#"
-struct P {
-    val x
-    val y
-}
-val p = P(1, 2, 3)
-"#;
-    let errors = compile_errors(program);
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.message.contains("expects 2 arguments but got 3"))
-    );
-}
-
 #[test]
 fn test_struct_constructor_correct_arity_compiles() {
     let program = r#"
@@ -2623,537 +1899,7 @@ print(p.x)
     assert!(result.is_ok());
 }
 
-#[test]
-fn test_too_few_arguments_uses_distinct_error_kind() {
-    let program = r#"
-fn add(a, b) {
-    return a + b
-}
-val x = add(1)
-"#;
-    let errors = compile_errors(program);
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.kind == CompilationErrorKind::TooFewArguments
-                && e.message.contains("expects 2 arguments but got 1"))
-    );
-}
-
-#[test]
-fn test_too_many_arguments_uses_distinct_error_kind() {
-    let program = r#"
-fn add(a, b) {
-    return a + b
-}
-val x = add(1, 2, 3)
-"#;
-    let errors = compile_errors(program);
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.kind == CompilationErrorKind::TooManyArguments)
-    );
-}
-
-// ===== Issue #147: impl blocks add methods to structs =====
-
-#[test]
-fn test_impl_for_undefined_type_is_compile_error() {
-    let program = r#"
-impl Ghost {
-    fn boo(self) {
-        return self.baz()
-    }
-}
-"#;
-    let errors = compile_errors(program);
-    assert_eq!(1, errors.len(), "{:?}", errors);
-    assert!(errors[0].message.contains("Ghost"));
-}
-
-#[test]
-fn test_impl_method_named_like_field_is_compile_error() {
-    let program = r#"
-struct Circle {
-    val radius
-}
-impl Circle {
-    fn radius(self) {
-        return 1
-    }
-}
-"#;
-    let errors = compile_errors(program);
-    assert!(errors.iter().any(|e| e.message.contains("radius")));
-}
-
-#[test]
-fn test_duplicate_method_in_one_impl_is_compile_error() {
-    let program = r#"
-struct Point {
-    val x
-    val y
-}
-impl Point {
-    fn len(self) {
-        return 1
-    }
-    fn len(self) {
-        return 2
-    }
-}
-"#;
-    let errors = compile_errors(program);
-    assert!(errors.iter().any(|e| e.message.contains("len")));
-}
-
-#[test]
-fn test_duplicate_method_across_two_impls_is_compile_error() {
-    let program = r#"
-struct Point {
-    val x
-    val y
-}
-impl Point {
-    fn len(self) {
-        return 1
-    }
-}
-impl Point {
-    fn len(self) {
-        return 2
-    }
-}
-"#;
-    let errors = compile_errors(program);
-    assert!(errors.iter().any(|e| e.message.contains("len")));
-}
-
-#[test]
-fn test_impl_inside_fn_is_compile_error() {
-    let program = r#"
-struct Point {
-    val x
-}
-fn wrapper() {
-    impl Point {
-        fn len(self) {
-            return 1
-        }
-    }
-}
-"#;
-    let errors = compile_errors(program);
-    assert!(errors.iter().any(|e| e.message.contains("top level")));
-}
-
-#[test]
-fn test_impl_inside_block_is_compile_error() {
-    let program = r#"
-struct Point {
-    val x
-}
-if (true) {
-    impl Point {
-        fn len(self) {
-            return 1
-        }
-    }
-}
-"#;
-    let errors = compile_errors(program);
-    assert!(errors.iter().any(|e| e.message.contains("top level")));
-}
-
-#[test]
-fn test_struct_inside_fn_is_compile_error() {
-    let program = "fn f() {\n    struct P { val x }\n    return P(1)\n}\nprint(f().x)\n";
-    let errors = compile_errors(program);
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].location.line, 2);
-    assert!(errors[0].message.contains("'P'"));
-    assert!(errors[0].message.contains("top level"));
-}
-
-#[test]
-fn test_struct_inside_block_is_compile_error() {
-    let program = "if (true) {\n    struct P { val x }\n    print(P(1).x)\n}\n";
-    let errors = compile_errors(program);
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].location.line, 2);
-    assert!(errors[0].message.contains("'P'"));
-    assert!(errors[0].message.contains("top level"));
-}
-
-#[test]
-fn test_duplicate_struct_field_is_compile_error() {
-    let program = "struct A {\n    val x\n    val x\n}\n";
-    let errors = compile_errors(program);
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].kind, CompilationErrorKind::DuplicateField);
-    assert_eq!(errors[0].location.line, 3);
-    assert_eq!(errors[0].location.column, 9);
-    assert!(errors[0].message.contains("'A'"));
-    assert!(errors[0].message.contains("'x'"));
-}
-
-#[test]
-fn test_wrong_argument_count_to_method_names_method() {
-    let program = r#"
-struct Point {
-    val x
-    val y
-}
-impl Point {
-    fn len(self) {
-        return 1
-    }
-}
-val p = Point(1, 2)
-p.len(5)
-"#;
-    let errors = compile_errors(program);
-    assert!(errors.iter().any(|e| e.message.contains("len")));
-}
-
-#[test]
-fn test_undefined_method_on_inferred_struct_suggests_correction() {
-    let program = r#"
-struct Point {
-    val x
-    val y
-}
-impl Point {
-    fn len(self) {
-        return self.x
-    }
-}
-val p = Point(1, 2)
-p.lne()
-"#;
-    let errors = compile_errors(program);
-    assert!(errors.iter().any(|e| e.message.contains("Did you mean")));
-}
-
-#[test]
-fn test_self_unknown_field_in_method_is_compile_error() {
-    let program = r#"
-struct Point {
-    val x
-    val y
-}
-impl Point {
-    fn len(self) {
-        return self.nofield
-    }
-}
-"#;
-    let errors = compile_errors(program);
-    assert!(errors.iter().any(|e| e.message.contains("nofield")));
-}
-
-#[test]
-fn test_static_call_on_instance_method_is_compile_error() {
-    let program = r#"
-struct Point {
-    val x
-    val y
-}
-impl Point {
-    fn len(self) {
-        return self.x
-    }
-}
-Point.len()
-"#;
-    let errors = compile_errors(program);
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.message.contains("len") && e.message.contains("instance"))
-    );
-}
-
-#[test]
-fn test_instance_call_on_static_method_is_compile_error() {
-    let program = r#"
-struct Point {
-    val x
-    val y
-}
-impl Point {
-    fn origin() {
-        return Point(0, 0)
-    }
-}
-val p = Point(1, 2)
-p.origin()
-"#;
-    let errors = compile_errors(program);
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.message.contains("origin") && e.message.contains("static"))
-    );
-}
-
-#[test]
-fn test_method_named_this_is_static_typed_receiver_is_compile_error() {
-    let program = r#"
-struct Point {
-    val x
-    val y
-}
-impl Point {
-    fn len(this) {
-        return this.x
-    }
-}
-val p = Point(1, 2)
-p.len()
-"#;
-    let errors = compile_errors(program);
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.message.contains("len") && e.message.contains("static"))
-    );
-}
-
-#[test]
-fn test_wrong_argument_count_to_static_method_names_method() {
-    let program = r#"
-struct Point {
-    val x
-    val y
-}
-impl Point {
-    fn make(a, b) {
-        return Point(a, b)
-    }
-}
-Point.make(1)
-"#;
-    let errors = compile_errors(program);
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.message.contains("make") && e.message.contains("expects 2 arguments"))
-    );
-}
-
-#[test]
-fn test_struct_named_string_is_compile_error() {
-    let program = r#"
-struct String {
-    val v
-}
-"#;
-    let errors = compile_errors(program);
-    assert!(errors.iter().any(|e| e.message.contains("String")));
-}
-
-#[test]
-fn test_struct_named_array_is_compile_error() {
-    let program = r#"
-struct Array {
-    val v
-}
-"#;
-    let errors = compile_errors(program);
-    assert!(errors.iter().any(|e| e.message.contains("Array")));
-}
-
-#[test]
-fn test_duplicate_field_on_reserved_struct_name_reports_both() {
-    let program = "struct Array { val x val x }\n";
-    let errors = compile_errors(program);
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.kind == CompilationErrorKind::DuplicateField)
-    );
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.kind == CompilationErrorKind::ReservedStructName)
-    );
-}
-
-// ===== Issue #149: impl blocks on builtin types =====
-
-#[test]
-fn test_impl_method_shadowing_native_method_is_compile_error() {
-    let program = r#"
-impl String {
-    fn size(self) {
-        return 0
-    }
-}
-"#;
-    let errors = compile_errors(program);
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.message.contains("size") && e.message.contains("native"))
-    );
-}
-
-#[test]
-fn test_impl_for_undefined_builtin_like_type_is_compile_error() {
-    let program = r#"
-impl Foo {
-    fn bar(self) {}
-}
-"#;
-    let errors = compile_errors(program);
-    assert!(errors.iter().any(|e| e.message.contains("Foo")));
-}
-
-#[test]
-fn test_typo_on_user_method_on_builtin_type_suggests_correction() {
-    let program = r#"
-impl Array {
-    fn second(self) {
-        return self[1]
-    }
-}
-val x = [1, 2].secnd()
-"#;
-    let errors = compile_errors(program);
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.message.contains("Did you mean 'second'"))
-    );
-}
-
-#[test]
-fn test_self_in_builtin_impl_is_typed_as_that_builtin_type() {
-    // self is typed as the builtin type being implemented.
-    let program = r#"
-impl String {
-    fn shoutLen(self) {
-        return self.sizee()
-    }
-}
-"#;
-    let errors = compile_errors(program);
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.message.contains("Did you mean 'size'"))
-    );
-}
-
-#[test]
-fn test_static_method_in_builtin_impl_is_compile_error() {
-    let program = r#"
-impl Array {
-    fn make() {
-        return []
-    }
-}
-"#;
-    let errors = compile_errors(program);
-    assert!(errors.iter().any(|e| {
-        e.message.contains("make")
-            && e.message.contains("self")
-            && e.message
-                .contains("static methods are only supported on structs")
-    }));
-}
-
-#[test]
-fn test_calling_builtin_user_method_in_static_form_is_compile_error() {
-    let program = r#"
-impl Map {
-    fn second(self) {
-        return self[1]
-    }
-}
-val x = Map.second({})
-"#;
-    let errors = compile_errors(program);
-    assert!(errors.iter().any(|e| {
-        e.message
-            .contains("Static methods are only supported on structs")
-    }));
-}
-
-#[test]
-fn test_unknown_static_method_on_builtin_type_is_compile_error() {
-    let errors = compile_errors("val x = String.nope(1)\n");
-    assert!(
-        errors.iter().any(|e| {
-            e.kind == CompilationErrorKind::StaticCallOnBuiltinType
-                && e.message == "Type 'String' has no static method 'nope'"
-        }),
-        "got {:#?}",
-        errors
-    );
-}
-
-#[test]
-fn test_duplicate_symbol_shadowing_builtin_at_top_level() {
-    let program = "val args = 5\n";
-    let errors = compile_errors(program);
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.kind == CompilationErrorKind::DuplicateSymbol)
-    );
-}
-
-#[test]
-fn test_assign_to_builtin_at_top_level() {
-    let program = "args = 5\n";
-    let errors = compile_errors(program);
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.kind == CompilationErrorKind::ImmutableAssignment)
-    );
-}
-
 // ===== Issue #170: pin native method return-type inference =====
-
-#[test]
-fn test_native_method_return_types_are_inferred() {
-    // Each snippet calls a native method whose return type the registry
-    // tracks, then chains an unknown method onto the result - the error
-    // must name the inferred type.
-    let cases: &[(&str, &str)] = &[
-        (r#"val m = {"a": 1}\nm.keys().bogus()"#, "Array"),
-        (r#"val m = {"a": 1}\nm.values().bogus()"#, "Array"),
-        (r#"val s = #{1}\ns.toArray().bogus()"#, "Array"),
-        (r#""a,b".split(",").bogus()"#, "Array"),
-        (r#""ab".chars().bogus()"#, "Array"),
-        (r#""ab".toUpperCase().bogus()"#, "String"),
-        (r#""AB".toLowerCase().bogus()"#, "String"),
-        (r#""  ab  ".trim().bogus()"#, "String"),
-        (r#""5".toInt().bogus()"#, "Number"),
-        (r#""5.5".toFloat().bogus()"#, "Number"),
-        (r#"(5).toString().bogus()"#, "String"),
-        (r#"[1, 2].join(",").bogus()"#, "String"),
-        (r#"[1].map(fn(x) { return x }).bogus()"#, "Array"),
-        (r#"[1].filter(fn(x) { return x }).bogus()"#, "Array"),
-    ];
-
-    for (source, expected_type) in cases {
-        let source = source.replace("\\n", "\n");
-        let errors = compile_errors(&source);
-        let expected = format!("Type '{}' has no method named 'bogus'", expected_type);
-        assert!(
-            errors.iter().any(|e| e.message.contains(&expected)),
-            "expected error containing \"{}\" for `{}`, got: {:?}",
-            expected,
-            source,
-            errors.iter().map(|e| &e.message).collect::<Vec<_>>()
-        );
-    }
-}
 
 #[test]
 fn test_method_with_unknowable_return_type_has_no_error() {
@@ -3177,42 +1923,6 @@ fn test_method_with_unknowable_return_type_has_no_error() {
         }
     }
 }
-
-#[test]
-fn test_self_typed_as_builtin_type_in_impl_validates_methods() {
-    // Pins StaticType::from_name's builtin arms: `self` inside `impl Array`
-    // must be typed as StaticType::Array (not Struct("Array")), so a
-    // ternary returning `self` still validates against Array's methods.
-    let program = r#"
-impl Array {
-    fn f(self) {
-        return (true ? self : [1]).bogus()
-    }
-}
-"#;
-    let errors = compile_errors(program);
-    assert!(errors.iter().any(|e| {
-        e.message
-            .contains("Type 'Array' has no method named 'bogus'")
-    }));
-}
-
-#[test]
-fn forward_use_inside_top_level_block_is_compile_error() {
-    let program = r#"
-{
-    print(b)
-}
-val b = 1
-"#;
-    let errors = compile_errors(program);
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.message.contains("Cannot use 'b' before its declaration"))
-    );
-}
-
 #[test]
 fn top_level_lambda_reading_later_val_compiles() {
     let program = r#"
@@ -3228,35 +1938,6 @@ print(f())
 
     assert!(result.is_ok(), "{:?}", result.unwrap_err());
 }
-
-#[test]
-fn top_level_compound_assignment_before_declaration_is_compile_error() {
-    let program = r#"
-x += 1
-var x = 1
-"#;
-    let errors = compile_errors(program);
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.message.contains("Cannot use 'x' before its declaration"))
-    );
-}
-
-#[test]
-fn top_level_assignment_before_declaration_is_compile_error() {
-    let program = r#"
-x = 5
-var x = 1
-"#;
-    let errors = compile_errors(program);
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.message.contains("Cannot use 'x' before its declaration"))
-    );
-}
-
 #[test]
 fn struct_fields_and_methods_get_symbol_ids() {
     // `obj` is an untyped parameter, so `mystery_field`/`other_field`/
@@ -3307,75 +1988,6 @@ fn use_obj(obj) {
 // =============================================================================
 // Enum Tests (issue #333)
 // =============================================================================
-
-#[test]
-fn test_enum_duplicate_variant_is_compile_error() {
-    let program = "enum Color {\n    Red\n    Red\n}\n";
-    let errors = compile_errors(program);
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].location.line, 3);
-    assert!(errors[0].message.contains("'Color'"));
-    assert!(errors[0].message.contains("'Red'"));
-}
-
-#[test]
-fn test_enum_unknown_variant_is_compile_error() {
-    let program = "enum Color {\n    Red\n    Green\n}\nprint(Color.Purple)\n";
-    let errors = compile_errors(program);
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].location.line, 5);
-    assert_eq!(errors[0].kind, CompilationErrorKind::UnknownEnumVariant);
-    assert!(errors[0].message.contains("'Purple'"));
-}
-
-#[test]
-fn test_enum_as_value_is_compile_error() {
-    let program = "enum Color {\n    Red\n}\nval x = Color\n";
-    let errors = compile_errors(program);
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].location.line, 4);
-    assert_eq!(errors[0].kind, CompilationErrorKind::EnumAsValue);
-    assert!(errors[0].message.contains("'Color'"));
-}
-
-#[test]
-fn test_enum_inside_fn_is_compile_error() {
-    let program = "fn f() {\n    enum Color {\n        Red\n    }\n    return 1\n}\nf()\n";
-    let errors = compile_errors(program);
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].location.line, 2);
-    assert!(errors[0].message.contains("'Color'"));
-    assert!(errors[0].message.contains("top level"));
-}
-
-#[test]
-fn test_enum_inside_block_is_compile_error() {
-    let program = "if (true) {\n    enum Color {\n        Red\n    }\n    print(Color.Red)\n}\n";
-    let errors = compile_errors(program);
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].location.line, 2);
-    assert!(errors[0].message.contains("'Color'"));
-    assert!(errors[0].message.contains("top level"));
-}
-
-#[test]
-fn test_enum_name_clash_with_struct_is_duplicate_symbol() {
-    let program = "enum Color {\n    Red\n}\nstruct Color {\n    val x\n}\n";
-    let errors = compile_errors(program);
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].kind, CompilationErrorKind::DuplicateSymbol);
-    assert_eq!(errors[0].location.line, 4);
-}
-
-#[test]
-fn test_enum_name_clash_with_fn_is_duplicate_symbol() {
-    let program = "enum Color {\n    Red\n}\nfn Color() {\n    return 1\n}\n";
-    let errors = compile_errors(program);
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].kind, CompilationErrorKind::DuplicateSymbol);
-    assert_eq!(errors[0].location.line, 4);
-}
-
 #[test]
 fn test_enum_name_shadowed_by_local_resolves_as_struct_field() {
     let program = "enum Color {\n    Red\n}\nstruct Box {\n    val Red\n}\nfn f() {\n    val Color = Box(0)\n    print(Color.Red)\n}\nf()\n";
@@ -3387,26 +1999,6 @@ fn test_enum_name_shadowed_by_local_resolves_as_struct_field() {
 
     assert!(result.is_ok(), "expected success, got {:#?}", result.err());
 }
-
-#[test]
-fn test_enum_name_clash_with_val_is_duplicate_symbol() {
-    let program = "enum Color {\n    Red\n}\nval Color = 1\n";
-    let errors = compile_errors(program);
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].kind, CompilationErrorKind::DuplicateSymbol);
-    assert_eq!(errors[0].location.line, 4);
-}
-
-#[test]
-fn test_enum_variant_assignment_is_compile_error() {
-    let program = "enum Color {\n    Red\n}\nColor.Red = 1\n";
-    let errors = compile_errors(program);
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ImmutableAssignment);
-    assert_eq!(errors[0].location.line, 4);
-    assert!(errors[0].message.contains("'Color.Red'"));
-}
-
 #[test]
 fn test_enum_unknown_static_method_is_compile_error() {
     let program = "enum Color {\n    Red\n}\nprint(Color.names())\n";
@@ -3418,135 +2010,6 @@ fn test_enum_unknown_static_method_is_compile_error() {
     assert!(errors[0].message.contains("'names'"));
     assert_eq!(errors[0].help.as_deref(), Some("available methods: values"));
 }
-
-#[test]
-fn test_impl_on_enum_is_compile_error() {
-    let program =
-        "enum Color {\n    Red\n}\nimpl Color {\n    fn m(self) {\n        return 1\n    }\n}\n";
-    let errors = compile_errors(program);
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ImplOnEnum);
-    assert_eq!(errors[0].location.line, 4);
-    assert!(errors[0].message.contains("'Color'"));
-}
-
-#[test]
-fn test_enum_payload_constructor_too_few_arguments_is_compile_error() {
-    let errors = compile_errors("enum Shape {\n    Rect(w, h)\n}\nprint(Shape.Rect(1))\n");
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].kind, CompilationErrorKind::TooFewArguments);
-    assert_eq!(errors[0].location.line, 4);
-    assert!(
-        errors[0]
-            .message
-            .contains("Function 'Rect' expects 2 arguments but got 1"),
-        "got {:#?}",
-        errors
-    );
-}
-
-#[test]
-fn test_enum_payload_constructor_too_many_arguments_is_compile_error() {
-    let errors = compile_errors("enum Shape {\n    Rect(w, h)\n}\nprint(Shape.Rect(1, 2, 3))\n");
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].kind, CompilationErrorKind::TooManyArguments);
-    assert_eq!(errors[0].location.line, 4);
-    assert!(
-        errors[0]
-            .message
-            .contains("Function 'Rect' expects 2 arguments but got 3"),
-        "got {:#?}",
-        errors
-    );
-}
-
-#[test]
-fn test_enum_payload_unknown_variant_suggests_variants_not_values() {
-    let errors =
-        compile_errors("enum Shape {\n    Circle(radius)\n    Square\n}\nprint(Shape.Circel(2))\n");
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].kind, CompilationErrorKind::UnknownMethod);
-    assert!(!errors[0].message.contains("values"), "got {:#?}", errors);
-    assert!(errors[0].message.contains("Circle"), "got {:#?}", errors);
-}
-
-#[test]
-fn test_enum_unit_variant_call_is_compile_error() {
-    let errors = compile_errors("enum Shape {\n    Square\n}\nprint(Shape.Square())\n");
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].location.line, 4);
-    assert!(
-        errors[0]
-            .message
-            .contains("'Square' is not a payload variant"),
-        "got {:#?}",
-        errors
-    );
-}
-
-#[test]
-fn test_enum_payload_duplicate_field_is_compile_error() {
-    let errors = compile_errors("enum Shape {\n    Rect(w, w)\n}\n");
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].location.line, 2);
-    assert!(
-        errors[0].message.contains("Duplicate field 'w'"),
-        "got {:#?}",
-        errors
-    );
-}
-
-#[test]
-fn test_enum_values_with_payload_variant_is_compile_error() {
-    let errors =
-        compile_errors("enum Shape {\n    Circle(radius)\n    Square\n}\nprint(Shape.values())\n");
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].location.line, 5);
-    assert!(
-        errors[0]
-            .message
-            .contains("'values()' is not available on enum 'Shape'"),
-        "got {:#?}",
-        errors
-    );
-}
-
-#[test]
-fn test_optional_dot_on_enum_static_call_is_compile_error() {
-    let errors = compile_errors("enum Color {\n    Red\n    Green\n}\nColor?.values()\n");
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.message == "Cannot use '?.' on a type"),
-        "expected a '?.' compile error, got {:#?}",
-        errors
-    );
-}
-
-#[test]
-fn test_optional_dot_on_enum_variant_is_compile_error() {
-    let errors = compile_errors("enum Color {\n    Red\n    Green\n}\nColor?.Red\n");
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.message == "Cannot use '?.' on a type"),
-        "expected a '?.' compile error, got {:#?}",
-        errors
-    );
-}
-
-#[test]
-fn test_optional_dot_on_struct_type_name_is_compile_error() {
-    let errors = compile_errors("struct P {\n    val x\n}\nP?.x\n");
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.message == "Cannot use '?.' on a type"),
-        "expected a '?.' compile error, got {:#?}",
-        errors
-    );
-}
-
 // =============================================================================
 // Match Expression Tests (issue #405)
 // =============================================================================
@@ -3569,46 +2032,6 @@ fn test_match_missing_enum_variant_is_compile_error() {
     let mut analyzer = SemanticAnalyzer::new();
     assert!(analyzer.analyze(&ast).is_ok());
 }
-
-#[test]
-fn test_match_pattern_not_belonging_to_enum_is_compile_error() {
-    let program = "enum Color {\n    Red\n    Green\n}\nval c = Color.Red\nval x = match c {\n    Color.Red -> 1\n    3 -> 2\n    _ -> 0\n}\n";
-    let errors = compile_errors(program);
-    assert!(
-        errors.iter().any(|e| e
-            .message
-            .contains("Pattern 3 does not belong to enum Color")),
-        "expected the wrong-enum-pattern error, got {:#?}",
-        errors
-    );
-}
-
-#[test]
-fn test_match_duplicate_pattern_is_unreachable() {
-    let program =
-        "val x = 1\nval y = match x {\n    1 -> \"a\"\n    1 -> \"b\"\n    _ -> \"c\"\n}\n";
-    let errors = compile_errors(program);
-    let error = errors
-        .iter()
-        .find(|e| e.message.contains("unreachable pattern"))
-        .unwrap_or_else(|| panic!("expected an unreachable pattern error, got {:#?}", errors));
-    assert_eq!(error.location.line, 4);
-    assert_eq!(error.location.column, 5);
-}
-
-#[test]
-fn test_match_duplicate_pattern_within_single_arm_is_unreachable() {
-    let program = "val x = 1\nval y = match x {\n    1, 1 -> \"a\"\n    _ -> \"c\"\n}\n";
-    let errors = compile_errors(program);
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.message.contains("unreachable pattern")),
-        "expected an unreachable pattern error, got {:#?}",
-        errors
-    );
-}
-
 fn match_errors(program: &str) -> Vec<String> {
     let mut parser = Parser::new(program);
     let ast = match parser.parse() {
@@ -3622,215 +2045,27 @@ fn match_errors(program: &str) -> Vec<String> {
     }
 }
 
-fn assert_match_error(program: &str, expected: &str) {
-    let errors: Vec<String> = compile_errors(program)
-        .into_iter()
-        .map(|e| e.message)
-        .collect();
-    assert!(
-        errors.iter().any(|m| m.contains(expected)),
-        "expected {:?}, got {:#?}",
-        expected,
-        errors
-    );
-}
-
-#[test]
-fn test_match_array_pattern_with_two_rests_is_compile_error() {
-    assert_match_error(
-        "val r = match [1, 2, 3] {\n    [.., ..] -> 1\n    _ -> 0\n}\n",
-        "only one rest",
-    );
-}
-
-#[test]
-fn test_match_expression_pattern_is_invalid() {
-    assert_match_error(
-        "val y = 1\nval r = match 1 {\n    y + 1 -> 1\n    _ -> 0\n}\n",
-        "Invalid match pattern",
-    );
-}
-
-#[test]
-fn test_match_interpolated_string_pattern_is_invalid() {
-    assert_match_error(
-        "val y = 1\nval r = match \"a\" {\n    \"a${y}\" -> 1\n    _ -> 0\n}\n",
-        "Invalid match pattern",
-    );
-}
-
-#[test]
-fn test_match_float_range_pattern_is_invalid() {
-    assert_match_error(
-        "val r = match 2 {\n    1.5..2.5 -> 1\n    _ -> 0\n}\n",
-        "Invalid match pattern",
-    );
-}
-
-#[test]
-fn test_match_call_pattern_is_invalid() {
-    assert_match_error(
-        "fn f() = 1\nval r = match 1 {\n    f() -> 1\n    _ -> 0\n}\n",
-        "Invalid match pattern",
-    );
-}
-
-#[test]
-fn test_match_bare_payload_variant_is_invalid() {
-    assert_match_error(
-        "enum Shape {\n    Circle(radius)\n    Dot\n}\nval r = match Shape.Dot {\n    Shape.Circle -> 1\n    Shape.Dot -> 2\n}\n",
-        "payload variant Shape.Circle must be matched with its fields",
-    );
-}
-
-#[test]
-fn test_match_variant_pattern_wrong_subpattern_count_is_compile_error() {
-    assert_match_error(
-        "enum Shape {\n    Rect(w, h)\n}\nval r = match Shape.Rect(1, 2) {\n    Shape.Rect(a) -> a\n    _ -> 0\n}\n",
-        "Shape.Rect has 2 fields but the pattern has 1",
-    );
-}
-
-#[test]
-fn test_match_variant_pattern_rest_is_compile_error() {
-    assert_match_error(
-        "enum Shape {\n    Rect(w, h)\n}\nval r = match Shape.Rect(1, 2) {\n    Shape.Rect(a, ..) -> a\n    _ -> 0\n}\n",
-        "a variant pattern cannot have a rest ('..')",
-    );
-}
-
-#[test]
-fn test_match_parentheses_on_unit_variant_pattern_is_compile_error() {
-    assert_match_error(
-        "enum Shape {\n    Dot\n}\nval r = match Shape.Dot {\n    Shape.Dot() -> 1\n    _ -> 0\n}\n",
-        "unit variant Shape.Dot takes no parentheses",
-    );
-}
-
 #[test]
 fn test_match_variant_patterns_with_bindings_cover_every_variant() {
     let program = "enum Shape {\n    Circle(r)\n    Rect(w, h)\n}\nval r = match Shape.Circle(1) {\n    Shape.Circle(a) -> a\n    Shape.Rect(w, _) -> w\n}\n";
     assert_eq!(match_errors(program), Vec::<String>::new());
 }
-
-#[test]
-fn test_match_variant_pattern_with_literal_subpattern_is_not_exhaustive() {
-    assert_match_error(
-        "enum Shape {\n    Circle(r)\n    Rect(w, h)\n}\nval r = match Shape.Circle(1) {\n    Shape.Circle(a) -> a\n    Shape.Rect(w, 0) -> w\n}\n",
-        "match on Shape is missing Rect",
-    );
-}
-
-#[test]
-fn test_match_repeated_irrefutable_variant_pattern_is_unreachable() {
-    assert_match_error(
-        "enum Shape {\n    Circle(r)\n    Dot\n}\nval r = match Shape.Dot {\n    Shape.Circle(a) -> a\n    Shape.Circle(b) -> b\n    Shape.Dot -> 0\n}\n",
-        "unreachable pattern",
-    );
-}
-
-#[test]
-fn test_match_refutable_variant_pattern_after_irrefutable_one_is_unreachable() {
-    assert_match_error(
-        "enum Shape {\n    Circle(r)\n    Dot\n}\nval r = match Shape.Dot {\n    Shape.Circle(r) -> r\n    Shape.Circle(1) -> 99\n    Shape.Dot -> 0\n}\n",
-        "unreachable pattern",
-    );
-}
-
 #[test]
 fn test_match_irrefutable_variant_pattern_after_refutable_one_is_reachable() {
     let program = "enum Shape {\n    Circle(r)\n    Dot\n}\nval r = match Shape.Dot {\n    Shape.Circle(1) -> 99\n    Shape.Circle(r) -> r\n    Shape.Dot -> 0\n}\n";
     assert_eq!(match_errors(program), Vec::<String>::new());
 }
-
 #[test]
 fn test_match_literal_patterns_are_valid() {
     let program = "enum Color {\n    Red\n}\nval r = match 1 {\n    -1 -> 1\n    2.5 -> 2\n    \"s\" -> 3\n    true -> 4\n    nil -> 5\n    10..20 -> 6\n    -5..=-1 -> 7\n    _ -> 0\n}\nval c = match Color.Red {\n    Color.Red -> 1\n}\n";
     assert_eq!(match_errors(program), Vec::<String>::new());
 }
-
-#[test]
-fn test_match_duplicate_enum_variant_is_unreachable() {
-    assert_match_error(
-        "enum Color {\n    Red\n    Green\n}\nval r = match Color.Red {\n    Color.Red -> 1\n    Color.Red -> 2\n    Color.Green -> 3\n}\n",
-        "unreachable pattern",
-    );
-}
-
-#[test]
-fn test_match_duplicate_range_is_unreachable() {
-    assert_match_error(
-        "val r = match 2 {\n    1..3 -> 1\n    1..3 -> 2\n    _ -> 0\n}\n",
-        "unreachable pattern",
-    );
-}
-
-#[test]
-fn test_match_int_and_float_duplicate_is_unreachable() {
-    assert_match_error(
-        "val r = match 1 {\n    1, 1.0 -> 1\n    _ -> 0\n}\n",
-        "unreachable pattern",
-    );
-}
-
-#[test]
-fn test_match_enum_taken_from_non_first_pattern() {
-    assert_match_error(
-        "enum Color {\n    Red\n    Green\n}\nval c = Color.Red\nval x = match c {\n    3 -> 1\n    Color.Red -> 2\n    _ -> 0\n}\n",
-        "Pattern 3 does not belong to enum Color",
-    );
-}
-
 #[test]
 fn test_match_large_distinct_ints_are_not_duplicates() {
     let program =
         "val r = match 1 {\n    9007199254740992 -> 1\n    9007199254740993 -> 2\n    _ -> 0\n}\n";
     assert_eq!(match_errors(program), Vec::<String>::new());
 }
-
-#[test]
-fn test_match_range_pattern_in_enum_match_is_displayed() {
-    assert_match_error(
-        "enum Color {\n    Red\n}\nval c = Color.Red\nval x = match c {\n    Color.Red -> 1\n    1..=3 -> 2\n}\n",
-        "Pattern 1..=3 does not belong to enum Color",
-    );
-}
-
-#[test]
-fn test_match_duplicate_enum_variant_points_at_pattern_start() {
-    let program = "enum Color {\n    Red\n}\nval x = match Color.Red {\n    Color.Red -> 1\n    Color.Red -> 2\n}\n";
-    let errors = compile_errors(program);
-    let error = errors
-        .iter()
-        .find(|e| e.message.contains("unreachable pattern"))
-        .unwrap_or_else(|| panic!("expected an unreachable pattern error, got {:#?}", errors));
-    assert_eq!((error.location.line, error.location.column), (6, 5));
-}
-
-#[test]
-fn test_match_arm_after_wildcard_is_unreachable() {
-    assert_match_error(
-        "val r = match 3 {\n    _ -> \"w\"\n    3 -> \"dead\"\n}\n",
-        "unreachable pattern",
-    );
-}
-
-#[test]
-fn test_match_second_wildcard_is_unreachable() {
-    assert_match_error(
-        "val r = match 3 {\n    _ -> \"a\"\n    _ -> \"b\"\n}\n",
-        "unreachable pattern",
-    );
-}
-
-#[test]
-fn test_match_arm_after_binding_is_unreachable() {
-    assert_match_error(
-        "val r = match 1 {\n    n -> n\n    2 -> 0\n}\n",
-        "unreachable pattern",
-    );
-}
-
 #[test]
 fn test_match_binding_covers_every_enum_variant() {
     let program = "enum Color {\n    Red\n    Green\n}\nval c = Color.Red\nval x = match c {\n    Color.Red -> 1\n    other -> 0\n}\n";
@@ -3846,23 +2081,6 @@ fn test_match_binding_covers_every_enum_variant() {
         result.err()
     );
 }
-
-#[test]
-fn test_match_alternatives_binding_different_names_is_error() {
-    assert_match_error(
-        "val r = match 1 {\n    a, b -> 1\n}\n",
-        "must bind the same names",
-    );
-}
-
-#[test]
-fn test_match_name_repeated_in_later_alternative_is_error() {
-    assert_match_error(
-        "val r = match [1, 2] {\n    [x, 0], [x, x] -> x\n    _ -> 0\n}\n",
-        "already defined",
-    );
-}
-
 #[test]
 fn test_match_underscore_rest_alternatives_compile() {
     let program = "val r = match [5] {\n    [.._, 1], [1] -> 1\n    _ -> 0\n}\n";
@@ -3878,122 +2096,8 @@ fn test_match_underscore_rest_alternatives_compile() {
         result.err()
     );
 }
-
-#[test]
-fn test_match_array_alternatives_binding_different_names_is_error() {
-    assert_match_error(
-        "val r = match [1, 2] {\n    [a, 0], [0, b] -> 1\n    _ -> 0\n}\n",
-        "must bind the same names",
-    );
-}
-
 #[test]
 fn test_match_arm_after_guarded_binding_is_reachable() {
     let program = "val x = 1\nval y = match x {\n    n if n > 5 -> 1\n    _ -> 0\n}\n";
     assert_eq!(match_errors(program), Vec::<String>::new());
-}
-
-#[test]
-fn test_match_guarded_arm_does_not_count_toward_exhaustiveness() {
-    let program = "enum Color {\n    Red\n    Green\n}\nval c = Color.Red\nval x = match c {\n    Color.Red -> 1\n    Color.Green if false -> 2\n}\n";
-    assert_match_error(program, "match on Color is missing Green");
-}
-
-#[test]
-fn test_match_guarded_arm_repeated_alternative_is_unreachable() {
-    assert_match_error(
-        "val r = match 1 {\n    1, 1 if true -> \"a\"\n    _ -> \"b\"\n}\n",
-        "unreachable pattern",
-    );
-}
-
-#[test]
-fn test_match_guarded_arm_wildcard_then_repeated_alternative_is_unreachable() {
-    assert_match_error(
-        "val c = true\nval r = match 1 {\n    _, 1 if c -> \"a\"\n    _ -> \"b\"\n}\n",
-        "unreachable pattern",
-    );
-}
-
-#[test]
-fn test_match_literal_then_binding_alternatives_is_error() {
-    assert_match_error(
-        "val r = match 1 {\n    1, n -> n\n}\n",
-        "must bind the same names",
-    );
-}
-
-#[test]
-fn test_match_binding_then_literal_alternatives_is_error() {
-    assert_match_error(
-        "val r = match 1 {\n    n, 1 -> n\n}\n",
-        "must bind the same names",
-    );
-}
-
-#[test]
-fn test_match_variant_pattern_from_other_enum_is_rejected() {
-    assert_match_error(
-        "enum Shape {\n    Circle(r)\n}\nenum Other {\n    Box(b)\n}\nval r = match Shape.Circle(1) {\n    Shape.Circle(a) -> a\n    Other.Box(b) -> b\n}\n",
-        "Pattern Other.Box does not belong to enum Shape",
-    );
-}
-
-#[test]
-fn test_match_guarded_variant_pattern_does_not_cover_variant() {
-    assert_match_error(
-        "enum Shape {\n    Circle(r)\n    Rect(w, h)\n}\nval r = match Shape.Circle(1) {\n    Shape.Circle(a) if a > 0 -> a\n    Shape.Rect(w, h) -> w\n}\n",
-        "match on Shape is missing Circle",
-    );
-}
-
-#[test]
-fn test_match_unknown_variant_pattern_reports_only_no_such_variant() {
-    let program = "enum Shape {\n    Circle(r)\n}\nval r = match Shape.Circle(1) {\n    Shape.Nope(a) -> a\n    _ -> 0\n}\n";
-    let errors: Vec<String> = compile_errors(program)
-        .into_iter()
-        .map(|e| e.message)
-        .collect();
-    assert_eq!(
-        errors,
-        vec!["Enum 'Shape' has no variant named 'Nope'".to_string()]
-    );
-}
-
-#[test]
-fn test_match_unknown_unit_variant_pattern_reports_only_no_such_variant() {
-    let program = "enum Color {\n    Red\n}\nval c = Color.Red\nval x = match c {\n    Color.Purple -> 1\n    _ -> 0\n}\n";
-    let errors: Vec<String> = compile_errors(program)
-        .into_iter()
-        .map(|e| e.message)
-        .collect();
-    assert_eq!(
-        errors,
-        vec!["Enum 'Color' has no variant named 'Purple'".to_string()]
-    );
-}
-
-#[test]
-fn test_match_unknown_variant_beside_known_reports_only_no_such_variant() {
-    let program = "enum Color {\n    Red\n}\nval c = Color.Red\nval x = match c {\n    Color.Red -> 1\n    Color.Purple -> 2\n    _ -> 0\n}\n";
-    let errors: Vec<String> = compile_errors(program)
-        .into_iter()
-        .map(|e| e.message)
-        .collect();
-    assert_eq!(
-        errors,
-        vec!["Enum 'Color' has no variant named 'Purple'".to_string()]
-    );
-}
-
-#[test]
-fn test_compiler_resolves_imports_before_semantic_analysis() {
-    let errors = compile_errors("val x = 1\nuse \"b\"\n");
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].kind, CompilationErrorKind::FileImportUnavailable);
-    assert_eq!(
-        errors[0].message,
-        "file imports are not available in the browser build"
-    );
-    assert_eq!(errors[0].location.line, 2);
 }

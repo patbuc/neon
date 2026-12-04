@@ -1,0 +1,13 @@
+// Expected compile error: 13:6 E0036 Method 'len' expects 0 arguments but got 1
+
+struct Point {
+    val x
+    val y
+}
+impl Point {
+    fn len(self) {
+        return 1
+    }
+}
+val p = Point(1, 2)
+p.len(5)

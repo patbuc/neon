@@ -1,0 +1,4 @@
+// Expected compile error: 4:1 E0005 Expect '}' after set elements.
+// Expected compile error: 4:5 E0006 Expect expression
+#{1
+x = )

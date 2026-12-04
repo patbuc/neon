@@ -1,0 +1,4 @@
+// Expected compile error: 3:3 E0052 pub is only allowed at the top level
+if true {
+  pub val x = 1
+}

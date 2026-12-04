@@ -1,0 +1,2 @@
+// Expected compile error: 2:23 E0030 Type 'Array' has no method named 'bogus'
+"a,b".split(",").bogus()

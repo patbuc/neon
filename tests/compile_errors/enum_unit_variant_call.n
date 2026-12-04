@@ -1,0 +1,5 @@
+// Expected compile error: 5:19 E0034 'Square' is not a payload variant
+enum Shape {
+    Square
+}
+print(Shape.Square())

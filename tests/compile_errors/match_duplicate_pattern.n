@@ -1,0 +1,7 @@
+// Expected compile error: 5:5 E0049 unreachable pattern
+val x = 1
+val y = match x {
+    1 -> "a"
+    1 -> "b"
+    _ -> "c"
+}

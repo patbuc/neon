@@ -1,0 +1,3 @@
+// Expected compile error: 3:23 E0030 Type 'String' has no method named 'includes'. Did you mean 'contains'?
+
+val x = "abc".includes("a")

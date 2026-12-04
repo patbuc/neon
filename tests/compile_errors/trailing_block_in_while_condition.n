@@ -1,0 +1,4 @@
+// Expected compile error: 2:21 E0005 Trailing block is not allowed in a condition; wrap the call in parentheses
+while [1, 2].filter { it > 1 } {
+  val x = 1
+}

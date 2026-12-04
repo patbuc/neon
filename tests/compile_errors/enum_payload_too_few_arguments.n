@@ -1,0 +1,5 @@
+// Expected compile error: 5:17 E0035 Function 'Rect' expects 2 arguments but got 1
+enum Shape {
+    Rect(w, h)
+}
+print(Shape.Rect(1))

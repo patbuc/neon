@@ -1,0 +1,4 @@
+// Expected compile error: 3:1 E0017 Cannot use 'x' before its declaration
+
+x += 1
+var x = 1

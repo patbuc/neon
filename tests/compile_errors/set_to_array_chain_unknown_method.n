@@ -1,0 +1,3 @@
+// Expected compile error: 3:18 E0030 Type 'Array' has no method named 'bogus'
+val s = #{1}
+s.toArray().bogus()

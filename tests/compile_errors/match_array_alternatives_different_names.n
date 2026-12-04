@@ -1,0 +1,5 @@
+// Expected compile error: 3:13 E0050 Invalid match pattern: alternatives must bind the same names
+val r = match [1, 2] {
+    [a, 0], [0, b] -> 1
+    _ -> 0
+}

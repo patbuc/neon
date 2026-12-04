@@ -1,0 +1,11 @@
+// Expected compile error: 10:5 E0048 Pattern Other.Box does not belong to enum Shape
+enum Shape {
+    Circle(r)
+}
+enum Other {
+    Box(b)
+}
+val r = match Shape.Circle(1) {
+    Shape.Circle(a) -> a
+    Other.Box(b) -> b
+}

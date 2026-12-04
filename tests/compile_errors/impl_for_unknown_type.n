@@ -1,0 +1,5 @@
+// Expected compile error: 3:6 E0014 Cannot implement undefined type 'Foo'
+
+impl Foo {
+    fn bar(self) {}
+}

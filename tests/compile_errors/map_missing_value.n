@@ -1,0 +1,4 @@
+// Expected compile error: 3:24 E0006 Expect expression
+
+        val m = {"key":}
+        

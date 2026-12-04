@@ -1,0 +1,5 @@
+// Expected compile error: 4:8 E0050 Invalid match pattern: alternatives must bind the same names
+// Expected compile error: 4:13 E0013 Undefined variable 'n'
+val r = match 1 {
+    1, n -> n
+}

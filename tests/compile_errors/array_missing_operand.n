@@ -1,0 +1,4 @@
+// Expected compile error: 4:1 E0006 Expect expression
+val x = [1,
+  2 *
+]

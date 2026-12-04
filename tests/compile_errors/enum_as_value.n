@@ -1,0 +1,5 @@
+// Expected compile error: 5:9 E0042 'Color' is an enum, not a value
+enum Color {
+    Red
+}
+val x = Color

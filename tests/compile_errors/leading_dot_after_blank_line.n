@@ -1,0 +1,5 @@
+// Expected compile error: 5:5 E0006 Expect expression
+// Expected compile error: 5:28 E0005 Expecting '\n' or '\0' at end of expression.
+val r = [1, 2]
+
+    .map(fn(x) { return x })

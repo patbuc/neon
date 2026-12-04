@@ -1,0 +1,4 @@
+// Expected compile error: 2:15 E0005 Trailing block is not allowed in a condition; wrap the call in parentheses
+if [1].filter { it > 0 }.isEmpty() == true {
+  val y = 1
+}

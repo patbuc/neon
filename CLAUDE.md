@@ -41,7 +41,8 @@ A script that fails to compile lives in `tests/compile_errors/` and carries one
 `// Expected compile error: 1:7 E0013 Undefined variable 'x'`). It has no `// Expected:` block and no runtime-error
 line. The lines are matched exactly against the stored errors from `VirtualMachine::get_compile_errors`, not the
 text the CLI renders, and carry no file path. The script need not parse and is not formatted, but must carry at
-least one such line. Scripts under `tests/compile_errors_must_fail/` must fail, each naming its expected failure
+least one such line. It is compiled in-process with no entry file, so a file import in one reports E0056, not what
+`neon --check <file>` reports. Scripts under `tests/compile_errors_must_fail/` must fail, each naming its expected failure
 in a `// Must fail with: <text>` line that the failure must contain, which tests that the harness rejects a mismatch.
 
 Multi-file module cases live in `tests/modules/<case>/main.n`. The harness runs each `main.n` with its own path as

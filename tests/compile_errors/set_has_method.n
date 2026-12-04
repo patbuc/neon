@@ -1,0 +1,3 @@
+// Expected compile error: 3:17 E0030 Type 'Set' has no method named 'has'. Did you mean 'contains'?
+
+val x = #{1}.has(1)

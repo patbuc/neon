@@ -1,0 +1,9 @@
+// Expected compile error: 5:11 E0006 Expect expression
+// Expected compile error: 8:10 E0006 Expect expression
+// Expected compile error: 9:10 E0006 Expect expression
+print("${ fn() {
+  val x = )
+  print(1 +)
+}() }")
+print(2 +)
+print(3 +)

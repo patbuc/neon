@@ -1,0 +1,4 @@
+// Expected compile error: 4:22 E0030 Type 'Array' has no method named 'szie'. Did you mean 'size'?
+
+val arr = [1, 2, 3]
+val result = arr.szie()  // typo: should be 'size'

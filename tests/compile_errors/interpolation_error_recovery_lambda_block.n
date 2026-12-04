@@ -1,0 +1,6 @@
+// Expected compile error: 4:10 E0006 Expect expression
+// Expected compile error: 6:10 E0006 Expect expression
+print("${ fn() {
+  return )
+}() }")
+print(2 +)

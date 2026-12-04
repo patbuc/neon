@@ -1,0 +1,7 @@
+// Expected compile error: 5:41 E0030 Type 'Array' has no method named 'bogus'
+
+impl Array {
+    fn f(self) {
+        return (true ? self : [1]).bogus()
+    }
+}
