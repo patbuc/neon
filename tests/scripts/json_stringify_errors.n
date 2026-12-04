@@ -1,0 +1,69 @@
+// Expected:
+// json.stringify: indent must be from 1 to 16, got 0
+// json.stringify: indent must be from 1 to 16, got 17
+// json.stringify: indent must be an integer, got string
+// json.stringify: map key must be a string, got number
+// json.stringify: cannot write set
+// json.stringify: cannot write function
+// json.stringify: cannot write instance
+// json.stringify: cannot write number NaN
+// json.stringify: cannot write number inf
+// json.stringify: value contains itself
+// json.stringify: value contains itself
+// [[1],[1]]
+
+use "std/json"
+
+struct P {
+    val x
+}
+
+fn attempt(f) {
+    try {
+        f()
+    } catch (e) {
+        print(e.message)
+    }
+}
+
+attempt(fn() {
+    json.stringify([1], 0)
+})
+attempt(fn() {
+    json.stringify([1], 17)
+})
+attempt(fn() {
+    json.stringify([1], "2")
+})
+attempt(fn() {
+    json.stringify({1: 2})
+})
+attempt(fn() {
+    json.stringify(#{1})
+})
+attempt(fn() {
+    json.stringify(fn() {
+        1
+    })
+})
+attempt(fn() {
+    json.stringify(P(1))
+})
+attempt(fn() {
+    json.stringify(0 / 0)
+})
+attempt(fn() {
+    json.stringify(1 / 0)
+})
+val a = [1]
+a.push(a)
+attempt(fn() {
+    json.stringify(a)
+})
+val m = {}
+m["list"] = [{"back": m}]
+attempt(fn() {
+    json.stringify(m)
+})
+val shared = [1]
+print(json.stringify([shared, shared]))

@@ -1166,12 +1166,18 @@ print(time.millis() - start >= 10)   // true
   Array, a string a String, `true`/`false` a Boolean and `null` nil. A number with no fraction or exponent that
   fits an `i64` is an Int, any other number a Number. Invalid JSON, trailing text, or a non-string argument is a
   runtime error; a parse error reads `json.parse: <message>` with the line and column.
+- `json.stringify(value)` / `json.stringify(value, indent)` - Writes a value as JSON text, compact, or
+  pretty-printed with `indent` spaces (an Int from 1 to 16). Accepts nil, Boolean, Int, Number, String, Array and
+  Map with string keys; a Number with no fraction writes as `1.0`, an Int as `1`. Any other type, a non-string
+  map key, a NaN or infinite Number, a bad indent, or a value that contains itself is a runtime error reading
+  `json.stringify: <message>`.
 
 **Example:**
 ```neon
 use "std/json"
 
 print(json.parse("{\"a\": 1, \"b\": [true, null]}"))   // {a: 1, b: [true, nil]}
+print(json.stringify({"a": 1, "b": [true, nil]}))        // {"a":1,"b":[true,null]}
 ```
 
 ### std/pq Methods
