@@ -136,7 +136,7 @@ impl Compiler {
             if exports.contains_key(&module.path) {
                 continue;
             }
-            if module.builtin {
+            let native = if module.builtin {
                 let path = module.path.to_string_lossy();
                 let Some(table) = ExportTable::builtin(&path, &mut env.symbols) else {
                     return self.fail(vec![CompilationError::new(
@@ -146,9 +146,14 @@ impl Compiler {
                         SourceLocation::default(),
                     )]);
                 };
-                exports.insert(module.path.clone(), table);
-                continue;
-            }
+                if module.source.is_empty() {
+                    exports.insert(module.path.clone(), table);
+                    continue;
+                }
+                Some(table)
+            } else {
+                None
+            };
             let module_env = GlobalEnv {
                 builtin_methods: env.builtin_methods.clone(),
                 symbols: env.symbols.clone(),
@@ -156,7 +161,7 @@ impl Compiler {
                 slot_count: env.slot_count,
                 ..GlobalEnv::default()
             };
-            let (mut chunk, module_env, table) = match self.compile_unit(
+            let (mut chunk, module_env, mut table) = match self.compile_unit(
                 module,
                 &module_env,
                 &exports,
@@ -175,6 +180,9 @@ impl Compiler {
             env.symbols = module_env.symbols;
             env.next_decl_id = module_env.next_decl_id;
             env.slot_count = module_env.slot_count;
+            if let Some(native) = native {
+                table.extend(native);
+            }
             exports.insert(module.path.clone(), table);
             chunk.name = module.path.display().to_string();
             modules.push(chunk);

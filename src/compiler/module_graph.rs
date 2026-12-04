@@ -2,7 +2,8 @@ use crate::common::SourceLocation;
 use crate::common::errors::{
     CompilationError, CompilationErrorKind, CompilationPhase, CompilationResult,
 };
-use crate::common::method_registry::builtin_modules;
+use crate::common::method_registry::{builtin_modules, has_native_rows};
+use crate::common::stdlib::neon_source;
 use crate::compiler::ast::{NodeId, Stmt};
 use crate::compiler::parser::Parser;
 use std::collections::{HashMap, HashSet};
@@ -21,6 +22,7 @@ pub struct Module {
     pub dependencies: Vec<PathBuf>,
     /// The resolved path of each `Stmt::Import`, by its node id.
     pub imports: HashMap<NodeId, PathBuf>,
+    /// Whether the registry has rows for this module (a `std/` path).
     pub builtin: bool,
     pub(crate) eof_location: SourceLocation,
     pub(crate) end_locations: HashMap<NodeId, SourceLocation>,
@@ -116,7 +118,19 @@ fn load(
                     return Err(unknown_builtin_module_error(import, *location, file));
                 }
                 let builtin = PathBuf::from(import.as_str());
-                if visited.insert(builtin.clone()) {
+                if let Some(std_source) = neon_source(import) {
+                    if !visited.contains(&builtin) {
+                        load(
+                            builtin.clone(),
+                            None,
+                            std_source.to_string(),
+                            sources,
+                            modules,
+                            visited,
+                            stack,
+                        )?;
+                    }
+                } else if visited.insert(builtin.clone()) {
                     modules.push(Module {
                         path: builtin.clone(),
                         source: String::new(),
@@ -176,13 +190,14 @@ fn load(
     }
 
     stack.pop();
+    let builtin = path.to_str().is_some_and(has_native_rows);
     modules.push(Module {
         path,
         source,
         ast,
         dependencies,
         imports,
-        builtin: false,
+        builtin,
         eof_location,
         end_locations,
     });
