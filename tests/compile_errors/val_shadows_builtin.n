@@ -1,0 +1,2 @@
+// Expected compile error: 2:5 E0012 Symbol 'args' already defined in this scope
+val args = 5

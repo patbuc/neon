@@ -1,0 +1,6 @@
+// Expected compile error: 6:4 E0030 Type 'S' has no method named 'f' and no available methods
+
+struct S {
+    val f
+}
+S.f(1)

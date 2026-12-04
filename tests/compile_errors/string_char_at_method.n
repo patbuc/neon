@@ -1,0 +1,3 @@
+// Expected compile error: 3:21 E0030 Type 'String' has no method named 'charAt'. Did you mean 'chars'?
+
+val x = "abc".charAt(0)

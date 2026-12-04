@@ -1,0 +1,5 @@
+// Expected compile error: 3:8 E0018 Struct name 'Array' is reserved for a builtin type
+
+struct Array {
+    val v
+}

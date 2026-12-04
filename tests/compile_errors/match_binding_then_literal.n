@@ -1,0 +1,5 @@
+// Expected compile error: 4:8 E0050 Invalid match pattern: alternatives must bind the same names
+// Expected compile error: 4:8 E0049 unreachable pattern
+val r = match 1 {
+    n, 1 -> n
+}

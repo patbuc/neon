@@ -1,0 +1,3 @@
+// Expected compile error: 3:14 E0030 Type 'Number' has no method named 'len'
+
+val x = 5.len()

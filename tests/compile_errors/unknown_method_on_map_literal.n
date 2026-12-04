@@ -1,0 +1,3 @@
+// Expected compile error: 3:34 E0030 Type 'Map' has no method named 'wrongMethod'
+
+val result = {"a": 1}.wrongMethod()

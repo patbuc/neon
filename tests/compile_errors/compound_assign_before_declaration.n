@@ -1,0 +1,3 @@
+// Expected compile error: 2:1 E0017 Cannot use 'g' before its declaration
+g += 1
+var g = 0

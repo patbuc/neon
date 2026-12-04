@@ -1,0 +1,7 @@
+// Expected compile error: 5:26 E0030 Type 'String' has no method named 'sizee'. Did you mean 'size'?
+
+impl String {
+    fn shoutLen(self) {
+        return self.sizee()
+    }
+}

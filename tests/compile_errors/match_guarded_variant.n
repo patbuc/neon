@@ -1,0 +1,9 @@
+// Expected compile error: 6:9 E0047 match on Shape is missing Circle
+enum Shape {
+    Circle(r)
+    Rect(w, h)
+}
+val r = match Shape.Circle(1) {
+    Shape.Circle(a) if a > 0 -> a
+    Shape.Rect(w, h) -> w
+}

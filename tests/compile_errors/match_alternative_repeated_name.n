@@ -1,0 +1,5 @@
+// Expected compile error: 3:17 E0012 Symbol 'x' already defined in this scope
+val r = match [1, 2] {
+    [x, 0], [x, x] -> x
+    _ -> 0
+}

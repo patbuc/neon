@@ -1,0 +1,5 @@
+// Expected compile error: 4:5 E0049 unreachable pattern
+val r = match 1 {
+    n -> n
+    2 -> 0
+}

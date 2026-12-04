@@ -1,0 +1,22 @@
+// Expected compile error: 8:31 E0030 Type 'Array' has no method named 'contans'. Did you mean 'contains'?
+// Expected compile error: 11:29 E0030 Type 'String' has no method named 'repalce'. Did you mean 'replace'?
+// Expected compile error: 14:29 E0030 Type 'Map' has no method named 'entrys'. Did you mean 'entries'?
+// Expected compile error: 17:33 E0030 Type 'Set' has no method named 'notAMethod'
+
+fn processData(data) {
+    val arr = [1, 2, 3]
+    val filtered = arr.contans()  // typo: should be 'contains'
+
+    val text = "hello world"
+    val upper = text.repalce()  // typo: should be 'replace'
+
+    val map = {"a": 1, "b": 2}
+    val entries = map.entrys()  // typo: should be 'entries'
+
+    val set = #{1, 2, 3}
+    val missing = set.notAMethod()  // completely wrong method
+
+    return filtered
+}
+
+val result = processData(42)

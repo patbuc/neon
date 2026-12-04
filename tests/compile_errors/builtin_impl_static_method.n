@@ -1,0 +1,7 @@
+// Expected compile error: 4:8 E0024 Method 'make' on Array must take self; static methods are only supported on structs
+
+impl Array {
+    fn make() {
+        return []
+    }
+}

@@ -1,0 +1,8 @@
+// Expected compile error: 8:19 E0025 Static methods are only supported on structs
+
+impl Map {
+    fn second(self) {
+        return self[1]
+    }
+}
+val x = Map.second({})

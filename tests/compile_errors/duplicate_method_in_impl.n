@@ -1,0 +1,14 @@
+// Expected compile error: 11:8 E0021 Method 'len' is already defined for type 'Point'
+
+struct Point {
+    val x
+    val y
+}
+impl Point {
+    fn len(self) {
+        return 1
+    }
+    fn len(self) {
+        return 2
+    }
+}

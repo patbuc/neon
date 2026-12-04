@@ -1,0 +1,13 @@
+// Expected compile error: 13:9 E0033 Method 'origin' is static; call it as Point.origin()
+
+struct Point {
+    val x
+    val y
+}
+impl Point {
+    fn origin() {
+        return Point(0, 0)
+    }
+}
+val p = Point(1, 2)
+p.origin()

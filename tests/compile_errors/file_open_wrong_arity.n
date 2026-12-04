@@ -1,0 +1,3 @@
+// Expected compile error: 3:18 E0036 Function 'open' expects 1 arguments but got 2
+use "std/file"
+val f = file.open("x.txt", "y.txt")

@@ -1,0 +1,7 @@
+// Expected compile error: 3:6 E0014 Cannot implement undefined type 'Ghost'
+
+impl Ghost {
+    fn boo(self) {
+        return self.baz()
+    }
+}

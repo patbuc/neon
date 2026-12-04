@@ -1,0 +1,7 @@
+// Expected compile error: 4:8 E0022 Method 'size' is already a native method of String
+
+impl String {
+    fn size(self) {
+        return 0
+    }
+}

@@ -1,0 +1,2 @@
+// Expected compile error: 2:34 E0030 Type 'Array' has no method named 'bogus'
+[1].map(fn(x) { return x }).bogus()

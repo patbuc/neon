@@ -1,0 +1,5 @@
+// Expected compile error: 4:28 E0030 Type 'Array' has no method named 'badMethod'
+// Expected compile error: 5:28 E0030 Type 'String' has no method named 'wrongMethod'
+
+val a = [1, 2, 3].badMethod()
+val b = "hello".wrongMethod()

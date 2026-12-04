@@ -1,0 +1,8 @@
+// Expected compile error: 6:19 E0050 Invalid match pattern: a variant pattern cannot have a rest ('..')
+enum Shape {
+    Rect(w, h)
+}
+val r = match Shape.Rect(1, 2) {
+    Shape.Rect(a, ..) -> a
+    _ -> 0
+}

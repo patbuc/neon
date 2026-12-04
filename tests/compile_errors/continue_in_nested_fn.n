@@ -1,0 +1,8 @@
+// Expected compile error: 5:9 E0026 Cannot use 'continue' outside of a loop
+
+while (true) {
+    fn f() {
+        continue
+    }
+    f()
+}

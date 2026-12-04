@@ -1,0 +1,2 @@
+// Expected compile error: 2:23 E0030 Type 'String' has no method named 'bogus'
+[1, 2].join(",").bogus()

@@ -1,0 +1,10 @@
+// Expected compile error: 7:9 E0047 match on Color is missing Green
+enum Color {
+    Red
+    Green
+}
+val c = Color.Red
+val x = match c {
+    Color.Red -> 1
+    Color.Green if false -> 2
+}

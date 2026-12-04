@@ -1,0 +1,5 @@
+// Expected compile error: 3:5 E0050 Invalid match pattern: expected a literal, an integer range, an enum variant, a name, an array pattern, or '_'
+val r = match 2 {
+    1.5..2.5 -> 1
+    _ -> 0
+}

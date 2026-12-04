@@ -1,0 +1,15 @@
+// Expected compile error: 7:29 E0030 Type 'String' has no method named 'toUpper'. Did you mean 'isUpper'?
+// Expected compile error: 11:33 E0030 Type 'Array' has no method named 'filtr'. Did you mean 'filter'?
+
+fn processData() {
+    val text = "hello world"
+    val textLen = text.size()           // valid
+    val upper = text.toUpper()         // invalid: not implemented
+
+    val numbers = [1, 2, 3, 4, 5]
+    val last = numbers.pop()           // valid
+    val filtered = numbers.filtr()     // invalid: typo
+    val length = numbers.size()        // valid
+
+    return upper
+}

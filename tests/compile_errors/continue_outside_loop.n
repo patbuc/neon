@@ -1,0 +1,6 @@
+// Expected compile error: 4:9 E0026 Cannot use 'continue' outside of a loop
+
+        var x = 5
+        continue
+        print(x)
+        

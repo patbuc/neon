@@ -1,0 +1,3 @@
+// Expected compile error: 3:30 E0030 Type 'String' has no method named 'invalidMethod'
+
+val x = "hello".invalidMethod()

@@ -1,0 +1,12 @@
+// Expected compile error: 12:10 E0032 Method 'len' needs an instance; call it on a Point value
+
+struct Point {
+    val x
+    val y
+}
+impl Point {
+    fn len(self) {
+        return self.x
+    }
+}
+Point.len()

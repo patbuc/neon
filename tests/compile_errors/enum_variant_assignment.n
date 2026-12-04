@@ -1,0 +1,5 @@
+// Expected compile error: 5:6 E0015 Cannot assign to enum variant 'Color.Red'
+enum Color {
+    Red
+}
+Color.Red = 1

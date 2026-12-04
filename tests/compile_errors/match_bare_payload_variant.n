@@ -1,0 +1,9 @@
+// Expected compile error: 7:5 E0050 Invalid match pattern: payload variant Shape.Circle must be matched with its fields
+enum Shape {
+    Circle(radius)
+    Dot
+}
+val r = match Shape.Dot {
+    Shape.Circle -> 1
+    Shape.Dot -> 2
+}

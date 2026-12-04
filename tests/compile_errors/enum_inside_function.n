@@ -1,0 +1,8 @@
+// Expected compile error: 3:10 E0043 Enum 'Color' must be declared at the top level
+fn f() {
+    enum Color {
+        Red
+    }
+    return 1
+}
+f()

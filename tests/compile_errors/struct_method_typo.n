@@ -1,0 +1,13 @@
+// Expected compile error: 13:6 E0030 Type 'Point' has no method named 'lne'. Did you mean 'len'?
+
+struct Point {
+    val x
+    val y
+}
+impl Point {
+    fn len(self) {
+        return self.x
+    }
+}
+val p = Point(1, 2)
+p.lne()

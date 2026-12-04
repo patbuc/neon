@@ -1,0 +1,7 @@
+// Expected compile error: 7:8 E0031 Struct 'P' has no field named 'y'
+
+struct P {
+    val x
+}
+val p = P(1)
+print(p.y)

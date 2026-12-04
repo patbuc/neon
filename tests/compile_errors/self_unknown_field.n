@@ -1,0 +1,11 @@
+// Expected compile error: 9:20 E0031 Struct 'Point' has no field named 'nofield'
+
+struct Point {
+    val x
+    val y
+}
+impl Point {
+    fn len(self) {
+        return self.nofield
+    }
+}

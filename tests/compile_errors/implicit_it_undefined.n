@@ -1,0 +1,2 @@
+// Expected compile error: 2:16 E0013 Undefined variable 'it'
+[1].map { x -> it }

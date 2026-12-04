@@ -1,0 +1,10 @@
+// Expected compile error: 8:5 E0049 unreachable pattern
+enum Shape {
+    Circle(r)
+    Dot
+}
+val r = match Shape.Dot {
+    Shape.Circle(a) -> a
+    Shape.Circle(b) -> b
+    Shape.Dot -> 0
+}

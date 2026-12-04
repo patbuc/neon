@@ -1,0 +1,8 @@
+// Expected compile error: 8:2 E0031 Struct 'P' has no field named 'z'
+
+struct P {
+    val x
+    val y
+}
+val p = P(1, 2)
+p.z = 3

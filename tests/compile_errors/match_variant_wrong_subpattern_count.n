@@ -1,0 +1,8 @@
+// Expected compile error: 6:5 E0050 Invalid match pattern: Shape.Rect has 2 fields but the pattern has 1
+enum Shape {
+    Rect(w, h)
+}
+val r = match Shape.Rect(1, 2) {
+    Shape.Rect(a) -> a
+    _ -> 0
+}

@@ -1,0 +1,8 @@
+// Expected compile error: 6:10 E0041 Enum 'Shape' has no variant named 'Nope'
+enum Shape {
+    Circle(r)
+}
+val r = match Shape.Circle(1) {
+    Shape.Nope(a) -> a
+    _ -> 0
+}

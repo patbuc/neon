@@ -1,0 +1,4 @@
+// Expected compile error: 4:5 E0012 Symbol 'x' already defined in this scope
+
+val x = 10
+val x = 20

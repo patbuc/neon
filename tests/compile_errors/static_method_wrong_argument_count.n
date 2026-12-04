@@ -1,0 +1,12 @@
+// Expected compile error: 12:11 E0035 Method 'make' expects 2 arguments but got 1
+
+struct Point {
+    val x
+    val y
+}
+impl Point {
+    fn make(a, b) {
+        return Point(a, b)
+    }
+}
+Point.make(1)

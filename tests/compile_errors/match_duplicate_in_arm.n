@@ -1,0 +1,6 @@
+// Expected compile error: 4:8 E0049 unreachable pattern
+val x = 1
+val y = match x {
+    1, 1 -> "a"
+    _ -> "c"
+}

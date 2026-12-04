@@ -1,0 +1,4 @@
+// Expected compile error: 4:33 E0030 Type 'Array' has no method named 'with_underscore'
+
+val arr = [1, 2, 3]
+val result = arr.with_underscore()  // Invalid method with underscore
