@@ -279,8 +279,6 @@ struct Packet {
     val data = Array(dataSize, 0)
 }
 
-// TaskState's fields and methods; TaskControlBlock carries the same three
-// flags, so these functions serve both.
 struct TaskState {
     var taskHolding = false
     var taskWaiting = false
