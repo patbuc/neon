@@ -1,0 +1,4 @@
+// Expected compile error: 4:11 E0057 module 'math' has no export 'TAU'
+
+use "std/math"
+print(math.TAU)

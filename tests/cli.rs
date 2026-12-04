@@ -1975,3 +1975,51 @@ fn help_lists_semantic_tokens() {
 
     assert!(String::from_utf8_lossy(&output.stdout).contains("neon --semantic-tokens <file.n|->"));
 }
+
+#[cfg(not(feature = "disassemble"))]
+#[test]
+fn eval_flag_reads_math_pi() {
+    let output = Command::new(env!("CARGO_BIN_EXE_neon"))
+        .args(["-e", "use \"std/math\"\nprint(math.PI)"])
+        .output()
+        .expect("Failed to run neon binary");
+
+    assert!(output.status.success());
+    assert_eq!(
+        "3.141592653589793\n",
+        String::from_utf8_lossy(&output.stdout)
+    );
+}
+
+#[cfg(not(feature = "disassemble"))]
+#[test]
+fn dash_reads_math_pi() {
+    let output = spawn_neon_with_stdin(
+        |command| {
+            command.args(["-"]);
+        },
+        b"use \"std/math\"\nprint(math.PI)\n",
+    )
+    .wait_with_output()
+    .expect("Failed to wait on child");
+
+    assert!(output.status.success());
+    assert_eq!(
+        "3.141592653589793\n",
+        String::from_utf8_lossy(&output.stdout)
+    );
+}
+
+#[cfg(not(feature = "disassemble"))]
+#[test]
+fn repl_reads_math_pi_on_a_later_line() {
+    let output = run_repl_with_stdin(b"use \"std/math\"\nprint(math.PI)\n");
+
+    assert!(output.status.success());
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        stdout.contains(">> 3.141592653589793"),
+        "expected stdout to contain pi:\n{}",
+        stdout
+    );
+}

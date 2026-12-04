@@ -1985,12 +1985,14 @@ pub const BUILTIN_TYPE_NAMES: [&str; 12] = [
     "Deque",
 ];
 
-/// The paths of the builtin `std/` modules, sorted.
+/// The paths of the builtin `std/` modules, sorted: those with registry rows
+/// and those with an embedded Neon source.
 pub fn builtin_modules() -> Vec<&'static str> {
     let mut paths: Vec<&'static str> = NATIVE_METHODS
         .iter()
         .map(|(type_name, _, _)| *type_name)
         .filter(|type_name| type_name.starts_with("std/"))
+        .chain(stdlib::neon_source_modules())
         .collect();
     paths.sort_unstable();
     paths.dedup();

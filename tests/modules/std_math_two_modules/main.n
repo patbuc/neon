@@ -1,0 +1,14 @@
+// Expected:
+// 3.141592653589793
+// 6.283185307179586
+// 2.718281828459045
+// 5
+
+use "a"
+use "b"
+use "std/math"
+
+print(math.PI)
+print(a.tau())
+print(b.euler())
+print(math.max(1, 5))

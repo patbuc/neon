@@ -396,10 +396,10 @@ fn reports_a_parse_error_in_the_entry_file_without_a_path() {
 }
 
 #[test]
-fn marks_std_math_builtin_without_touching_the_disk() {
-    let dir = TempDir::new("marks_std_math_builtin");
+fn marks_std_pq_builtin_without_touching_the_disk() {
+    let dir = TempDir::new("marks_std_pq_builtin");
     let a_path = dir.0.join("a.n");
-    let a_source = "use \"std/math\"\n";
+    let a_source = "use \"std/pq\"\n";
     fs::write(&a_path, a_source).expect("Failed to write a.n");
 
     let graph = ModuleGraph::build(a_source, EntryLocation::File(a_path.clone()))
@@ -407,7 +407,7 @@ fn marks_std_math_builtin_without_touching_the_disk() {
 
     let modules = graph.modules();
     assert_eq!(2, modules.len());
-    assert_eq!(PathBuf::from("std/math"), modules[0].path);
+    assert_eq!(PathBuf::from("std/pq"), modules[0].path);
     assert!(modules[0].builtin);
     assert!(modules[0].source.is_empty());
     assert_eq!(a_path.canonicalize().unwrap(), modules[1].path);
@@ -429,7 +429,7 @@ fn rejects_a_file_import_when_no_entry_path_is_given_with_the_documented_message
     );
     assert_eq!(2, errors[0].location.line);
 
-    let graph = ModuleGraph::build("use \"std/math\"\n", EntryLocation::None)
+    let graph = ModuleGraph::build("use \"std/pq\"\n", EntryLocation::None)
         .expect("std import should pass through");
     assert!(graph.modules()[0].builtin);
 }
@@ -459,4 +459,39 @@ fn builds_a_graph_for_std_math() {
     );
 
     assert!(graph.is_ok());
+}
+
+#[test]
+fn loads_the_embedded_source_of_std_math_beside_its_rows() {
+    let mut sources = std::collections::HashMap::new();
+    let graph =
+        ModuleGraph::build_with_sources("use \"std/math\"\n", EntryLocation::None, &mut sources)
+            .expect("graph should build");
+
+    let module = &graph.modules()[0];
+    assert_eq!(PathBuf::from("std/math"), module.path);
+    assert!(module.builtin);
+    assert!(!module.ast.is_empty());
+    assert_eq!(
+        Some(&module.source),
+        sources.get(&PathBuf::from("std/math"))
+    );
+}
+
+#[test]
+fn std_sources_do_not_export_a_name_their_rows_do() {
+    use crate::common::stdlib::neon_source_modules;
+    use crate::compiler::Compiler;
+    use crate::compiler::exports::ExportTable;
+
+    for path in neon_source_modules() {
+        let (source_table, mut symbols) = Compiler::compile_std_source(path);
+        let rows = ExportTable::builtin(path, &mut symbols).expect("symbols fit");
+        for symbol in rows.symbols() {
+            assert!(
+                source_table.get(symbol).is_none(),
+                "{path} exports a name in both its source and its registry rows"
+            );
+        }
+    }
 }

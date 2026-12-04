@@ -1080,7 +1080,8 @@ shadows them, same as any other name. Math, files, standard input and priority q
 - `sleep(ms)` - Block the current thread for `ms` milliseconds
 
 The builtin modules are imported like any other module and bound to their last path segment:
-`use "std/math"` binds `math`, and `use "std/math" as m` binds `m`.
+`use "std/math"` binds `math`, and `use "std/math" as m` binds `m`. A builtin module may also export values
+written in Neon, like `math.PI`; they are used the same way.
 
 ### std/math Methods
 
@@ -1088,6 +1089,8 @@ The builtin modules are imported like any other module and bound to their last p
 - `math.floor(n)` - Round down, returns an int (runtime error if the result doesn't fit in `i64` or is NaN)
 - `math.ceil(n)` - Round up, returns an int (same error cases as `floor`)
 - `math.sqrt(n)` - Square root
+- `math.PI` - The constant pi (`3.141592653589793`)
+- `math.E` - Euler's number (`2.718281828459045`)
 - `math.min(a, b, ...)` - Minimum value (variadic, keeps ints as ints)
 - `math.max(a, b, ...)` - Maximum value (variadic, keeps ints as ints)
 - `math.div(a, b)` - Floor division on two ints, returns an int; errors on a float argument, division by

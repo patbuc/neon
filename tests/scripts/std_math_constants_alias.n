@@ -1,0 +1,6 @@
+// Expected:
+// 3.141592653589793
+
+use "std/math" as m
+
+print(m.PI)

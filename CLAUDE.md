@@ -218,12 +218,16 @@ enforces these edges in `cargo test`.
       imported modules carry that module's path and are rendered from the sources the graph loaded
       (`Compiler::module_sources`); errors in the entry module carry no file
     - `std/` paths name builtin modules; one not in `method_registry::builtin_modules()` is an
-      `UnknownModule` error listing the known ones
+      `UnknownModule` error listing the known ones. A `std/` module has registry rows, an embedded Neon
+      source, or both, and exists with either. The source is loaded under the literal `std/<name>` path,
+      recorded in `Compiler::module_sources`, and compiled like a file module; its `pub` exports are
+      merged with the rows' (a name in both would silently take the rows' export, so a unit test forbids
+      it in the shipped sources)
     - Every module in the graph compiles as its own unit, in graph order, each against a fresh
       `GlobalEnv` that shares the compile's `Symbols`, `next_decl_id` and `slot_count`. A file import
       with no entry location (in-process `interpret`, wasm) is rejected by the graph (E0056). A builtin
-      module has no chunk: its `ExportTable` is built from its registry rows (`ExportTable::builtin`)
-      and bound to the path's file stem (`std/pq` → `pq`)
+      module without a Neon source has no chunk: its `ExportTable` is built from its registry rows
+      (`ExportTable::builtin`) and bound to the path's file stem (`std/pq` → `pq`)
     - The REPL's `GlobalEnv` remembers each compiled module's `ExportTable` by canonical path, so a
       module imported again on a later line, directly or by a new module, is not compiled again and
       its bindings resolve to the original slots
@@ -329,7 +333,7 @@ enforces these edges in `cargo test`.
 
 - Native functions for built-in types
 - Builtin `std/` modules (`std/math`, `std/file`, `std/stdin`, `std/pq`, `std/deque`, `std/time`), registered as `std/<name>` rows in the
-  method registry
+  method registry, with an embedded Neon source (`src/common/stdlib/neon/<name>.n`, listed in `NEON_SOURCES`), or both
 - String/Array/Map/Set/Range methods via method registry
 - Method registry (`src/common/method_registry.rs`) maps type+method to function index
 - Runtime `Invoke` dispatch of native methods goes through the per-compile `NativeMethodTable` held on the VM,
@@ -383,6 +387,10 @@ enforces these edges in `cargo test`.
    (like `args`) is declared in `BUILTIN_VALUES` (`src/common/stdlib/mod.rs`) and constructed in `create_builtin_objects`
 3. For global functions, add to builtin initialization in VM
 4. Add tests in corresponding `src/common/stdlib/tests/` file
+
+A value or function written in Neon goes in `src/common/stdlib/neon/<name>.n` as a `pub` declaration, with the
+file added to `NEON_SOURCES` (`src/common/stdlib/mod.rs`) under its `std/<name>` path. Document each export in
+`docs/reference.md` and the `writing-neon` skill; `native_method_docs` fails when one is missing.
 
 ## Code Conventions
 

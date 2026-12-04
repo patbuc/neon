@@ -1,4 +1,6 @@
 use crate::common::method_registry::NATIVE_METHODS;
+use crate::common::stdlib::neon_source_modules;
+use crate::compiler::Compiler;
 use std::collections::BTreeSet;
 
 const UNDOCUMENTED: &[(&str, &str)] = &[
@@ -200,14 +202,27 @@ fn section_body<'a>(text: &'a str, start_heading: &str) -> &'a str {
     }
 }
 
+fn source_exports(module: &str) -> BTreeSet<(String, String)> {
+    let (table, symbols) = Compiler::compile_std_source(module);
+    let names = symbols.names();
+    table
+        .symbols()
+        .map(|id| (module.to_string(), names[usize::from(id)].to_string()))
+        .collect()
+}
+
 fn registry_methods() -> BTreeSet<(String, String)> {
-    NATIVE_METHODS
+    let mut methods: BTreeSet<_> = NATIVE_METHODS
         .iter()
         .filter(|(type_name, method_name, _)| {
             !type_name.is_empty() && !UNDOCUMENTED.contains(&(*type_name, *method_name))
         })
         .map(|(type_name, method_name, _)| (type_name.to_string(), method_name.to_string()))
-        .collect()
+        .collect();
+    for module in neon_source_modules() {
+        methods.extend(source_exports(module));
+    }
+    methods
 }
 
 fn diff(

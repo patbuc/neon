@@ -139,6 +139,12 @@ impl ExportTable {
         Some(table)
     }
 
+    /// Adds the exports of `other`, a builtin module's rows, to this
+    /// module's own exports.
+    pub(crate) fn extend(&mut self, other: ExportTable) {
+        self.exports.extend(other.exports);
+    }
+
     pub fn symbols(&self) -> impl Iterator<Item = u16> + '_ {
         self.exports.keys().copied()
     }

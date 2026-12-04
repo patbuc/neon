@@ -1,0 +1,4 @@
+// Expected compile error: 4:5 E0015 exports are read-only
+
+use "std/math"
+math.PI = 3

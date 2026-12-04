@@ -3,6 +3,7 @@ use crate::common::errors::{
     CompilationError, CompilationErrorKind, CompilationPhase, CompilationResult,
 };
 use crate::common::method_registry::builtin_modules;
+use crate::common::stdlib::neon_source;
 use crate::compiler::ast::{NodeId, Stmt};
 use crate::compiler::parser::Parser;
 use std::collections::{HashMap, HashSet};
@@ -21,7 +22,10 @@ pub struct Module {
     pub dependencies: Vec<PathBuf>,
     /// The resolved path of each `Stmt::Import`, by its node id.
     pub imports: HashMap<NodeId, PathBuf>,
+    /// Whether this is a `std/` module.
     pub builtin: bool,
+    /// Whether this is a `std/` module with registry rows and no Neon source.
+    pub native_only: bool,
     pub(crate) eof_location: SourceLocation,
     pub(crate) end_locations: HashMap<NodeId, SourceLocation>,
 }
@@ -68,6 +72,7 @@ impl ModuleGraph {
             entry_path,
             entry_dir,
             entry_source.to_string(),
+            false,
             sources,
             &mut modules,
             &mut visited,
@@ -81,10 +86,12 @@ impl ModuleGraph {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn load(
     path: PathBuf,
     dir: Option<PathBuf>,
     source: String,
+    builtin: bool,
     sources: &mut HashMap<PathBuf, String>,
     modules: &mut Vec<Module>,
     visited: &mut HashSet<PathBuf>,
@@ -116,7 +123,20 @@ fn load(
                     return Err(unknown_builtin_module_error(import, *location, file));
                 }
                 let builtin = PathBuf::from(import.as_str());
-                if visited.insert(builtin.clone()) {
+                if let Some(std_source) = neon_source(import) {
+                    if !visited.contains(&builtin) {
+                        load(
+                            builtin.clone(),
+                            None,
+                            std_source.to_string(),
+                            true,
+                            sources,
+                            modules,
+                            visited,
+                            stack,
+                        )?;
+                    }
+                } else if visited.insert(builtin.clone()) {
                     modules.push(Module {
                         path: builtin.clone(),
                         source: String::new(),
@@ -124,6 +144,7 @@ fn load(
                         dependencies: Vec::new(),
                         imports: HashMap::new(),
                         builtin: true,
+                        native_only: true,
                         eof_location: SourceLocation::default(),
                         end_locations: HashMap::new(),
                     });
@@ -162,6 +183,7 @@ fn load(
                     dependency.clone(),
                     dependency_dir,
                     dependency_source,
+                    false,
                     sources,
                     modules,
                     visited,
@@ -182,7 +204,8 @@ fn load(
         ast,
         dependencies,
         imports,
-        builtin: false,
+        builtin,
+        native_only: false,
         eof_location,
         end_locations,
     });

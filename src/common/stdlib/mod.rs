@@ -51,3 +51,20 @@ fn create_args_array(args: &[String]) -> Value {
     let elements: Vec<Value> = args.iter().map(|arg| string!(arg.clone())).collect();
     Value::new_array(elements)
 }
+
+/// Neon sources embedded in the binary, by `std/` module path. A module's
+/// `pub` exports sit beside its registry rows.
+const NEON_SOURCES: &[(&str, &str)] = &[("std/math", include_str!("neon/math.n"))];
+
+/// The embedded Neon source of the `std/` module `path`, if it has one.
+pub fn neon_source(path: &str) -> Option<&'static str> {
+    NEON_SOURCES
+        .iter()
+        .find(|(module, _)| *module == path)
+        .map(|(_, source)| *source)
+}
+
+/// The paths of the `std/` modules that have an embedded Neon source.
+pub fn neon_source_modules() -> impl Iterator<Item = &'static str> {
+    NEON_SOURCES.iter().map(|(module, _)| *module)
+}
