@@ -1,0 +1,3 @@
+// Expected compile error: 3:17 E0035 Function 'parse' expects 1 arguments but got 0
+use "std/json"
+print(json.parse())

@@ -925,7 +925,7 @@ print(math.square(5))     // 25
 - A path is relative to the importing file, and may start with `./`, `../` or
   `/`. `.n` is appended unless the path already ends in `.n`. In the REPL,
   paths resolve from the current directory. A `std/` path names one of the
-  builtin modules (`std/math`, `std/file`, `std/stdin`, `std/pq`, `std/deque`, `std/time`; see
+  builtin modules (`std/math`, `std/file`, `std/stdin`, `std/pq`, `std/deque`, `std/time`, `std/json`; see
   [Standard Library](#standard-library)); any other `std/` path is a compile error.
 - Exports are reached as `utils.name`. They are read-only from outside:
   `utils.counter = 5` and `utils.counter += 1` are compile errors. They are
@@ -1158,6 +1158,20 @@ use "std/time"
 val start = time.millis()
 sleep(10)
 print(time.millis() - start >= 10)   // true
+```
+
+### std/json Methods
+
+- `json.parse(text)` - Parses JSON text. An object becomes a Map with string keys in source order, an array an
+  Array, a string a String, `true`/`false` a Boolean and `null` nil. A number with no fraction or exponent that
+  fits an `i64` is an Int, any other number a Number. Invalid JSON, trailing text, or a non-string argument is a
+  runtime error; a parse error reads `json.parse: <message>` with the line and column.
+
+**Example:**
+```neon
+use "std/json"
+
+print(json.parse("{\"a\": 1, \"b\": [true, null]}"))   // {a: 1, b: [true, nil]}
 ```
 
 ### std/pq Methods

@@ -1,0 +1,29 @@
+// Expected:
+// {a: 1, b: [true, nil]}
+// 1 1 100
+// 9223372036854776000
+// true false false false
+// [z, a, m]
+// a
+// b|é
+// true
+
+use "std/json"
+
+print(json.parse("{\"a\": 1, \"b\": [true, null]}"))
+print(json.parse("1"), json.parse("1.0"), json.parse("1e2"))
+print(json.parse("9223372036854775808"))
+fn isInt(x) {
+    var result = true
+    try {
+        x.toString(2)
+    } catch (e) {
+        result = false
+    }
+    result
+}
+
+print(isInt(json.parse("1")), isInt(json.parse("1.0")), isInt(json.parse("1e2")), isInt(json.parse("9223372036854775808")))
+print(json.parse("{\"z\": 1, \"a\": 2, \"m\": 3}").keys())
+print(json.parse("\"a\\nb|\\u00e9\""))
+print(json.parse(" true ") == true)

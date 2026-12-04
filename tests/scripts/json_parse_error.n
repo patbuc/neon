@@ -1,0 +1,12 @@
+// Expected:
+// caught
+// Expected runtime error: json.parse: expected value at line 1 column 7
+
+use "std/json"
+
+try {
+    json.parse("[1,")
+} catch (e) {
+    print("caught")
+}
+json.parse("{\"a\": }")
