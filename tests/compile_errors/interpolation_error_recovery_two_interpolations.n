@@ -1,0 +1,4 @@
+// Expected compile error: 2:10 E0006 Expect expression
+print("${)
+1} and ${2
+}")

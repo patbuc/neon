@@ -1,0 +1,8 @@
+// Expected compile error: 5:13 E0006 Expect expression
+// Expected compile error: 7:11 E0006 Expect expression
+fn f() {
+  while (true) {
+    val x = +
+  }
+  val y = +
+}

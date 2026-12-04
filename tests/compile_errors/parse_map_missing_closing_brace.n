@@ -1,0 +1,4 @@
+// Expected compile error: 4:9 E0005 Expect '}' after map entries.
+
+        val m = {"key": 42
+        

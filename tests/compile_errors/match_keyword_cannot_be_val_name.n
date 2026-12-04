@@ -1,0 +1,2 @@
+// Expected compile error: 2:5 E0005 Expecting variable name.
+val match = 1

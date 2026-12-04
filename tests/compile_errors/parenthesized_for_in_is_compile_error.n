@@ -1,0 +1,3 @@
+// Expected compile error: 2:8 E0005 Expect ')' after tuple pattern.
+for (x in xs) {
+}

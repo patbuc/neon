@@ -1,0 +1,2 @@
+// Expected compile error: 2:9 E0007 Invalid assignment target.
+u?.name = 1

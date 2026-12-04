@@ -1,0 +1,4 @@
+// Expected compile error: 4:1 E0006 Expect expression
+print(foo(1,
+  2 +
+))

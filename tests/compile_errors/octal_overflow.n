@@ -1,0 +1,2 @@
+// Expected compile error: 2:1 E0008 Integer literal is too large
+0o777777777777777777777777

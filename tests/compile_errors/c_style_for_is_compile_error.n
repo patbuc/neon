@@ -1,0 +1,4 @@
+// Expected compile error: 3:5 E0005 Expecting identifier after 'for'.
+// Expected compile error: 3:14 E0063 Neon has no ';'. A newline ends a statement.
+for var i = 0; i < 3; i += 1 {
+}

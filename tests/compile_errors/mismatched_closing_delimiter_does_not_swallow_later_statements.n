@@ -1,0 +1,8 @@
+// Expected compile error: 5:19 E0005 Expect ')' after expression
+// Expected compile error: 6:13 E0006 Expect expression
+// Expected compile error: 7:13 E0006 Expect expression
+fn f() {
+    val a = (1 + 2]
+    val b = +
+    val c = +
+}

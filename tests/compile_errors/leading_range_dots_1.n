@@ -1,0 +1,3 @@
+// Expected compile error: 3:5 E0006 Expect expression
+val a = 1
+    ..5

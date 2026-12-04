@@ -1,0 +1,6 @@
+// Expected compile error: 4:13 E0005 Expect method declaration.
+
+        impl Point {
+            val x = 1
+        }
+        

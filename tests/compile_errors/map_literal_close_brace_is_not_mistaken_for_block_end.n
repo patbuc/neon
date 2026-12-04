@@ -1,0 +1,5 @@
+// Expected compile error: 3:24 E0006 Expect expression
+fn f() {
+    val m = { "a": 1 + }
+    val y = 1
+}

@@ -1,0 +1,4 @@
+// Expected compile error: 4:9 E0006 Expect expression
+val a = 1
+  
+val b = )

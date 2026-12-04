@@ -1,0 +1,2 @@
+// Expected compile error: 2:19 E0005 if expression requires else
+val x = if c { 1 }

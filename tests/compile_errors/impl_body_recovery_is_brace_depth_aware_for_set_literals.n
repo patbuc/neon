@@ -1,0 +1,7 @@
+// Expected compile error: 4:5 E0005 Expect method declaration.
+struct P { val x }
+impl P {
+    val junk = #{ 1, 2 }
+    fn len(self) { return self.x }
+}
+print(1)

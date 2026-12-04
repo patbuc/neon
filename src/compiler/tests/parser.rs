@@ -1,5 +1,4 @@
-use super::helpers::{assert_compile_error, compile_errors, run};
-use crate::common::errors::CompilationErrorKind;
+use super::helpers::run;
 use crate::compiler::ast::{BinaryOp, Expr, InterpolationPart, Stmt, UnaryOp};
 use crate::compiler::parser::Parser;
 use std::collections::HashSet;
@@ -27,29 +26,10 @@ fn test_parse_val_declaration() {
 }
 
 #[test]
-fn test_tuple_pattern_needs_at_least_two_names() {
-    let errors = assert_compile_error("val (a) = [1]\n", "Tuple pattern needs at least two names");
-    assert_eq!(1, errors.len());
-}
-
-#[test]
-fn test_match_keyword_cannot_be_val_name() {
-    let errors = compile_errors("val match = 1\n");
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedToken);
-}
-
-#[test]
 fn test_parse_binary_expression() {
     let mut parser = Parser::new("1 + 2\n");
     let result = parser.parse();
     assert!(result.is_ok());
-}
-
-#[test]
-fn test_decimal_literal_past_i64_max_is_compile_error() {
-    let errors = compile_errors("9223372036854775808\n");
-    assert_eq!(1, errors.len());
-    assert_eq!(CompilationErrorKind::NumberLiteralTooLarge, errors[0].kind);
 }
 
 #[test]
@@ -627,11 +607,6 @@ fn test_parse_call_with_trailing_block_lambda() {
 }
 
 #[test]
-fn test_only_one_trailing_block_per_call() {
-    assert_compile_error("print(f { 1 } { 2 })\n", "trailing block");
-}
-
-#[test]
 fn test_lambda_expression_statement() {
     let mut parser = Parser::new("fn(x) { return x }\n");
     let result = parser.parse();
@@ -645,13 +620,6 @@ fn test_lambda_expression_statement() {
         } => {}
         _ => panic!("Expected Expression statement wrapping a Function expression"),
     }
-}
-
-#[test]
-fn test_parse_stray_right_brace_after_statement() {
-    let errors = compile_errors("print(1) }\n");
-    assert!(!errors.is_empty());
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedExpression);
 }
 
 #[test]
@@ -777,18 +745,6 @@ fn test_parse_enum_multiline_variant_fields() {
 }
 
 #[test]
-fn test_parse_enum_variant_with_256_fields_is_error() {
-    let fields: Vec<String> = (0..256).map(|i| format!("f{i}")).collect();
-    let program = format!("enum E {{\n    V({})\n}}\n", fields.join(", "));
-    assert_compile_error(&program, "Can't have more than 255 fields.");
-}
-
-#[test]
-fn test_parse_enum_variant_empty_field_list_is_error() {
-    assert_compile_error("enum E {\n    A()\n}\n", "Expect field name.");
-}
-
-#[test]
 fn test_parse_impl_block() {
     let program = r#"
         impl Point {
@@ -834,258 +790,6 @@ fn test_parse_impl_on_qualified_name() {
         }
         _ => panic!("Expected Impl statement"),
     }
-}
-
-#[test]
-fn test_parse_impl_block_rejects_non_fn_item() {
-    let program = r#"
-        impl Point {
-            val x = 1
-        }
-        "#;
-    let errors = assert_compile_error(program, "method declaration");
-    assert_eq!(errors.len(), 1, "Should report exactly one error");
-}
-
-#[test]
-fn test_block_body_recovers_from_multiple_errors() {
-    let program = "fn f() {\n    val x = \n    val y = \n    val z = 3 +\n}\nval w = \n";
-    let errors = compile_errors(program);
-    let lines: Vec<u32> = errors.iter().map(|e| e.location.line).collect();
-    assert_eq!(
-        lines,
-        vec![2, 3, 4, 6],
-        "Should report one error per bad statement, in order"
-    );
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedExpression);
-}
-
-#[test]
-fn test_impl_body_recovery_is_brace_depth_aware() {
-    let program = "struct P { val x }\nimpl P {\n    val junk = { \"a\": 1 }\n    fn len(self) { return self.x }\n}\n";
-    let errors = compile_errors(program);
-    assert_eq!(errors.len(), 1, "Should report exactly one error");
-    assert_eq!(errors[0].location.line, 3);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedToken);
-}
-
-#[test]
-fn test_impl_body_recovery_is_brace_depth_aware_for_set_literals() {
-    let program = "struct P { val x }\nimpl P {\n    val junk = #{ 1, 2 }\n    fn len(self) { return self.x }\n}\nprint(1)\n";
-    let errors = compile_errors(program);
-    assert_eq!(errors.len(), 1, "Should report exactly one error");
-    assert_eq!(errors[0].location.line, 3);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedToken);
-}
-
-#[test]
-fn test_synchronize_stops_at_enclosing_brace_after_same_line_error() {
-    let program = "fn f() { val x = ) }\nval w = \n";
-    let errors = compile_errors(program);
-    let lines: Vec<u32> = errors.iter().map(|e| e.location.line).collect();
-    assert_eq!(lines, vec![1, 2]);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedExpression);
-}
-
-#[test]
-fn test_missing_range_end_does_not_swallow_enclosing_brace() {
-    let program = "fn f() {\n    val x = 1 ..\n}\nval w = \n";
-    let errors = compile_errors(program);
-    let lines: Vec<u32> = errors.iter().map(|e| e.location.line).collect();
-    assert_eq!(lines, vec![2, 4]);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedExpression);
-}
-
-#[test]
-fn test_missing_ternary_branch_does_not_swallow_enclosing_brace() {
-    let program = "fn f() {\n    val t = true ?\n}\nval w = \n";
-    let errors = compile_errors(program);
-    let lines: Vec<u32> = errors.iter().map(|e| e.location.line).collect();
-    assert_eq!(lines, vec![2, 4]);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedExpression);
-}
-
-#[test]
-fn test_missing_assignment_value_does_not_swallow_enclosing_brace() {
-    let program = "fn f() {\n    x =\n}\nval w = \n";
-    let errors = compile_errors(program);
-    let lines: Vec<u32> = errors.iter().map(|e| e.location.line).collect();
-    assert_eq!(lines, vec![2, 4]);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedExpression);
-}
-
-#[test]
-fn test_if_branch_error_recovers_to_next_statement() {
-    let program = "fn f() {\n    if (true) { val a = ) } else { val b = 2 }\n    val y = 1\n}\n";
-    let errors = compile_errors(program);
-    assert_eq!(errors.len(), 1, "Should report exactly one error");
-    assert_eq!(errors[0].location.line, 2);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedExpression);
-}
-
-#[test]
-fn test_while_body_reports_both_bad_statements() {
-    let program = "fn f() {\n  while (true) {\n    val x = +\n  }\n  val y = +\n}\n";
-    let errors = compile_errors(program);
-    let lines: Vec<u32> = errors.iter().map(|e| e.location.line).collect();
-    assert_eq!(lines, vec![3, 5]);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedExpression);
-}
-
-#[test]
-fn test_if_header_error_skips_body() {
-    let program = "fn f() {\n    if ) { val a = ) } else { val b = + }\n    val y = 1\n}\n";
-    let errors = compile_errors(program);
-    let locations: Vec<(u32, u32)> = errors
-        .iter()
-        .map(|e| (e.location.line, e.location.column))
-        .collect();
-    assert_eq!(locations, vec![(2, 8)]);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedExpression);
-}
-
-#[test]
-fn test_while_header_error_skips_body() {
-    let program = "fn f() {\n  while ) {\n    val x = +\n  }\n  val y = +\n}\n";
-    let errors = compile_errors(program);
-    let locations: Vec<(u32, u32)> = errors
-        .iter()
-        .map(|e| (e.location.line, e.location.column))
-        .collect();
-    assert_eq!(locations, vec![(2, 9), (5, 11)]);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedExpression);
-}
-
-#[test]
-fn test_stray_brace_as_operand_is_not_consumed() {
-    let program = "fn f() { val x = }\nval w = )\n";
-    let errors = compile_errors(program);
-    let locations: Vec<(u32, u32)> = errors
-        .iter()
-        .map(|e| (e.location.line, e.location.column))
-        .collect();
-    assert_eq!(locations, vec![(1, 18), (2, 9)]);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedExpression);
-}
-
-#[test]
-fn test_map_literal_close_brace_is_not_mistaken_for_block_end() {
-    let program = "fn f() {\n    val m = { \"a\": 1 + }\n    val y = 1\n}\n";
-    let errors = compile_errors(program);
-    let locations: Vec<(u32, u32)> = errors
-        .iter()
-        .map(|e| (e.location.line, e.location.column))
-        .collect();
-    assert_eq!(locations, vec![(2, 24)]);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedExpression);
-}
-
-#[test]
-fn test_nested_call_with_bad_map_value_does_not_swallow_block_end() {
-    let program = "fn f() {\n    x = foo(1, {\n \"b\": ) })\n}\n";
-    let errors = compile_errors(program);
-    let locations: Vec<(u32, u32)> = errors
-        .iter()
-        .map(|e| (e.location.line, e.location.column))
-        .collect();
-    assert_eq!(locations, vec![(3, 7)]);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedExpression);
-}
-
-#[test]
-fn test_multiline_array_element_does_not_swallow_block_end() {
-    let program = "fn f() {\n    val x = [1,\n        2 +,\n        3]\n    val y = 1\n}\n";
-    let errors = compile_errors(program);
-    let locations: Vec<(u32, u32)> = errors
-        .iter()
-        .map(|e| (e.location.line, e.location.column))
-        .collect();
-    assert_eq!(locations, vec![(3, 12)]);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedExpression);
-}
-
-#[test]
-fn test_multiline_call_argument_does_not_swallow_block_end() {
-    let program = "fn f() {\n    print(1,\n        2 +,\n        3)\n    val y = 1\n}\n";
-    let errors = compile_errors(program);
-    let locations: Vec<(u32, u32)> = errors
-        .iter()
-        .map(|e| (e.location.line, e.location.column))
-        .collect();
-    assert_eq!(locations, vec![(3, 12)]);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedExpression);
-}
-
-#[test]
-fn test_open_call_across_newline_in_block_reports_one_error() {
-    let program = "fn f() {\n    print(1\n    x = )\n}\n";
-    let errors = compile_errors(program);
-    let locations: Vec<(u32, u32)> = errors
-        .iter()
-        .map(|e| (e.location.line, e.location.column))
-        .collect();
-    assert_eq!(locations, vec![(3, 5)]);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedToken);
-}
-
-#[test]
-fn test_open_call_argument_across_newline_in_block_reports_one_error() {
-    let program = "fn f() {\n    print(1\n    print(2 +)\n}\n";
-    let errors = compile_errors(program);
-    let locations: Vec<(u32, u32)> = errors
-        .iter()
-        .map(|e| (e.location.line, e.location.column))
-        .collect();
-    assert_eq!(locations, vec![(3, 5)]);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedToken);
-}
-
-#[test]
-fn test_open_array_across_newline_in_block_reports_one_error() {
-    let program = "fn f() {\n    [1, 2\n    x = )\n}\n";
-    let errors = compile_errors(program);
-    let locations: Vec<(u32, u32)> = errors
-        .iter()
-        .map(|e| (e.location.line, e.location.column))
-        .collect();
-    assert_eq!(locations, vec![(3, 5)]);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedToken);
-}
-
-#[test]
-fn test_open_set_across_newline_in_block_reports_one_error() {
-    let program = "fn f() {\n    #{1\n    x = )\n    }\n    val y = 1\n}\n";
-    let errors = compile_errors(program);
-    let locations: Vec<(u32, u32)> = errors
-        .iter()
-        .map(|e| (e.location.line, e.location.column))
-        .collect();
-    assert_eq!(locations, vec![(3, 5)]);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedToken);
-}
-
-#[test]
-fn test_mismatched_closing_delimiter_does_not_swallow_later_statements() {
-    let program = "fn f() {\n    val a = (1 + 2]\n    val b = +\n    val c = +\n}\n";
-    let errors = compile_errors(program);
-    let locations: Vec<(u32, u32)> = errors
-        .iter()
-        .map(|e| (e.location.line, e.location.column))
-        .collect();
-    assert_eq!(locations, vec![(2, 19), (3, 13), (4, 13)]);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedToken);
-}
-
-#[test]
-fn test_stray_paren_in_lambda_argument_does_not_swallow_later_statements() {
-    let program = "fn f() {\n    foo(fn() { val a = )\n    val b = +\n}\n";
-    let errors = compile_errors(program);
-    let locations: Vec<(u32, u32)> = errors
-        .iter()
-        .map(|e| (e.location.line, e.location.column))
-        .collect();
-    assert_eq!(locations, vec![(2, 24), (3, 13), (5, 1), (5, 1)]);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedExpression);
 }
 
 #[test]
@@ -1850,42 +1554,6 @@ fn test_parse_exponent_right_operand_accepts_unary_minus() {
 }
 
 #[test]
-fn test_parse_assignment_to_expression_is_invalid_target() {
-    let errors = compile_errors("1 + x = 5\n");
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.message.contains("Invalid assignment target"))
-    );
-    assert_eq!(errors[0].location.line, 1);
-    assert_eq!(errors[0].location.column, 7);
-}
-
-#[test]
-fn test_parse_assignment_to_field_of_expression_is_invalid_target() {
-    let errors = compile_errors("1 + a.b = 5\n");
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.message.contains("Invalid assignment target"))
-    );
-    assert_eq!(errors[0].location.line, 1);
-    assert_eq!(errors[0].location.column, 9);
-}
-
-#[test]
-fn test_parse_assignment_to_index_of_expression_is_invalid_target() {
-    let errors = compile_errors("1 + a[0] = 5\n");
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.message.contains("Invalid assignment target"))
-    );
-    assert_eq!(errors[0].location.line, 1);
-    assert_eq!(errors[0].location.column, 10);
-}
-
-#[test]
 fn test_parse_compound_assignment_to_field() {
     let mut parser = Parser::new("o.n += 1\n");
     let result = parser.parse();
@@ -1957,43 +1625,6 @@ fn test_parse_compound_assignment_power_to_index() {
         },
         _ => panic!("Expected Expression statement"),
     }
-}
-
-#[test]
-fn test_parse_compound_assignment_to_grouping_is_invalid_target() {
-    let errors = assert_compile_error("(x) += 1\n", "Invalid assignment target");
-    assert_eq!(errors[0].location.line, 1);
-    assert_eq!(errors[0].location.column, 5);
-}
-
-#[test]
-fn test_parse_assignment_to_call_expression_is_invalid_target() {
-    let errors = compile_errors("f() = 1\n");
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.message.contains("Invalid assignment target"))
-    );
-}
-
-#[test]
-fn test_parse_assignment_to_grouping_is_invalid_target() {
-    let errors = compile_errors("(x) = 3\n");
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.message.contains("Invalid assignment target"))
-    );
-}
-
-#[test]
-fn test_parse_compound_assignment_to_optional_field_is_invalid_target() {
-    let errors = compile_errors("a?.b += 1\n");
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.message.contains("Invalid assignment target"))
-    );
 }
 
 #[test]
@@ -2666,68 +2297,11 @@ fn test_parse_index_with_expression_key() {
 // ===== Postfix Increment/Decrement Tests =====
 
 #[test]
-fn test_parse_postfix_increment_is_compile_error() {
-    let program = "var i = 0\ni++\n";
-    let errors = compile_errors(program);
-    assert_eq!(CompilationErrorKind::ForeignSyntax, errors[0].kind);
-}
-
-#[test]
-fn test_parse_postfix_decrement_is_compile_error() {
-    let program = "var i = 0\ni--\n";
-    let errors = compile_errors(program);
-    assert_eq!(CompilationErrorKind::ForeignSyntax, errors[0].kind);
-}
-
-#[test]
 fn test_double_minus_before_operand_is_binary() {
     assert_eq!(run("val a = 5\nval b = 2\nprint(a --b)\n"), "7");
 }
 
 // ===== Error Cases =====
-
-#[test]
-fn test_parse_map_missing_colon() {
-    let program = r#"
-        val m = {"key" 42}
-        "#;
-    let errors = assert_compile_error(program, "':'");
-    assert_eq!(errors.len(), 1);
-}
-
-#[test]
-fn test_parse_braces_without_colon_is_error() {
-    let program = r#"
-        val s = {1, 2}
-        "#;
-    let errors = assert_compile_error(program, "Expect ':' after map key.");
-    assert_eq!(errors.len(), 1);
-}
-
-#[test]
-fn test_parse_map_missing_value() {
-    let program = r#"
-        val m = {"key":}
-        "#;
-    let errors = compile_errors(program);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedExpression);
-}
-
-#[test]
-fn test_parse_map_missing_closing_brace() {
-    let program = r#"
-        val m = {"key": 42
-        "#;
-    assert_compile_error(program, "'}'");
-}
-
-#[test]
-fn test_parse_index_missing_closing_bracket() {
-    let program = r#"
-        val x = m["key"
-        "#;
-    assert_compile_error(program, "']'");
-}
 
 // ===== Integration Tests =====
 
@@ -3087,163 +2661,11 @@ fn test_parse_array_with_expressions() {
 }
 
 #[test]
-fn test_parse_array_missing_closing_bracket() {
-    let program = "val arr = [1, 2, 3\n";
-    let errors = assert_compile_error(program, "']'");
-    assert!(!errors.is_empty());
-}
-
-#[test]
 fn test_parse_val_with_fn_prefixed_identifier() {
     let mut parser = Parser::new("val fname = 1\n");
     let result = parser.parse();
 
     assert!(result.is_ok());
-}
-
-#[test]
-fn test_parse_error_line_after_trailing_comment() {
-    let source = "val a = 1 // c\n)\n";
-    let errors = compile_errors(source);
-    assert_eq!(errors[0].location.line, 2);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedExpression);
-}
-
-#[test]
-fn test_parse_error_position_after_comment_only_line() {
-    let source = "val a = 1\n// c\nval b = )\n";
-    let errors = compile_errors(source);
-    assert_eq!(errors[0].location.line, 3);
-    assert_eq!(errors[0].location.column, 9);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedExpression);
-}
-
-#[test]
-fn test_parse_error_position_after_whitespace_only_line() {
-    let source = "val a = 1\n  \nval b = )\n";
-    let errors = compile_errors(source);
-    assert_eq!(errors[0].location.line, 3);
-    assert_eq!(errors[0].location.column, 9);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedExpression);
-}
-
-#[test]
-fn test_parse_error_position_expect_expression() {
-    let errors = assert_compile_error("val b = )\n", "Expect expression");
-    assert_eq!(errors[0].location.line, 1);
-    assert_eq!(errors[0].location.column, 9);
-}
-
-#[test]
-fn test_parse_error_position_expect_expression_before_brace() {
-    let errors = assert_compile_error("print(1) }\n", "Expect expression");
-    assert_eq!(errors[0].location.line, 1);
-    assert_eq!(errors[0].location.column, 10);
-}
-
-#[test]
-fn test_parse_error_position_expect_expression_at_line_end() {
-    let errors = assert_compile_error("val b =\n", "Expect expression");
-    assert_eq!(errors[0].location.line, 1);
-    assert_eq!(errors[0].location.column, 7);
-}
-
-#[test]
-fn test_hex_overflow() {
-    let errors = compile_errors("0xFFFFFFFFFFFFFFFFFFFF\n");
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].message, "Integer literal is too large");
-    assert_eq!(errors[0].location.line, 1);
-    assert_eq!(errors[0].location.column, 1);
-}
-
-#[test]
-fn test_binary_overflow() {
-    let source = format!("0b{}\n", "1".repeat(70));
-    let errors = compile_errors(&source);
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].message, "Integer literal is too large");
-    assert_eq!(errors[0].location.line, 1);
-    assert_eq!(errors[0].location.column, 1);
-}
-
-#[test]
-fn test_octal_overflow() {
-    let source = format!("0o{}\n", "7".repeat(24));
-    let errors = compile_errors(&source);
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].message, "Integer literal is too large");
-    assert_eq!(errors[0].location.line, 1);
-    assert_eq!(errors[0].location.column, 1);
-}
-
-#[test]
-fn test_val_overflow_initializer() {
-    let errors = compile_errors("val a = 0xFFFFFFFFFFFFFFFFFFFF\n");
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].message, "Integer literal is too large");
-    assert_eq!(errors[0].location.line, 1);
-    assert_eq!(errors[0].location.column, 9);
-}
-
-#[test]
-fn test_interpolation_syntax_error() {
-    let errors = compile_errors("print(\"a${)}b\")\n");
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].message, "Expect expression");
-    assert_eq!(errors[0].location.line, 1);
-    assert_eq!(errors[0].location.column, 11);
-}
-
-#[test]
-fn test_interpolation_leftover_tokens() {
-    let errors = compile_errors("print(\"x${a b c}y\")\n");
-    assert_eq!(errors.len(), 1);
-    assert_eq!(
-        errors[0].message,
-        "Expect '}' after interpolated expression."
-    );
-    assert_eq!(errors[0].location.line, 1);
-    assert_eq!(errors[0].location.column, 13);
-}
-
-#[test]
-fn test_interpolation_empty_expression() {
-    let errors = compile_errors("print(\"a${}b\")\n");
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].message, "Expect expression");
-    assert_eq!(errors[0].location.line, 1);
-    assert_eq!(errors[0].location.column, 11);
-}
-
-#[test]
-fn test_interpolation_unclosed_placeholder() {
-    let errors = compile_errors("print(\"${a} ${b\")\n");
-    assert_eq!(errors.len(), 1);
-    assert_eq!(
-        errors[0].message,
-        "Expect '}' after interpolated expression."
-    );
-    assert_eq!(errors[0].location.line, 1);
-    assert_eq!(errors[0].location.column, 13);
-}
-
-#[test]
-fn test_interpolation_error_in_second_placeholder() {
-    let errors = compile_errors("print(\"${1} x ${)}\")\n");
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].message, "Expect expression");
-    assert_eq!(errors[0].location.line, 1);
-    assert_eq!(errors[0].location.column, 17);
-}
-
-#[test]
-fn test_interpolation_non_ascii_prefix() {
-    let errors = compile_errors("print(\"caf\u{e9}${)}\")\n");
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].message, "Expect expression");
-    assert_eq!(errors[0].location.line, 1);
-    assert_eq!(errors[0].location.column, 14);
 }
 
 #[test]
@@ -3318,27 +2740,6 @@ fn test_interpolation_escaped_dollar() {
 }
 
 #[test]
-fn test_interpolation_error_position_after_escape() {
-    let errors = compile_errors("print(\"\\n${)}\")\n");
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].message, "Expect expression");
-    assert_eq!(errors[0].location.line, 1);
-    assert_eq!(errors[0].location.column, 12);
-}
-
-#[test]
-fn test_interpolation_unclosed_at_eof() {
-    let errors = compile_errors("print(\"${\")\n");
-    assert_eq!(errors.len(), 1);
-    assert_eq!(
-        errors[0].message,
-        "Expect '}' after interpolated expression."
-    );
-    assert_eq!(errors[0].location.line, 1);
-    assert_eq!(errors[0].location.column, 8);
-}
-
-#[test]
 fn test_interpolation_nested_quotes() {
     let mut parser = Parser::new("\"${m[\"k\"]}\"\n");
     let result = parser.parse();
@@ -3360,80 +2761,6 @@ fn test_interpolation_nested_quotes() {
         },
         _ => panic!("Expected Expression statement"),
     }
-}
-
-#[test]
-fn test_interpolation_error_line() {
-    let errors = compile_errors("print(\"${\n)}\")\n");
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].message, "Expect expression");
-    assert_eq!(errors[0].location.line, 2);
-    assert_eq!(errors[0].location.column, 1);
-}
-
-#[test]
-fn test_interpolation_error_recovery() {
-    let errors = compile_errors("print(\"${)\n}\")\n");
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].message, "Expect expression");
-}
-
-#[test]
-fn test_interpolation_error_recovery_in_block() {
-    let errors = compile_errors("fn f() {\n  print(\"${)\n  }\")\n  print(1)\n}\n");
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].message, "Expect expression");
-}
-
-#[test]
-fn test_interpolation_error_recovery_lambda_block() {
-    let errors = compile_errors("print(\"${ fn() {\n  return )\n}() }\")\nprint(2 +)\n");
-    assert_eq!(errors.len(), 2);
-    assert_eq!(errors[0].location.line, 2);
-    assert_eq!(errors[1].location.line, 4);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedExpression);
-}
-
-#[test]
-fn test_interpolation_error_recovery_lambda_block_multiple_statements() {
-    let errors = compile_errors(
-        "print(\"${ fn() {\n  val x = )\n  print(1 +)\n}() }\")\nprint(2 +)\nprint(3 +)\n",
-    );
-    assert_eq!(errors.len(), 3);
-    assert_eq!(errors[0].location.line, 2);
-    assert_eq!(errors[1].location.line, 5);
-    assert_eq!(errors[2].location.line, 6);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedExpression);
-}
-
-#[test]
-fn test_interpolation_error_recovery_invalid_escape() {
-    let errors = compile_errors("print(\"\\q ${1\n} x\")\n");
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].kind, CompilationErrorKind::InvalidEscapeSequence);
-}
-
-#[test]
-fn test_interpolation_error_recovery_two_interpolations() {
-    let errors = compile_errors("print(\"${)\n1} and ${2\n}\")\n");
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedExpression);
-}
-
-#[test]
-fn test_interpolation_error_recovery_two_interpolations_in_block() {
-    let errors = compile_errors("print(\"x ${ a b\n} y ${ a c } z\")\n");
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedToken);
-}
-
-#[test]
-fn test_invalid_escape() {
-    let errors = compile_errors("print(\"\\q\")\n");
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].message, "Invalid escape sequence");
-    assert_eq!(errors[0].location.line, 1);
-    assert_eq!(errors[0].location.column, 8);
 }
 
 // ===== Line Break After Operator Tests =====
@@ -3734,97 +3061,6 @@ fn test_node_ids_are_unique() {
 }
 
 #[test]
-fn test_open_call_across_newline_reports_missing_operand() {
-    let program = "print(1\nx = )\n";
-    let errors = compile_errors(program);
-    let locations: Vec<(u32, u32)> = errors
-        .iter()
-        .map(|e| (e.location.line, e.location.column))
-        .collect();
-    assert_eq!(locations, vec![(2, 1), (2, 5)]);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedToken);
-}
-
-#[test]
-fn test_open_call_argument_across_newline_reports_missing_operand() {
-    let program = "print(1\nprint(2 +)\n";
-    let errors = compile_errors(program);
-    let locations: Vec<(u32, u32)> = errors
-        .iter()
-        .map(|e| (e.location.line, e.location.column))
-        .collect();
-    assert_eq!(locations, vec![(2, 1), (2, 10)]);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedToken);
-}
-
-#[test]
-fn test_open_array_across_newline_reports_missing_operand() {
-    let program = "[1, 2\nx = )\n";
-    let errors = compile_errors(program);
-    let locations: Vec<(u32, u32)> = errors
-        .iter()
-        .map(|e| (e.location.line, e.location.column))
-        .collect();
-    assert_eq!(locations, vec![(2, 1), (2, 5)]);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedToken);
-}
-
-#[test]
-fn test_open_set_across_newline_reports_missing_operand() {
-    let program = "#{1\nx = )\n";
-    let errors = compile_errors(program);
-    let locations: Vec<(u32, u32)> = errors
-        .iter()
-        .map(|e| (e.location.line, e.location.column))
-        .collect();
-    assert_eq!(locations, vec![(2, 1), (2, 5)]);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedToken);
-}
-
-#[test]
-fn test_missing_initializer_before_close_paren_terminates() {
-    let program = "val x =\n)\n";
-    let errors = compile_errors(program);
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].location.line, 2);
-    assert_eq!(errors[0].location.column, 1);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedExpression);
-}
-
-#[test]
-fn test_grouping_missing_operand_after_newline_reports_one_error() {
-    let program = "val x = (1 +\n)\n";
-    let errors = compile_errors(program);
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedExpression);
-}
-
-#[test]
-fn test_nested_call_argument_missing_operand_after_newline_reports_one_error() {
-    let program = "print(foo(1,\n  2 +\n))\n";
-    let errors = compile_errors(program);
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedExpression);
-    assert_eq!(errors[0].location.line, 3);
-}
-
-#[test]
-fn test_array_missing_operand_after_newline_reports_one_error() {
-    let program = "val x = [1,\n  2 *\n]\n";
-    let errors = compile_errors(program);
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedExpression);
-}
-
-#[test]
-fn test_ternary_missing_then_branch_after_newline_reports_one_error() {
-    let program = "val x = 1 ?\n: 2\n";
-    let errors = compile_errors(program);
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedExpression);
-}
-
-#[test]
 fn test_parse_compound_assignment_is_own_node() {
     let mut parser = Parser::new("x += 1\n");
     let result = parser.parse();
@@ -4054,33 +3290,6 @@ fn test_parse_fn_with_expression_then_return_on_next_line() {
 }
 
 #[test]
-fn test_leading_dot_after_comment_line() {
-    let program = "val r = [1, 2]\n    // note\n    .map(fn(x) { return x })\n";
-    let errors = compile_errors(program);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedExpression);
-    assert_eq!(errors[0].location.line, 3);
-    assert_eq!(errors[0].location.column, 5);
-}
-
-#[test]
-fn test_leading_dot_after_blank_line() {
-    let program = "val r = [1, 2]\n\n    .map(fn(x) { return x })\n";
-    let errors = compile_errors(program);
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedExpression);
-    assert_eq!(errors[0].location.line, 3);
-    assert_eq!(errors[0].location.column, 5);
-}
-
-#[test]
-fn test_leading_range_dots() {
-    let errors = compile_errors("val a = 1\n    ..5\n");
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedExpression);
-
-    let errors = compile_errors("val a = 1\n    ..=5\n");
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedExpression);
-}
-
-#[test]
 fn test_if_condition_with_empty_map_literal() {
     let program = "if x == {} {\n}\n";
     let mut parser = Parser::new(program);
@@ -4120,42 +3329,6 @@ fn test_if_while_still_accept_parenthesized_condition() {
     let result = parser.parse();
     assert!(result.is_ok());
     assert!(matches!(result.unwrap()[0], Stmt::While { .. }));
-}
-
-#[test]
-fn test_braceless_body_is_compile_error() {
-    let programs = [
-        "if x print(x)\n",
-        "if x { } else if y print(y)\n",
-        "while x x = x - 1\n",
-        "for x in xs print(x)\n",
-    ];
-    for program in programs {
-        let errors = compile_errors(program);
-        assert!(!errors.is_empty());
-        assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedToken);
-        assert_eq!(errors[0].message, "Expect '{' after condition");
-    }
-}
-
-#[test]
-fn test_braceless_else_is_compile_error() {
-    let errors = compile_errors("if x { } else print(x)\n");
-    assert!(!errors.is_empty());
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedToken);
-    assert_eq!(errors[0].message, "Expect '{' or 'if' after 'else'");
-}
-
-#[test]
-fn test_parenthesized_for_in_is_compile_error() {
-    let errors = compile_errors("for (x in xs) {\n}\n");
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedToken);
-}
-
-#[test]
-fn test_c_style_for_is_compile_error() {
-    let errors = compile_errors("for var i = 0; i < 3; i += 1 {\n}\n");
-    assert_eq!(errors[0].kind, CompilationErrorKind::ExpectedToken);
 }
 
 #[test]
@@ -4212,70 +3385,6 @@ fn test_parse_nil_coalesce_binds_tighter_than_ternary() {
 }
 
 #[test]
-fn test_parse_assignment_to_optional_chained_field_is_invalid_target() {
-    let errors = compile_errors("u?.name = 1\n");
-    assert!(
-        errors
-            .iter()
-            .any(|e| e.message.contains("Invalid assignment target"))
-    );
-}
-
-#[test]
-fn test_if_expression_without_else_is_a_compile_error() {
-    let errors = compile_errors("val x = if c { 1 }\n");
-    assert_eq!(errors.len(), 1, "Should report exactly one error");
-    assert_eq!(errors[0].message, "if expression requires else");
-}
-
-#[test]
-fn test_trailing_block_not_allowed_in_if_condition() {
-    let errors = compile_errors("if [1, 2].filter { it > 1 } {\n  val x = 1\n}\n");
-    assert_eq!(
-        errors[0].message,
-        "Trailing block is not allowed in a condition; wrap the call in parentheses"
-    );
-}
-
-#[test]
-fn test_trailing_block_not_allowed_in_while_condition() {
-    let errors = compile_errors("while [1, 2].filter { it > 1 } {\n  val x = 1\n}\n");
-    assert_eq!(
-        errors[0].message,
-        "Trailing block is not allowed in a condition; wrap the call in parentheses"
-    );
-}
-
-#[test]
-fn test_trailing_block_not_allowed_in_for_in_collection() {
-    let errors = compile_errors("for x in [1, 2].map { it } {\n  val y = 1\n}\n");
-    assert_eq!(
-        errors[0].message,
-        "Trailing block is not allowed in a condition; wrap the call in parentheses"
-    );
-}
-
-#[test]
-fn test_trailing_block_not_allowed_in_if_expression_condition() {
-    let errors = compile_errors("val v = if xs.filter { it > 1 }.isEmpty() { 1 } else { 2 }\n");
-    assert_eq!(
-        errors[0].message,
-        "Trailing block is not allowed in a condition; wrap the call in parentheses"
-    );
-}
-
-#[test]
-fn test_trailing_block_not_allowed_in_else_if_condition() {
-    let errors = compile_errors(
-        "if false {\n  val x = 1\n} else if [1].filter { it > 0 }.isEmpty() {\n  val y = 1\n}\n",
-    );
-    assert_eq!(
-        errors[0].message,
-        "Trailing block is not allowed in a condition; wrap the call in parentheses"
-    );
-}
-
-#[test]
 fn test_trailing_block_allowed_in_call_args_within_condition() {
     let mut parser =
         Parser::new("fn id(x) = x\nif id([1].filter { it > 0 }.isEmpty()) {\n  val y = 1\n}\n");
@@ -4288,24 +3397,6 @@ fn test_trailing_block_allowed_in_index_within_condition() {
     let mut parser = Parser::new("if [[1].filter { it > 0 }.isEmpty()][0] {\n  val y = 1\n}\n");
     let result = parser.parse();
     assert!(result.is_ok(), "{:?}", result.unwrap_err());
-}
-
-#[test]
-fn test_trailing_block_not_allowed_in_condition_before_and_and() {
-    let errors = compile_errors("if [1].filter { it > 0 }.isEmpty() && true {\n  val y = 1\n}\n");
-    assert_eq!(
-        errors[0].message,
-        "Trailing block is not allowed in a condition; wrap the call in parentheses"
-    );
-}
-
-#[test]
-fn test_trailing_block_not_allowed_in_condition_before_equal_equal() {
-    let errors = compile_errors("if [1].filter { it > 0 }.isEmpty() == true {\n  val y = 1\n}\n");
-    assert_eq!(
-        errors[0].message,
-        "Trailing block is not allowed in a condition; wrap the call in parentheses"
-    );
 }
 
 #[test]
@@ -4336,92 +3427,6 @@ fn test_parse_import_with_alias() {
     }
 }
 
-#[test]
-fn test_import_without_string_path_is_rejected() {
-    let errors = compile_errors("use utils\n");
-    assert_eq!(errors[0].message, "expected a string path after use");
-}
-
-#[test]
-fn test_import_alias_without_name_is_rejected() {
-    let errors = compile_errors("use \"a\" as\n");
-    assert_eq!(errors[0].message, "expected a name after as");
-}
-
-#[test]
-fn test_import_inside_function_is_rejected() {
-    let errors = compile_errors("fn f() {\n  use \"a\"\n}\n");
-    assert_eq!(errors[0].message, "use is only allowed at the top level");
-}
-
-#[test]
-fn test_import_recovery_reports_one_error_per_bad_statement() {
-    let errors = compile_errors("use utils\nuse 42\nuse \"a\" as\n");
-    let messages: Vec<&str> = errors.iter().map(|e| e.message.as_str()).collect();
-    assert_eq!(
-        messages,
-        vec![
-            "expected a string path after use",
-            "expected a string path after use",
-            "expected a name after as",
-        ]
-    );
-}
-
-#[test]
-fn test_import_after_bad_statement_on_same_line_is_reported() {
-    let errors = compile_errors("val 1 use 42\n");
-    let messages: Vec<&str> = errors.iter().map(|e| e.message.as_str()).collect();
-    assert_eq!(messages.len(), 2, "{messages:?}");
-    assert_eq!(messages[1], "expected a string path after use");
-}
-
-#[test]
-fn test_export_after_bad_statement_on_same_line_is_reported() {
-    let errors = compile_errors("val 1 pub print(1)\n");
-    let messages: Vec<&str> = errors.iter().map(|e| e.message.as_str()).collect();
-    assert_eq!(messages.len(), 2, "{messages:?}");
-    assert_eq!(
-        messages[1],
-        "pub must precede a fn, val, var, struct or enum"
-    );
-}
-
-#[test]
-fn test_import_recovery_inside_block_reports_import_error() {
-    let errors = compile_errors("fn f() {\n  var 1 use \"a\"\n}\n");
-    let messages: Vec<&str> = errors.iter().map(|e| e.message.as_str()).collect();
-    assert_eq!(messages.len(), 2, "{messages:?}");
-    assert_eq!(messages[0], "Expecting variable name.");
-    assert_eq!(messages[1], "use is only allowed at the top level");
-}
-
-#[test]
-fn test_import_after_unclosed_group_inside_block_is_reported() {
-    let errors = compile_errors("fn f() {\n  var x = (1 use \"a\"\n}\n");
-    let messages: Vec<&str> = errors.iter().map(|e| e.message.as_str()).collect();
-    assert!(
-        messages.contains(&"use is only allowed at the top level"),
-        "{messages:?}"
-    );
-}
-
-#[test]
-fn test_import_after_dangling_operator_is_not_an_operand() {
-    let errors = compile_errors("val x = 1 +\nuse \"a\"\n");
-    assert_eq!(errors.len(), 1, "{errors:?}");
-    assert_eq!(errors[0].message, "Expect expression");
-    assert_eq!(errors[0].location.line, 1);
-}
-
-#[test]
-fn test_export_after_dangling_operator_is_not_an_operand() {
-    let errors = compile_errors("val x = 1 +\npub val y = 2\n");
-    assert_eq!(errors.len(), 1, "{errors:?}");
-    assert_eq!(errors[0].message, "Expect expression");
-    assert_eq!(errors[0].location.line, 1);
-}
-
 fn parse_export(source: &str) -> Stmt {
     let mut parser = Parser::new(source);
     let mut stmts = parser.parse().unwrap();
@@ -4445,43 +3450,6 @@ fn test_parse_export_wraps_declaration() {
         parse_export("pub enum E { A }\n"),
         Stmt::Enum { .. }
     ));
-}
-
-#[test]
-fn test_export_before_non_declaration_is_rejected() {
-    let errors = compile_errors("pub print(1)\n");
-    assert_eq!(errors.len(), 1);
-    assert_eq!(
-        errors[0].message,
-        "pub must precede a fn, val, var, struct or enum"
-    );
-}
-
-#[test]
-fn test_export_before_impl_is_rejected() {
-    let errors = compile_errors("pub impl P {}\n");
-    assert_eq!(errors.len(), 1);
-    assert_eq!(
-        errors[0].message,
-        "pub must precede a fn, val, var, struct or enum"
-    );
-}
-
-#[test]
-fn test_export_destructuring_is_rejected() {
-    let errors = compile_errors("pub val (a, b) = pair\n");
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].message, "pub binds one name");
-    let errors = compile_errors("pub var (a, b) = pair\n");
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].message, "pub binds one name");
-}
-
-#[test]
-fn test_export_inside_block_is_rejected() {
-    let errors = compile_errors("if true {\n  pub val x = 1\n}\n");
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].message, "pub is only allowed at the top level");
 }
 
 fn parse_one(source: &str) -> Stmt {

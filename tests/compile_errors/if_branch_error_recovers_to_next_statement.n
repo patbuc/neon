@@ -1,0 +1,5 @@
+// Expected compile error: 3:25 E0006 Expect expression
+fn f() {
+    if (true) { val a = ) } else { val b = 2 }
+    val y = 1
+}

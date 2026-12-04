@@ -1,0 +1,2 @@
+// Expected compile error: 2:9 E0005 pub binds one name
+pub var (a, b) = pair

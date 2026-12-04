@@ -1,0 +1,4 @@
+// Expected compile error: 3:3 E0051 use is only allowed at the top level
+fn f() {
+  use "a"
+}

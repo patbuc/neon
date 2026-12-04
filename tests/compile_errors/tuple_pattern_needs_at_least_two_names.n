@@ -1,0 +1,2 @@
+// Expected compile error: 2:7 E0005 Tuple pattern needs at least two names
+val (a) = [1]
