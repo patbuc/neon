@@ -26,12 +26,22 @@ fn initial_state() -> Result<u64, String> {
     )
 }
 
+/// Establishes the generator state if no one has yet. Every function calls this first, so the
+/// browser build's seed error comes before any argument check.
+fn ensure_seeded() -> Result<u64, String> {
+    match STATE.get() {
+        Some(state) => Ok(state),
+        None => {
+            let state = initial_state()?;
+            STATE.set(Some(state));
+            Ok(state)
+        }
+    }
+}
+
 /// splitmix64: the next 64 random bits.
 fn next_u64() -> Result<u64, String> {
-    let state = match STATE.get() {
-        Some(state) => state,
-        None => initial_state()?,
-    };
+    let state = ensure_seeded()?;
     let state = state.wrapping_add(0x9E37_79B9_7F4A_7C15);
     STATE.set(Some(state));
 
@@ -84,12 +94,16 @@ pub fn native_random_seed(args: &[Value]) -> Result<Value, String> {
 /// Native implementation of random.int(lo, hi)
 /// Returns an Int with lo <= x < hi
 pub fn native_random_int(args: &[Value]) -> Result<Value, String> {
+    ensure_seeded()?;
     expect_args("int", args, 2)?;
     let (Value::Int(lo), Value::Int(hi)) = (&args[0], &args[1]) else {
+        let (name, bad) = match &args[0] {
+            Value::Int(_) => ("hi", &args[1]),
+            bad => ("lo", bad),
+        };
         return Err(format!(
-            "random.int: expected two integers, got {} and {}",
-            args[0].type_name(),
-            args[1].type_name()
+            "random.int: {} must be an integer, got {}",
+            name, bad
         ));
     };
     if lo >= hi {
@@ -107,6 +121,7 @@ pub fn native_random_int(args: &[Value]) -> Result<Value, String> {
 /// Native implementation of random.float()
 /// Returns a Number with 0 <= x < 1
 pub fn native_random_float(args: &[Value]) -> Result<Value, String> {
+    ensure_seeded()?;
     expect_args("float", args, 0)?;
     let bits = next_u64()? >> 11;
     Ok(Value::Number(bits as f64 / (1u64 << 53) as f64))
@@ -115,6 +130,7 @@ pub fn native_random_float(args: &[Value]) -> Result<Value, String> {
 /// Native implementation of random.choice(xs)
 /// Returns a random element of a non-empty Array
 pub fn native_random_choice(args: &[Value]) -> Result<Value, String> {
+    ensure_seeded()?;
     expect_args("choice", args, 1)?;
     let Value::Array(array) = &args[0] else {
         return Err(format!(
@@ -132,6 +148,7 @@ pub fn native_random_choice(args: &[Value]) -> Result<Value, String> {
 /// Native implementation of random.shuffle(xs)
 /// Shuffles an Array in place (Fisher-Yates) and returns it
 pub fn native_random_shuffle(args: &[Value]) -> Result<Value, String> {
+    ensure_seeded()?;
     expect_args("shuffle", args, 1)?;
     let Value::Array(array) = &args[0] else {
         return Err(format!(

@@ -1,14 +1,18 @@
 // Expected:
 // true
+// true
 
 use "std/random"
 
 random.seed(1)
 var ok = true
+var distinct = #{}
 for i in 0..1000 {
     val x = random.float()
     if x < 0 || x >= 1 {
         ok = false
     }
+    distinct.add(x)
 }
 print(ok)
+print(distinct.size() > 990)

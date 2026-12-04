@@ -3,7 +3,6 @@
 // true
 // true
 // 5
-// true
 
 use "std/random"
 
@@ -27,5 +26,4 @@ print(inRange)
 print(sawLo)
 print(sawHi)
 print(random.int(5, 6))
-val wide = random.int(-9223372036854775807 - 1, 9223372036854775807)
-print(wide >= -9223372036854775807 - 1)
+random.int(-9223372036854775807 - 1, 9223372036854775807)

@@ -9,6 +9,14 @@ fn random_errors() {
         ("random.choice(3)", "random.choice: expected an array"),
         ("random.shuffle(nil)", "random.shuffle: expected an array"),
         (
+            "random.int(1.5, 3)",
+            "random.int: lo must be an integer, got 1.5",
+        ),
+        (
+            "random.int(1, \"9\")",
+            "random.int: hi must be an integer, got 9",
+        ),
+        (
             "val f = random.int\nf(1)",
             "random.int: expects 2 arguments, got 1",
         ),
@@ -36,4 +44,20 @@ fn random_errors() {
             errors
         );
     }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn unseeded_int_uses_the_clock() {
+    // A fresh thread starts with no generator state.
+    std::thread::spawn(|| {
+        let mut vm = VirtualMachine::new();
+        let result = vm.interpret(
+            "use \"std/random\"\nval x = random.int(0, 10)\nrandom.choice(x >= 0 && x < 10 ? [1] : [])"
+                .to_string(),
+        );
+        assert_eq!(InterpretResult::Ok, result);
+    })
+    .join()
+    .unwrap();
 }
