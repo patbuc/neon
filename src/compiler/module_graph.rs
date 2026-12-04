@@ -2,7 +2,7 @@ use crate::common::SourceLocation;
 use crate::common::errors::{
     CompilationError, CompilationErrorKind, CompilationPhase, CompilationResult,
 };
-use crate::common::method_registry::{builtin_modules, has_native_rows};
+use crate::common::method_registry::builtin_modules;
 use crate::common::stdlib::neon_source;
 use crate::compiler::ast::{NodeId, Stmt};
 use crate::compiler::parser::Parser;
@@ -70,6 +70,7 @@ impl ModuleGraph {
             entry_path,
             entry_dir,
             entry_source.to_string(),
+            false,
             sources,
             &mut modules,
             &mut visited,
@@ -83,10 +84,12 @@ impl ModuleGraph {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn load(
     path: PathBuf,
     dir: Option<PathBuf>,
     source: String,
+    builtin: bool,
     sources: &mut HashMap<PathBuf, String>,
     modules: &mut Vec<Module>,
     visited: &mut HashSet<PathBuf>,
@@ -124,6 +127,7 @@ fn load(
                             builtin.clone(),
                             None,
                             std_source.to_string(),
+                            true,
                             sources,
                             modules,
                             visited,
@@ -176,6 +180,7 @@ fn load(
                     dependency.clone(),
                     dependency_dir,
                     dependency_source,
+                    false,
                     sources,
                     modules,
                     visited,
@@ -190,7 +195,6 @@ fn load(
     }
 
     stack.pop();
-    let builtin = path.to_str().is_some_and(has_native_rows);
     modules.push(Module {
         path,
         source,

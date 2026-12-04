@@ -480,33 +480,34 @@ fn loads_the_embedded_source_of_std_math_beside_its_rows() {
 
 #[test]
 fn std_sources_do_not_export_a_name_their_rows_do() {
-    use crate::common::method_registry::NATIVE_METHODS;
-    use crate::common::stdlib::{neon_source, neon_source_modules};
-    use crate::compiler::ast::Stmt;
-    use crate::compiler::parser::Parser;
+    use crate::common::stdlib::neon_source_modules;
+    use crate::compiler::Compiler;
+    use crate::compiler::exports::ExportTable;
+    use crate::compiler::global_env::GlobalEnv;
+    use std::collections::HashMap;
 
     for path in neon_source_modules() {
-        let source = neon_source(path).expect("listed module has a source");
-        let ast = Parser::new(source).parse().expect("std source parses");
-        let mut names = Vec::new();
-        for stmt in &ast {
-            let Stmt::Export { declaration, .. } = stmt else {
-                continue;
-            };
-            match declaration.as_ref() {
-                Stmt::Fn { name, .. } | Stmt::Struct { name, .. } | Stmt::Enum { name, .. } => {
-                    names.push(name.clone());
-                }
-                Stmt::Val { pattern, .. } | Stmt::Var { pattern, .. } => {
-                    names.extend(pattern.bindings().into_iter().map(|b| b.name.clone()));
-                }
-                _ => {}
-            }
-        }
-        for (module, name, _) in NATIVE_METHODS.iter() {
+        let mut sources = HashMap::new();
+        let graph = ModuleGraph::build_with_sources(
+            &format!("use \"{path}\"\n"),
+            EntryLocation::None,
+            &mut sources,
+        )
+        .expect("graph should build");
+        let (_, env, source_table) = Compiler::new()
+            .compile_unit(
+                &graph.modules()[0],
+                &GlobalEnv::default(),
+                &HashMap::new(),
+                None,
+            )
+            .expect("std source compiles");
+        let mut symbols = env.symbols.clone();
+        let rows = ExportTable::builtin(path, &mut symbols).expect("symbols fit");
+        for symbol in rows.symbols() {
             assert!(
-                *module != path || !names.contains(&name.to_string()),
-                "{path} exports '{name}' in both its source and its registry rows"
+                source_table.get(symbol).is_none(),
+                "{path} exports a name in both its source and its registry rows"
             );
         }
     }
