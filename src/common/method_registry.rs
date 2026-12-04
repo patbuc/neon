@@ -1999,11 +1999,6 @@ pub fn builtin_modules() -> Vec<&'static str> {
     paths
 }
 
-/// Whether the registry has rows for the `std/` module `path`.
-pub fn has_native_rows(path: &str) -> bool {
-    NATIVE_METHODS.iter().any(|(module, _, _)| *module == path)
-}
-
 /// The registry index of a static method, or None if there is no such
 /// static method.
 pub fn static_method_index(type_name: &str, method_name: &str) -> Option<usize> {

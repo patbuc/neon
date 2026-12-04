@@ -22,7 +22,7 @@ pub struct Module {
     pub dependencies: Vec<PathBuf>,
     /// The resolved path of each `Stmt::Import`, by its node id.
     pub imports: HashMap<NodeId, PathBuf>,
-    /// Whether the registry has rows for this module (a `std/` path).
+    /// Whether this is a `std/` module.
     pub builtin: bool,
     pub(crate) eof_location: SourceLocation,
     pub(crate) end_locations: HashMap<NodeId, SourceLocation>,
