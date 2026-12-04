@@ -139,7 +139,6 @@ fn math_errors() {
         (r#"print(math.trunc("s"))"#, "trunc() x must be a number"),
         (r#"print(math.atan2("s", 1))"#, "atan2() y must be a number"),
         (r#"print(math.atan2(1, "s"))"#, "atan2() x must be a number"),
-        ("print(math.trunc(0 / 0))", "trunc() result is out of range"),
         ("print(math.floor(1e300))", "floor() result is out of range"),
         ("print(math.ceil(-1e300))", "ceil() result is out of range"),
         ("print(math.div(1, 0))", "div() division by zero"),

@@ -68,8 +68,7 @@ pub fn native_math_ceil(args: &[Value]) -> Result<Value, String> {
     }
 }
 
-/// Defines a native `math.<name>(x)` that applies an `f64` method to an int or
-/// float and returns a float; domain errors give NaN or infinity as in IEEE 754.
+/// Defines a native `math.<name>(x)` that applies an `f64` method and returns a float.
 macro_rules! float_math_fn {
     ($fn_name:ident, $name:literal, $method:ident) => {
         pub fn $fn_name(args: &[Value]) -> Result<Value, String> {

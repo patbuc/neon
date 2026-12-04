@@ -12,6 +12,13 @@
 // 2
 // NaN
 // [0, 0]
+// 1.5707963267948966
+// 1.5574077246549023
+// 1.5707963267948966
+// 0.7853981633974483
+// 0.8414709848078965
+// 1
+// 2.718281828459045
 
 use "std/math"
 
@@ -28,3 +35,10 @@ print(math.log2(8))
 print(math.log10(100))
 print(math.log(-1))
 print([0, 0.0].map(math.sin))
+print(math.atan2(1, 0))
+print(math.tan(1))
+print(math.asin(1))
+print(math.atan(1))
+print(math.sin(1))
+print(math.log(math.E))
+print(math.exp(1))
