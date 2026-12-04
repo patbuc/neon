@@ -1,4 +1,7 @@
 use crate::common::method_registry::NATIVE_METHODS;
+use crate::common::stdlib::{neon_source, neon_source_modules};
+use crate::compiler::ast::Stmt;
+use crate::compiler::parser::Parser;
 use std::collections::BTreeSet;
 
 const UNDOCUMENTED: &[(&str, &str)] = &[
@@ -200,14 +203,43 @@ fn section_body<'a>(text: &'a str, start_heading: &str) -> &'a str {
     }
 }
 
+fn source_exports(module: &str, source: &str) -> BTreeSet<(String, String)> {
+    let ast = Parser::new(source)
+        .parse()
+        .unwrap_or_else(|_| panic!("{module} source does not parse"));
+    let mut names = BTreeSet::new();
+    for stmt in &ast {
+        let Stmt::Export { declaration, .. } = stmt else {
+            continue;
+        };
+        match declaration.as_ref() {
+            Stmt::Fn { name, .. } | Stmt::Struct { name, .. } | Stmt::Enum { name, .. } => {
+                names.insert((module.to_string(), name.clone()));
+            }
+            Stmt::Val { pattern, .. } | Stmt::Var { pattern, .. } => {
+                for binding in pattern.bindings() {
+                    names.insert((module.to_string(), binding.name.clone()));
+                }
+            }
+            _ => {}
+        }
+    }
+    names
+}
+
 fn registry_methods() -> BTreeSet<(String, String)> {
-    NATIVE_METHODS
+    let mut methods: BTreeSet<_> = NATIVE_METHODS
         .iter()
         .filter(|(type_name, method_name, _)| {
             !type_name.is_empty() && !UNDOCUMENTED.contains(&(*type_name, *method_name))
         })
         .map(|(type_name, method_name, _)| (type_name.to_string(), method_name.to_string()))
-        .collect()
+        .collect();
+    for module in neon_source_modules() {
+        let source = neon_source(module).expect("module listed by neon_source_modules");
+        methods.extend(source_exports(module, source));
+    }
+    methods
 }
 
 fn diff(
@@ -278,6 +310,14 @@ fn reference_method_not_in_registry() {
             "docs/reference.md: Array.wrapped not in registry",
         ]
     );
+}
+
+#[test]
+fn neon_source_export_missing_from_doc() {
+    let exports = source_exports("std/math", "pub val PI = 3\nval hidden = 1\n");
+    assert_eq!(exports.len(), 1);
+    let mismatches = diff("docs/reference.md", &BTreeSet::new(), &exports);
+    assert_eq!(mismatches, vec!["docs/reference.md: std/math.PI missing"]);
 }
 
 #[test]
