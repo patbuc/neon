@@ -4,6 +4,8 @@
 // [1, 2, 3]
 // caught boom 3
 // caught deep 3
+// caught boom 4 12
+// 8
 // 0 30 202
 // 5
 // 5
@@ -63,6 +65,21 @@ fn catches() {
     }
 }
 catches()
+
+fn callback_throws() {
+    val keep = 4
+    val seen = 10 + [1, 2].size()
+    try {
+        val z = keep + [1, 2].map { boom() }.size()
+        print(z)
+    } catch (e) {
+        val msg = "caught ${e} ${keep} ${seen}"
+        print(msg)
+    }
+    val after = keep * 2
+    print(after)
+}
+callback_throws()
 
 fn counter() {
     var total = 0

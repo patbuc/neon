@@ -115,7 +115,7 @@ fn statements_run_after_a_runtime_error_line() {
     );
     assert_eq!(
         InterpretResult::RuntimeError,
-        vm.interpret_line("x = 5\nprint(a.size() + true)".to_string())
+        vm.interpret_line("x = 5\nval c = [x, 7]\nprint(a.size() + true)".to_string())
     );
     assert_eq!(
         InterpretResult::Ok,
@@ -123,9 +123,13 @@ fn statements_run_after_a_runtime_error_line() {
     );
     assert_eq!(
         InterpretResult::Ok,
-        vm.interpret_line("for i in 0..3 {\n    x += i\n}\nprint(x)".to_string())
+        vm.interpret_line("val c = [x, 8]\nval d = c[1] + b\nprint(d)".to_string())
     );
-    assert_eq!("8\n9", vm.get_output());
+    assert_eq!(
+        InterpretResult::Ok,
+        vm.interpret_line("for i in 0..3 {\n    x += i\n}\nprint(x + c[0] + d)".to_string())
+    );
+    assert_eq!("8\n16\n31", vm.get_output());
 }
 
 #[test]
