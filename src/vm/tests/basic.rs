@@ -1,8 +1,9 @@
 use crate::common::opcodes::OpCode;
-use crate::common::{Chunk, Value};
+use crate::common::{Chunk, ObjClosure, ObjFunction, Value};
 use crate::vm::{InterpretResult, VirtualMachine};
 use crate::{as_number, number};
 use std::assert_eq;
+use std::rc::Rc;
 
 #[test]
 fn can_create_vm() {
@@ -2098,13 +2099,62 @@ fn panics_on_wrong_statement_height() {
 #[cfg(debug_assertions)]
 #[test]
 #[should_panic(
-    expected = "stack height mismatch in chunk 'leak' at instruction 0: expected 0, found 1"
+    expected = "stack height mismatch in chunk 'leak' at instruction 1: expected 1, found 2"
 )]
 fn panics_when_loop_body_leaks_a_slot() {
     let mut chunk = Chunk::new("leak");
-    chunk.stack_height_marks.push((0, 0));
+    let zero = chunk.add_constant(Value::Int(0));
+    let one = chunk.add_constant(Value::Int(1));
+    let limit = chunk.add_constant(Value::Int(3));
+    chunk.write_indexed(OpCode::Constant, zero, 1, 1);
+    let loop_start = chunk.instruction_count() as u32;
+    chunk.stack_height_marks.push((loop_start as usize, 1));
+    chunk.write_indexed(OpCode::GetLocal, 0, 1, 1);
+    chunk.write_indexed(OpCode::Constant, limit, 1, 1);
+    chunk.write_op_code(OpCode::Less, 1, 1);
+    let exit = chunk.emit_jump(OpCode::PopJumpIfFalse, 1, 1);
     chunk.write_op_code(OpCode::Nil, 1, 1);
-    chunk.emit_loop(0, 1, 1);
+    chunk.write_indexed(OpCode::GetLocal, 0, 1, 1);
+    chunk.write_indexed(OpCode::Constant, one, 1, 1);
+    chunk.write_op_code(OpCode::Add, 1, 1);
+    chunk.write_indexed(OpCode::SetLocal, 0, 1, 1);
+    chunk.write_op_code(OpCode::Pop, 1, 1);
+    chunk.emit_loop(loop_start, 1, 1);
+    chunk.patch_jump(exit);
+    chunk.write_op_code(OpCode::Return, 1, 1);
+
+    VirtualMachine::new().run_chunk(chunk);
+}
+
+#[cfg(debug_assertions)]
+#[test]
+#[should_panic(
+    expected = "stack height mismatch in chunk 'under' at instruction 1: expected 0, found -1"
+)]
+fn panics_when_frame_pops_below_its_base() {
+    let mut inner = Chunk::new("under");
+    inner.write_op_code(OpCode::Pop, 1, 1);
+    inner.stack_height_marks.push((inner.instructions.len(), 0));
+    inner.write_op_code(OpCode::Return, 1, 1);
+    inner.decode();
+    let function = Rc::new(ObjFunction {
+        name: "under".to_string(),
+        arity: 0,
+        chunk: Rc::new(inner),
+        is_generator: false,
+        ignores_extra_args: false,
+    });
+    let closure = Value::Closure(Rc::new(ObjClosure {
+        function,
+        upvalues: Vec::new(),
+    }));
+
+    let mut chunk = Chunk::new("main");
+    let callee = chunk.add_constant(closure);
+    chunk.write_indexed(OpCode::Constant, callee, 1, 1);
+    chunk.write_op_code(OpCode::Call, 1, 1);
+    chunk.instructions.push(0);
+    chunk.write_op_code(OpCode::Return, 1, 1);
 
     VirtualMachine::new().run_chunk(chunk);
 }

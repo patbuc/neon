@@ -321,9 +321,9 @@ impl VirtualMachine {
 
             #[cfg(debug_assertions)]
             if let Some(expected) = self.chunk.expected_stack_height(self.ip) {
-                let actual = self.stack.len() - self.frame_base;
+                let actual = self.stack.len() as isize - self.frame_base as isize;
                 assert!(
-                    actual == expected as usize,
+                    actual == expected as isize,
                     "stack height mismatch in chunk '{}' at instruction {}: expected {}, found {}",
                     self.chunk.name,
                     self.ip,
