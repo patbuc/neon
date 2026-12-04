@@ -31,12 +31,12 @@ impl Vector {
         self.items[self.firstIdx - 1]
     }
 
-    fn remove(self, obj) {
+    fn remove(self, obj, same) {
         val kept = []
         var found = false
         for i in self.firstIdx..self.items.size() {
             val it = self.items[i]
-            if sameConstraint(it, obj) {
+            if same(it, obj) {
                 found = true
             } else {
                 kept.push(it)
@@ -184,17 +184,6 @@ impl Planner {
             }
         }
         plan
-    }
-
-    fn propagateFrom(self, v) {
-        val todo = Vector()
-        addConstraintsConsumingTo(v, todo)
-
-        while !todo.isEmpty() {
-            val c = todo.removeFirst()
-            c.execute()
-            addConstraintsConsumingTo(c.getOutput(), todo)
-        }
     }
 
     fn addPropagate(self, c, mark) {
@@ -370,20 +359,17 @@ val weakDefaultSym = Sym(6)
 val absoluteWeakestSym = Sym(7)
 
 struct Strength {
-    val symbolicValue
     val arithmeticValue
 }
 
 impl Strength {
-    fn new(strengthSym) = Strength(strengthSym, strengthTable[strengthSym.hash])
+    fn new(strengthSym) = Strength(strengthTable[strengthSym.hash])
 
     fn sameAs(self, s) = self.arithmeticValue == s.arithmeticValue
 
     fn stronger(self, s) = self.arithmeticValue < s.arithmeticValue
 
     fn weaker(self, s) = self.arithmeticValue > s.arithmeticValue
-
-    fn strongest(self, s) = s.stronger(self) ? s : self
 
     fn weakest(self, s) = s.weaker(self) ? s : self
 
@@ -853,7 +839,7 @@ impl Variable {
     }
 
     fn removeConstraint(self, c) {
-        self.constraints.remove(c)
+        self.constraints.remove(c, sameConstraint)
         if sameConstraint(self.determinedBy, c) {
             self.determinedBy = nil
         }

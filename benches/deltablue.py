@@ -144,15 +144,6 @@ class _Planner:
                 self._add_constraints_consuming_to(c.get_output(), todo)
         return plan
 
-    def propagate_from(self, v):
-        todo = _Vector()
-        self._add_constraints_consuming_to(v, todo)
-
-        while not todo.is_empty():
-            c = todo.remove_first()
-            c.execute()
-            self._add_constraints_consuming_to(c.get_output(), todo)
-
     @staticmethod
     def _add_constraints_consuming_to(v, coll):
         determining_c = v.determined_by
@@ -315,7 +306,6 @@ _ABSOLUTE_WEAKEST = _Sym(7)
 
 class _Strength:
     def __init__(self, strength_sym):
-        self._symbolic_value = strength_sym
         self.arithmetic_value = _strength_table[strength_sym.custom_hash()]
 
     def same_as(self, s):
@@ -326,9 +316,6 @@ class _Strength:
 
     def weaker(self, s):
         return self.arithmetic_value > s.arithmetic_value
-
-    def strongest(self, s):
-        return s if s.stronger(self) else self
 
     def weakest(self, s):
         return s if s.weaker(self) else self
