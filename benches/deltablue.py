@@ -16,12 +16,6 @@ class _Vector:
         for i in range(self._first_idx, len(self._items)):
             fn(self._items[i])
 
-    def has_some(self, fn):
-        for i in range(self._first_idx, len(self._items)):
-            if fn(self._items[i]):
-                return True
-        return False
-
     def at(self, idx):
         return self._items[idx]
 
