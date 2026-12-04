@@ -3,11 +3,11 @@
 // [2, 4]
 // [1, 2, 3]
 // caught boom 3
-// caught deep 4
-// 0 30 3
-// 6
+// caught deep 3
+// 0 30 202
 // 5
-// 100000
+// 5
+// 0
 
 fn mapped() {
     val base = 1
@@ -58,7 +58,7 @@ fn catches() {
         val y = 1 + thrower(3)
         print(y)
     } catch (e) {
-        val msg = "caught ${e} 4"
+        val msg = "caught ${e} ${keep}"
         print(msg)
     }
 }
@@ -69,9 +69,13 @@ fn counter() {
     for i in 0..4 {
         try {
             yield i * 10
+            if i % 2 == 1 {
+                throw "odd"
+            }
             total += i
         } catch (e) {
-            total = 0
+            val bump = 100
+            total += bump
         }
     }
     yield total
@@ -82,8 +86,9 @@ fn gen_loop() {
     val first = g.next()
     g.next()
     g.next()
-    val third = g.next()
-    print(first, third, 3)
+    val fourth = g.next()
+    val last = g.next()
+    print(first, fourth, last)
 }
 gen_loop()
 
@@ -93,7 +98,7 @@ fn summed() {
         s += 1
         val t = v + 1
     }
-    s - 4 + 6 - 1
+    s
 }
 print(summed())
 
@@ -116,5 +121,4 @@ fn tail_loop(n) {
     }
     tail_loop(n - 1)
 }
-tail_loop(100000)
-print(100000)
+print(tail_loop(100000))
