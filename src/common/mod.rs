@@ -62,6 +62,14 @@ pub struct Chunk {
     /// instruction, by instruction index, in index order.
     pub(crate) fused_field_lines: Vec<(u32, Option<LineInfo>)>,
     pub(crate) closure_upvalues: Vec<(bool, u16)>,
+    /// Codegen's expected stack height where a statement starts, as
+    /// `(byte offset, height)`, in offset order.
+    #[cfg(debug_assertions)]
+    pub(crate) stack_height_marks: Vec<(usize, u32)>,
+    /// The expected stack height at each decoded instruction where a
+    /// statement starts.
+    #[cfg(debug_assertions)]
+    pub(crate) stack_heights: Vec<Option<u32>>,
     /// Field, method, and type names interned during semantic analysis,
     /// indexed by symbol id. Shared by every chunk of one compile.
     pub symbols: Rc<[Rc<str>]>,

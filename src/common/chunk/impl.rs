@@ -13,6 +13,10 @@ impl Chunk {
             instr_lines: Vec::new(),
             fused_field_lines: Vec::new(),
             closure_upvalues: Vec::new(),
+            #[cfg(debug_assertions)]
+            stack_height_marks: Vec::new(),
+            #[cfg(debug_assertions)]
+            stack_heights: Vec::new(),
             symbols: Rc::from(Vec::new()),
             file: None,
         }

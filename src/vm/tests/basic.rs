@@ -1,8 +1,9 @@
 use crate::common::opcodes::OpCode;
-use crate::common::{Chunk, Value};
+use crate::common::{Chunk, ObjClosure, ObjFunction, Value};
 use crate::vm::{InterpretResult, VirtualMachine};
 use crate::{as_number, number};
 use std::assert_eq;
+use std::rc::Rc;
 
 #[test]
 fn can_create_vm() {
@@ -1275,244 +1276,6 @@ fn test_multiple_continues_in_loop() {
 }
 
 #[test]
-fn test_loop_body_local_does_not_grow_stack() {
-    fn stack_len_after_loop(iterations: i64, body: &str) -> usize {
-        let program = format!(
-            r#"
-            var i = 0
-            while (i < {iterations}) {{
-                {body}
-            }}
-            "#
-        );
-
-        let mut vm = VirtualMachine::new();
-        let result = vm.interpret(program);
-        assert_eq!(InterpretResult::Ok, result);
-        vm.stack.len()
-    }
-
-    // 0 iterations gives the stack depth the loop started at, since the
-    // condition is false immediately.
-    let body = "val temp = i * 2\nval doubled = temp * 2\ni = i + 1";
-    assert_eq!(
-        stack_len_after_loop(0, body),
-        stack_len_after_loop(1000, body)
-    );
-}
-
-#[test]
-fn test_field_compound_assign_does_not_grow_stack() {
-    fn stack_len_after_loop(iterations: i64) -> usize {
-        let program = format!(
-            r#"
-            struct Box {{
-                var n
-            }}
-            val o = Box(0)
-            var i = 0
-            while (i < {iterations}) {{
-                o.n += 1
-                i = i + 1
-            }}
-            "#
-        );
-
-        let mut vm = VirtualMachine::new();
-        let result = vm.interpret(program);
-        assert_eq!(InterpretResult::Ok, result);
-        vm.stack.len()
-    }
-
-    assert_eq!(stack_len_after_loop(0), stack_len_after_loop(1000));
-}
-
-#[test]
-fn test_index_compound_assign_does_not_grow_stack() {
-    fn stack_len_after_loop(iterations: i64) -> usize {
-        let program = format!(
-            r#"
-            val a = [0]
-            var i = 0
-            while (i < {iterations}) {{
-                a[0] += 1
-                i = i + 1
-            }}
-            "#
-        );
-
-        let mut vm = VirtualMachine::new();
-        let result = vm.interpret(program);
-        assert_eq!(InterpretResult::Ok, result);
-        vm.stack.len()
-    }
-
-    assert_eq!(stack_len_after_loop(0), stack_len_after_loop(1000));
-}
-
-#[test]
-fn test_for_in_break_does_not_grow_stack() {
-    fn stack_len_after_loop(iterations: i64) -> usize {
-        let program = format!(
-            r#"
-            var outer = 0
-            while (outer < {iterations}) {{
-                for x in [1, 2, 3] {{
-                    val temp = x * 2
-                    if (temp == 4) {{
-                        break
-                    }}
-                }}
-                outer = outer + 1
-            }}
-            "#
-        );
-
-        let mut vm = VirtualMachine::new();
-        let result = vm.interpret(program);
-        assert_eq!(InterpretResult::Ok, result);
-        vm.stack.len()
-    }
-
-    assert_eq!(stack_len_after_loop(0), stack_len_after_loop(1000));
-}
-
-#[test]
-fn test_for_in_continue_does_not_grow_stack() {
-    fn stack_len_after_loop(count: i64) -> usize {
-        let program = format!(
-            r#"
-            for i in 0..{count} {{
-                val temp = i * 2
-                continue
-            }}
-            "#
-        );
-
-        let mut vm = VirtualMachine::new();
-        let result = vm.interpret(program);
-        assert_eq!(InterpretResult::Ok, result);
-        vm.stack.len()
-    }
-
-    assert_eq!(stack_len_after_loop(0), stack_len_after_loop(1000));
-}
-
-#[test]
-fn test_for_in_closure_capture_does_not_grow_stack() {
-    fn stack_len_after_loop(iterations: i64, body: &str) -> usize {
-        let program = format!(
-            r#"
-            var fns = []
-            for i in 0..{iterations} {{
-                {body}
-            }}
-            "#
-        );
-
-        let mut vm = VirtualMachine::new();
-        let result = vm.interpret(program);
-        assert_eq!(InterpretResult::Ok, result);
-        vm.stack.len()
-    }
-
-    let capture_body = "fns.push(fn() { return i })";
-    assert_eq!(
-        stack_len_after_loop(0, capture_body),
-        stack_len_after_loop(1000, capture_body)
-    );
-
-    let capture_then_continue_body = "fns.push(fn() { return i })\ncontinue";
-    assert_eq!(
-        stack_len_after_loop(0, capture_then_continue_body),
-        stack_len_after_loop(1000, capture_then_continue_body)
-    );
-}
-
-#[test]
-fn test_while_break_from_block_does_not_grow_stack() {
-    fn stack_len_after_loop(iterations: i64) -> usize {
-        let program = format!(
-            r#"
-            var outer = 0
-            while (outer < {iterations}) {{
-                var i = 0
-                while (i < 10) {{
-                    val temp = i * 2
-                    if (temp == 4) {{
-                        break
-                    }}
-                    i = i + 1
-                }}
-                outer = outer + 1
-            }}
-            "#
-        );
-
-        let mut vm = VirtualMachine::new();
-        let result = vm.interpret(program);
-        assert_eq!(InterpretResult::Ok, result);
-        vm.stack.len()
-    }
-
-    assert_eq!(stack_len_after_loop(0), stack_len_after_loop(1000));
-}
-
-#[test]
-fn test_while_continue_from_block_does_not_grow_stack() {
-    fn stack_len_after_loop(iterations: i64) -> usize {
-        let program = format!(
-            r#"
-            var outer = 0
-            while (outer < {iterations}) {{
-                var i = 0
-                while (i < 5) {{
-                    val temp = i * 2
-                    i = i + 1
-                    if (temp >= 0) {{
-                        continue
-                    }}
-                }}
-                outer = outer + 1
-            }}
-            "#
-        );
-
-        let mut vm = VirtualMachine::new();
-        let result = vm.interpret(program);
-        assert_eq!(InterpretResult::Ok, result);
-        vm.stack.len()
-    }
-
-    assert_eq!(stack_len_after_loop(0), stack_len_after_loop(1000));
-}
-
-#[test]
-fn test_statement_position_match_in_loop_does_not_grow_stack() {
-    fn stack_len_after_loop(iterations: i64) -> usize {
-        let program = format!(
-            r#"
-            var i = 0
-            while (i < {iterations}) {{
-                match i % 2 {{
-                    0 -> print("even")
-                    _ -> print("odd")
-                }}
-                i = i + 1
-            }}
-            "#
-        );
-
-        let mut vm = VirtualMachine::new();
-        let result = vm.interpret(program);
-        assert_eq!(InterpretResult::Ok, result);
-        vm.stack.len()
-    }
-
-    assert_eq!(stack_len_after_loop(0), stack_len_after_loop(1000));
-}
-
-#[test]
 fn test_reset_recovers_for_in_after_runtime_error() {
     let mut vm = VirtualMachine::new();
 
@@ -2078,4 +1841,96 @@ fn struct_methods_live_on_the_struct() {
         .expect("struct value on the stack");
     assert_eq!(1, point.methods.borrow().len());
     assert!(vm.builtin_methods.iter().all(|methods| methods.is_empty()));
+}
+
+#[cfg(debug_assertions)]
+#[test]
+#[should_panic(
+    expected = "stack height mismatch in chunk 'wrong' at instruction 1: expected 3, found 1"
+)]
+fn panics_on_wrong_statement_height() {
+    let mut chunk = Chunk::new("wrong");
+    chunk.write_op_code(OpCode::Nil, 1, 1);
+    chunk.stack_height_marks.push((chunk.instructions.len(), 3));
+    chunk.write_op_code(OpCode::Pop, 1, 1);
+    chunk.write_op_code(OpCode::Return, 1, 1);
+
+    VirtualMachine::new().run_chunk(chunk);
+}
+
+#[cfg(debug_assertions)]
+#[test]
+#[should_panic(
+    expected = "stack height mismatch in chunk 'leak' at instruction 1: expected 1, found 2"
+)]
+fn panics_when_loop_body_leaks_a_slot() {
+    let mut chunk = Chunk::new("leak");
+    let zero = chunk.add_constant(Value::Int(0));
+    let one = chunk.add_constant(Value::Int(1));
+    let limit = chunk.add_constant(Value::Int(3));
+    chunk.write_indexed(OpCode::Constant, zero, 1, 1);
+    let loop_start = chunk.instruction_count() as u32;
+    chunk.stack_height_marks.push((loop_start as usize, 1));
+    chunk.write_indexed(OpCode::GetLocal, 0, 1, 1);
+    chunk.write_indexed(OpCode::Constant, limit, 1, 1);
+    chunk.write_op_code(OpCode::Less, 1, 1);
+    let exit = chunk.emit_jump(OpCode::PopJumpIfFalse, 1, 1);
+    chunk.write_op_code(OpCode::Nil, 1, 1);
+    chunk.write_indexed(OpCode::GetLocal, 0, 1, 1);
+    chunk.write_indexed(OpCode::Constant, one, 1, 1);
+    chunk.write_op_code(OpCode::Add, 1, 1);
+    chunk.write_indexed(OpCode::SetLocal, 0, 1, 1);
+    chunk.write_op_code(OpCode::Pop, 1, 1);
+    chunk.emit_loop(loop_start, 1, 1);
+    chunk.patch_jump(exit);
+    chunk.write_op_code(OpCode::Return, 1, 1);
+
+    VirtualMachine::new().run_chunk(chunk);
+}
+
+#[cfg(debug_assertions)]
+#[test]
+#[should_panic(
+    expected = "stack height mismatch in chunk 'under' at instruction 1: expected 0, found -1"
+)]
+fn panics_when_frame_pops_below_its_base() {
+    let mut inner = Chunk::new("under");
+    inner.write_op_code(OpCode::Pop, 1, 1);
+    inner.stack_height_marks.push((inner.instructions.len(), 0));
+    inner.write_op_code(OpCode::Return, 1, 1);
+    inner.decode();
+    let function = Rc::new(ObjFunction {
+        name: "under".to_string(),
+        arity: 0,
+        chunk: Rc::new(inner),
+        is_generator: false,
+        ignores_extra_args: false,
+    });
+    let closure = Value::Closure(Rc::new(ObjClosure {
+        function,
+        upvalues: Vec::new(),
+    }));
+
+    let mut chunk = Chunk::new("main");
+    let callee = chunk.add_constant(closure);
+    chunk.write_indexed(OpCode::Constant, callee, 1, 1);
+    chunk.write_op_code(OpCode::Call, 1, 1);
+    chunk.instructions.push(0);
+    chunk.write_op_code(OpCode::Return, 1, 1);
+
+    VirtualMachine::new().run_chunk(chunk);
+}
+
+#[cfg(debug_assertions)]
+#[test]
+#[should_panic(
+    expected = "stack height mismatch in chunk 'end' at instruction 1: expected 0, found 1"
+)]
+fn checks_height_at_script_return() {
+    let mut chunk = Chunk::new("end");
+    chunk.write_op_code(OpCode::Nil, 1, 1);
+    chunk.stack_height_marks.push((chunk.instructions.len(), 0));
+    chunk.write_op_code(OpCode::Return, 1, 1);
+
+    VirtualMachine::new().run_chunk(chunk);
 }

@@ -1,0 +1,141 @@
+// Expected:
+// [3, 5, 7]
+// [2, 4]
+// [1, 2, 3]
+// caught boom 3
+// caught deep 3
+// caught boom 4 12
+// 8
+// 0 30 202
+// 5
+// 5
+// 0
+
+fn mapped() {
+    val base = 1
+    val r = [1, 2, 3].map { x ->
+        val a = x * 2
+        val b = a + base
+        b
+    }
+    print(r)
+    r
+}
+mapped()
+
+val evens = [1, 2, 3, 4].filter { x ->
+    val m = x % 2
+    m == 0
+}
+print(evens)
+
+val sorted = [3, 1, 2].sort(fn(a, b) {
+    val d = a - b
+    d
+})
+print(sorted)
+
+fn thrower(n) {
+    if n == 0 {
+        throw "deep"
+    }
+    thrower(n - 1)
+    0
+}
+
+fn boom() {
+    throw "boom"
+}
+
+fn catches() {
+    val keep = 3
+    try {
+        val x = [1, 2].map { it * 2 }.size() + boom()
+        print(x)
+    } catch (e) {
+        val msg = "caught ${e} ${keep}"
+        print(msg)
+    }
+    try {
+        val y = 1 + thrower(3)
+        print(y)
+    } catch (e) {
+        val msg = "caught ${e} ${keep}"
+        print(msg)
+    }
+}
+catches()
+
+fn callback_throws() {
+    val keep = 4
+    val seen = 10 + [1, 2].size()
+    try {
+        val z = keep + [1, 2].map { boom() }.size()
+        print(z)
+    } catch (e) {
+        val msg = "caught ${e} ${keep} ${seen}"
+        print(msg)
+    }
+    val after = keep * 2
+    print(after)
+}
+callback_throws()
+
+fn counter() {
+    var total = 0
+    for i in 0..4 {
+        try {
+            yield i * 10
+            if i % 2 == 1 {
+                throw "odd"
+            }
+            total += i
+        } catch (e) {
+            val bump = 100
+            total += bump
+        }
+    }
+    yield total
+}
+
+fn gen_loop() {
+    val g = counter()
+    val first = g.next()
+    g.next()
+    g.next()
+    val fourth = g.next()
+    val last = g.next()
+    print(first, fourth, last)
+}
+gen_loop()
+
+fn summed() {
+    var s = 0
+    for v in counter() {
+        s += 1
+        val t = v + 1
+    }
+    s
+}
+print(summed())
+
+fn count_down(n, acc) {
+    val next = n - 1
+    if n == 0 {
+        return acc
+    }
+    count_down(next, acc + 1)
+}
+print(count_down(5, 0))
+
+fn tail_loop(n) {
+    var i = 0
+    while i < 3 {
+        i += 1
+    }
+    if n == 0 {
+        return 0
+    }
+    tail_loop(n - 1)
+}
+print(tail_loop(100000))

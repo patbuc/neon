@@ -1259,3 +1259,35 @@ fn a_local_in_slot_256_or_above_decodes_to_the_constant_compare_jump_without_the
         assert_eq!(expected, chunk.code, "slot {slot}");
     }
 }
+
+#[cfg(debug_assertions)]
+fn set_local_then_pop(marked: bool) -> Chunk {
+    let mut chunk = Chunk::new("fused");
+    chunk.write_op_code(OpCode::Nil, 1, 1);
+    chunk.write_indexed(OpCode::SetLocal, 0, 1, 1);
+    if marked {
+        chunk.stack_height_marks.push((chunk.instructions.len(), 7));
+    }
+    chunk.write_op_code(OpCode::Pop, 2, 1);
+    if marked {
+        chunk.stack_height_marks.push((chunk.instructions.len(), 3));
+    }
+    chunk.write_op_code(OpCode::Return, 3, 1);
+    chunk.decode();
+    chunk
+}
+
+#[cfg(debug_assertions)]
+#[test]
+fn stack_height_inside_fused_instruction_is_dropped() {
+    let marked = set_local_then_pop(true);
+    let unmarked = set_local_then_pop(false);
+
+    assert_eq!(unmarked.code, marked.code);
+    assert_eq!(
+        vec![Instr::Nil, Instr::StoreLocal(0), Instr::Return],
+        marked.code
+    );
+    assert_eq!(None, marked.expected_stack_height(1));
+    assert_eq!(Some(3), marked.expected_stack_height(2));
+}

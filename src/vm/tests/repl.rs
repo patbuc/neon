@@ -107,6 +107,32 @@ fn runtime_error_rollback() {
 }
 
 #[test]
+fn statements_run_after_a_runtime_error_line() {
+    let mut vm = VirtualMachine::new();
+    assert_eq!(
+        InterpretResult::Ok,
+        vm.interpret_line("var x = 1\nval a = [1, 2]".to_string())
+    );
+    assert_eq!(
+        InterpretResult::RuntimeError,
+        vm.interpret_line("x = 5\nval c = [x, 7]\nprint(a.size() + true)".to_string())
+    );
+    assert_eq!(
+        InterpretResult::Ok,
+        vm.interpret_line("x += 1\nval b = x + a.size()\nprint(b)".to_string())
+    );
+    assert_eq!(
+        InterpretResult::Ok,
+        vm.interpret_line("val c = [x, 8]\nval d = c[1] + b\nprint(d)".to_string())
+    );
+    assert_eq!(
+        InterpretResult::Ok,
+        vm.interpret_line("for i in 0..3 {\n    x += i\n}\nprint(x + c[0] + d)".to_string())
+    );
+    assert_eq!("8\n16\n31", vm.get_output());
+}
+
+#[test]
 fn earlier_assignment_kept() {
     let mut vm = VirtualMachine::new();
     assert_eq!(

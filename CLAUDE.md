@@ -263,6 +263,9 @@ enforces these edges in `cargo test`.
 - Main execution loop dispatches on `Chunk.code`, the chunk's bytes decoded once into `Instr` values
   (`src/common/chunk/decode.rs`) when it becomes immutable; `ip` is an index into it
 - Call frame stack for function calls (`src/vm/functions.rs`)
+- In a debug build, `run_loop` compares `stack.len() - frame_base` with `Chunk::expected_stack_height(ip)`, the height
+  codegen recorded where a statement starts, and panics naming the chunk, instruction index and both heights on a
+  mismatch. Release builds have no table and no check
 - The running frame's `ip` and chunk live in `VirtualMachine.ip`/`chunk`; `CallFrame.ip` is only current for the
   frames below the top (`push_frame`/`pop_frame` save and restore it)
 - `TailCall`/`TailInvoke` reuse the running frame for a call in tail position (codegen emits them there), so tail
@@ -288,6 +291,10 @@ enforces these edges in `cargo test`.
   `Add`/`Subtract`/`Multiply`/`Modulo` becomes `GetLocal<Op>Constant`, and that followed by a `StoreLocal` of the same
   slot becomes `IncrementLocal`; no part of a fusion may be a jump target. A `*LocalField` keeps the operator's
   location in `instr_lines` and the field read's in `fused_field_lines`, which it uses when the field read fails
+- In a debug build, codegen records the expected stack height where each statement starts (`generate_stmt`) and at the
+  script's final return in `Chunk.stack_height_marks`, and `Chunk::decode` turns them into `Chunk.stack_heights`, one
+  optional entry per decoded instruction (`expected_stack_height`). A statement that starts inside a fused instruction
+  has no entry, and the marks never stop a fusion. Release builds have neither field
 - Constants pool stores literals referenced by index
 - `LineInfo { ip, line, column }` maps instruction offsets to source line/column for error reporting;
   runtime errors and call-trace frames also name `Chunk.file` when it is set (errors in REPL lines and in-process

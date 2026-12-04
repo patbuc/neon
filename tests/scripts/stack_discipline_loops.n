@@ -1,0 +1,190 @@
+// Expected:
+// 1000
+// 1000
+// 1000
+// 1000
+// 1000
+// 1000
+// 1000
+// 1000
+// 500 500
+// 1000
+// 1000
+// 1000
+// 1000
+// 1000
+
+struct Box {
+    var n
+}
+
+fn loop_local() {
+    var i = 0
+    while i < 1000 {
+        val temp = i * 2
+        val doubled = temp * 2
+        i = i + 1
+    }
+    i
+}
+
+fn field_assign() {
+    val o = Box(0)
+    var i = 0
+    while i < 1000 {
+        o.n += 1
+        i = i + 1
+    }
+    o.n
+}
+
+fn index_assign() {
+    val a = [0]
+    var i = 0
+    while i < 1000 {
+        a[0] += 1
+        i = i + 1
+    }
+    a[0]
+}
+
+fn for_in_break() {
+    var outer = 0
+    while outer < 1000 {
+        for x in [1, 2, 3] {
+            val temp = x * 2
+            if temp == 4 {
+                break
+            }
+        }
+        outer = outer + 1
+    }
+    outer
+}
+
+fn for_in_continue() {
+    var n = 0
+    for i in 0..1000 {
+        val temp = i * 2
+        n += 1
+        continue
+    }
+    n
+}
+
+fn for_in_capture() {
+    val fns = []
+    for i in 0..1000 {
+        fns.push(fn() {
+            return i
+        })
+    }
+    val more = []
+    for i in 0..1000 {
+        more.push(fn() {
+            return i
+        })
+        continue
+    }
+    fns.size() + more[999]() - 999
+}
+
+fn while_break() {
+    var outer = 0
+    while outer < 1000 {
+        var i = 0
+        while i < 10 {
+            val temp = i * 2
+            if temp == 4 {
+                break
+            }
+            i = i + 1
+        }
+        outer = outer + 1
+    }
+    outer
+}
+
+fn while_continue() {
+    var outer = 0
+    while outer < 1000 {
+        var i = 0
+        while i < 5 {
+            val temp = i * 2
+            i = i + 1
+            if temp >= 0 {
+                continue
+            }
+        }
+        outer = outer + 1
+    }
+    outer
+}
+
+fn match_in_loop() {
+    var i = 0
+    var even = 0
+    var odd = 0
+    while i < 1000 {
+        match i % 2 {
+            0 -> even += 1
+            _ -> odd += 1
+        }
+        i = i + 1
+    }
+    print(even, odd)
+    i
+}
+
+print(loop_local())
+print(field_assign())
+print(index_assign())
+print(for_in_break())
+print(for_in_continue())
+print(for_in_capture())
+print(while_break())
+print(while_continue())
+print(match_in_loop())
+
+var gi = 0
+while gi < 1000 {
+    val temp = gi * 2
+    val doubled = temp * 2
+    gi = gi + 1
+}
+print(gi)
+
+val go = Box(0)
+val ga = [0]
+gi = 0
+while gi < 1000 {
+    go.n += 1
+    ga[0] += 1
+    gi = gi + 1
+}
+print(go.n)
+
+var gouter = 0
+while gouter < 1000 {
+    for x in [1, 2, 3] {
+        if x * 2 == 4 {
+            break
+        }
+    }
+    for x in 0..3 {
+        if x == 1 {
+            continue
+        }
+    }
+    gouter = gouter + 1
+}
+print(gouter)
+
+var gm = 0
+while gm < 1000 {
+    match gm % 2 {
+        0 -> gm += 1
+        _ -> gm += 1
+    }
+}
+print(gm)

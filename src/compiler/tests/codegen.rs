@@ -1576,3 +1576,51 @@ fn a_while_i_less_than_ten_condition_fuses() {
     let chunk = compile(program).unwrap();
     assert!(function_has_local_less_constant_jump_if_false(&chunk));
 }
+
+#[cfg(debug_assertions)]
+#[test]
+fn records_statement_stack_heights() {
+    let mut chunk = compile("val x = 1\nprint(x)\n").unwrap();
+    chunk.decode();
+
+    let at = |instr: Instr, nth: usize| {
+        chunk
+            .code
+            .iter()
+            .enumerate()
+            .filter(|&(_, &candidate)| candidate == instr)
+            .nth(nth)
+            .map(|(i, _)| chunk.expected_stack_height(i))
+    };
+    assert_eq!(Some(Some(1)), at(Instr::Constant(1), 0));
+    assert_eq!(Some(Some(1)), at(Instr::Constant(2), 0));
+    assert_eq!(Some(Some(1)), at(Instr::Nil, 0));
+    assert_eq!(Some(None), at(Instr::GetLocal(0), 0));
+}
+
+#[cfg(debug_assertions)]
+#[test]
+fn records_stack_heights_above_the_baseline() {
+    let program = "val x = 1\nprint(2 + if true { print(3)\n 4 } else { 5 })\nfn f(a, b) {\n    print(a)\n    return b\n}\nf(1, 2)\n";
+    let mut chunk = compile(program).unwrap();
+    chunk.decode();
+    let height = |chunk: &Chunk, instr: Instr| {
+        let index = chunk.code.iter().position(|&candidate| candidate == instr);
+        index.map(|i| chunk.expected_stack_height(i))
+    };
+
+    // The branch's `print(3)` starts with the callee and `2` on the stack above
+    // the two global slots.
+    assert_eq!(Some(Some(5)), height(&chunk, Instr::Constant(5)));
+
+    let Some(Value::Function(f)) = chunk
+        .constants
+        .values
+        .iter()
+        .find(|constant| matches!(constant, Value::Function(_)))
+    else {
+        panic!("expected f's chunk among the constants");
+    };
+    assert_eq!(Some(Some(2)), height(&f.chunk, Instr::Constant(0)));
+    assert_eq!(Some(Some(2)), height(&f.chunk, Instr::GetLocal(1)));
+}
