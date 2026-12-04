@@ -1,7 +1,6 @@
 use crate::common::errors::{
     CompilationError, CompilationErrorKind, CompilationPhase, CompilationResult,
 };
-use crate::common::stdlib::neon_source;
 use crate::common::{Chunk, SourceLocation};
 use crate::compiler::Compiler;
 use crate::compiler::codegen::CodeGenerator;
@@ -147,7 +146,7 @@ impl Compiler {
                         SourceLocation::default(),
                     )]);
                 };
-                if neon_source(&path).is_none() {
+                if module.native_only {
                     exports.insert(module.path.clone(), table);
                     continue;
                 }
@@ -224,7 +223,7 @@ impl Compiler {
         (table, env.symbols)
     }
 
-    pub(crate) fn compile_unit(
+    fn compile_unit(
         &mut self,
         module: &Module,
         env: &GlobalEnv,

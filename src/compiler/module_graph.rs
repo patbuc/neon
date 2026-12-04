@@ -24,6 +24,8 @@ pub struct Module {
     pub imports: HashMap<NodeId, PathBuf>,
     /// Whether this is a `std/` module.
     pub builtin: bool,
+    /// Whether this is a `std/` module with registry rows and no Neon source.
+    pub native_only: bool,
     pub(crate) eof_location: SourceLocation,
     pub(crate) end_locations: HashMap<NodeId, SourceLocation>,
 }
@@ -142,6 +144,7 @@ fn load(
                         dependencies: Vec::new(),
                         imports: HashMap::new(),
                         builtin: true,
+                        native_only: true,
                         eof_location: SourceLocation::default(),
                         end_locations: HashMap::new(),
                     });
@@ -202,6 +205,7 @@ fn load(
         dependencies,
         imports,
         builtin,
+        native_only: false,
         eof_location,
         end_locations,
     });

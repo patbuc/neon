@@ -221,7 +221,8 @@ enforces these edges in `cargo test`.
       `UnknownModule` error listing the known ones. A `std/` module has registry rows, an embedded Neon
       source, or both, and exists with either. The source is loaded under the literal `std/<name>` path,
       recorded in `Compiler::module_sources`, and compiled like a file module; its `pub` exports are
-      merged with the rows' (a name in both would silently take the rows' export, so a unit test forbids it in the shipped sources)
+      merged with the rows' (a name in both would silently take the rows' export, so a unit test forbids
+      it in the shipped sources)
     - Every module in the graph compiles as its own unit, in graph order, each against a fresh
       `GlobalEnv` that shares the compile's `Symbols`, `next_decl_id` and `slot_count`. A file import
       with no entry location (in-process `interpret`, wasm) is rejected by the graph (E0056). A builtin

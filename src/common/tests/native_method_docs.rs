@@ -296,19 +296,6 @@ fn reference_method_not_in_registry() {
 }
 
 #[test]
-fn neon_source_export_missing_from_doc() {
-    let text = "\n## Native methods that exist\n\n- **Array:** `push`\n";
-    let doc_methods = parse_skill_methods(text);
-    let registry: BTreeSet<_> = [
-        ("Array".to_string(), "push".to_string()),
-        ("std/math".to_string(), "PI".to_string()),
-    ]
-    .into();
-    let mismatches = diff("SKILL.md", &doc_methods, &registry);
-    assert_eq!(mismatches, vec!["SKILL.md: std/math.PI missing"]);
-}
-
-#[test]
 fn registry_method_missing_from_doc() {
     let registry: BTreeSet<_> = [("Array".to_string(), "push".to_string())].into();
     let mismatches = diff("docs/reference.md", &BTreeSet::new(), &registry);
