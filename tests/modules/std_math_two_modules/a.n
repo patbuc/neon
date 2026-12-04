@@ -1,0 +1,5 @@
+use "std/math"
+
+pub fn tau() = math.PI * 2
+
+pub fn one() = 1
