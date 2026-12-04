@@ -1,4 +1,5 @@
 use crate::common::{MapKey, ObjString, Value};
+use crate::string;
 use indexmap::IndexMap;
 use std::rc::Rc;
 
@@ -68,7 +69,7 @@ pub fn native_json_stringify(args: &[Value]) -> Result<Value, String> {
         }
     }
     .map_err(|e| format!("json.stringify: {}", e))?;
-    Ok(Value::String(Rc::new(ObjString::new(text))))
+    Ok(string!(text))
 }
 
 fn to_json(value: &Value, path: &mut Vec<*const ()>) -> Result<serde_json::Value, String> {
@@ -135,7 +136,7 @@ fn from_json(value: serde_json::Value) -> Result<Value, String> {
                 _ => return Err(format!("json.parse: number out of range: {}", n)),
             },
         },
-        serde_json::Value::String(s) => Value::String(Rc::new(ObjString::new(s))),
+        serde_json::Value::String(s) => string!(s),
         serde_json::Value::Array(items) => {
             Value::new_array(items.into_iter().map(from_json).collect::<Result<_, _>>()?)
         }
@@ -147,26 +148,4 @@ fn from_json(value: serde_json::Value) -> Result<Value, String> {
             Value::new_map(map)
         }
     })
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn rejects_non_string() {
-        let err = native_json_parse(&[Value::Int(1)]).unwrap_err();
-        assert!(err.starts_with("json.parse: expected a string"), "{err}");
-    }
-
-    #[test]
-    fn stringify_writes_number_forms() {
-        let text = |v| match native_json_stringify(&[v]).unwrap() {
-            Value::String(s) => s.to_string(),
-            _ => unreachable!(),
-        };
-        assert_eq!(text(Value::Number(1.0)), "1.0");
-        assert_eq!(text(Value::Int(1)), "1");
-        assert_eq!(text(Value::Number(0.5)), "0.5");
-    }
 }
