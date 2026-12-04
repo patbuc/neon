@@ -158,7 +158,7 @@ class _HavlakLoopFinder:
                 if self._is_ancestor(w, v):
                     self._back_preds[w].append(v)
                 else:
-                    self._non_back_preds[w].add(v)
+                    self._non_back_preds[w][v] = None
 
     def find_loops(self):
         if self._cfg.start_block is None:
@@ -168,7 +168,7 @@ class _HavlakLoopFinder:
         self._type = [None] * size
         self._last = [0] * size
         for _ in range(size):
-            self._non_back_preds.append(set())
+            self._non_back_preds.append({})
             self._back_preds.append([])
             self._nodes.append(_UnionFindNode())
 
@@ -206,7 +206,7 @@ class _HavlakLoopFinder:
 
             if not self._is_ancestor(w, ydash.dfs_number):
                 self._type[w] = _IRREDUCIBLE
-                self._non_back_preds[w].add(ydash.dfs_number)
+                self._non_back_preds[w][ydash.dfs_number] = None
             elif ydash.dfs_number != w:
                 if not any(e is ydash for e in node_pool):
                     work_list.append(ydash)
