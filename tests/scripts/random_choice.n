@@ -1,0 +1,21 @@
+// Expected:
+// true
+// true
+// only
+
+use "std/random"
+
+random.seed(3)
+val xs = [10, 20, 30]
+var ok = true
+var seen = #{}
+for i in 0..200 {
+    val x = random.choice(xs)
+    if !xs.contains(x) {
+        ok = false
+    }
+    seen.add(x)
+}
+print(ok)
+print(seen.size() == 3)
+print(random.choice(["only"]))

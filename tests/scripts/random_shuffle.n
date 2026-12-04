@@ -1,0 +1,16 @@
+// Expected:
+// [1, 2, 3, 4, 5, 6, 7, 8]
+// true
+// []
+// [9]
+
+use "std/random"
+
+random.seed(11)
+val xs = [1, 2, 3, 4, 5, 6, 7, 8]
+val ys = random.shuffle(xs)
+print(xs.sorted())
+ys.push(0)
+print(xs.last() == 0)
+print(random.shuffle([]))
+print(random.shuffle([9]))

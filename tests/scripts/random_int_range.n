@@ -1,0 +1,31 @@
+// Expected:
+// true
+// true
+// true
+// 5
+// true
+
+use "std/random"
+
+random.seed(7)
+var inRange = true
+var sawLo = false
+var sawHi = false
+for i in 0..1000 {
+    val x = random.int(-3, 4)
+    if x < -3 || x >= 4 {
+        inRange = false
+    }
+    if x == -3 {
+        sawLo = true
+    }
+    if x == 3 {
+        sawHi = true
+    }
+}
+print(inRange)
+print(sawLo)
+print(sawHi)
+print(random.int(5, 6))
+val wide = random.int(-9223372036854775807 - 1, 9223372036854775807)
+print(wide >= -9223372036854775807 - 1)

@@ -1,0 +1,14 @@
+// Expected:
+// true
+
+use "std/random"
+
+random.seed(1)
+var ok = true
+for i in 0..1000 {
+    val x = random.float()
+    if x < 0 || x >= 1 {
+        ok = false
+    }
+}
+print(ok)

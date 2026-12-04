@@ -75,6 +75,25 @@ fn interpret_once_round_trips_json() {
 }
 
 #[wasm_bindgen_test]
+fn interpret_once_random_needs_a_seed() {
+    // One test, in this order: the generator state is shared by every test in this process.
+    let unseeded = "use \"std/random\"\nprint(random.int(0, 10))\n";
+    let result: WasmResult =
+        serde_wasm_bindgen::from_value(interpret_once(unseeded.to_string())).unwrap();
+
+    assert!(!result.success);
+    assert!(result.error.unwrap().contains("call random.seed(n) first"));
+
+    let seeded = "use \"std/random\"\nrandom.seed(42)\nprint(random.int(0, 100))\n";
+    let result: WasmResult =
+        serde_wasm_bindgen::from_value(interpret_once(seeded.to_string())).unwrap();
+
+    assert!(result.success);
+    assert_eq!(result.output.unwrap().trim(), "13");
+    assert!(result.error.is_none());
+}
+
+#[wasm_bindgen_test]
 fn interpret_once_time_millis_is_unsupported() {
     let source = "use \"std/time\"\nprint(time.millis())\n";
     let result: WasmResult =

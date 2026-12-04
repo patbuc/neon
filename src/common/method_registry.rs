@@ -1859,6 +1859,46 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
         },
     ),
     (
+        "std/random",
+        "seed",
+        NativeCallable::StaticMethod {
+            function: stdlib::random_functions::native_random_seed,
+            arity: 1,
+        },
+    ),
+    (
+        "std/random",
+        "int",
+        NativeCallable::StaticMethod {
+            function: stdlib::random_functions::native_random_int,
+            arity: 2,
+        },
+    ),
+    (
+        "std/random",
+        "float",
+        NativeCallable::StaticMethod {
+            function: stdlib::random_functions::native_random_float,
+            arity: 0,
+        },
+    ),
+    (
+        "std/random",
+        "choice",
+        NativeCallable::StaticMethod {
+            function: stdlib::random_functions::native_random_choice,
+            arity: 1,
+        },
+    ),
+    (
+        "std/random",
+        "shuffle",
+        NativeCallable::StaticMethod {
+            function: stdlib::random_functions::native_random_shuffle,
+            arity: 1,
+        },
+    ),
+    (
         "std/time",
         "millis",
         NativeCallable::StaticMethod {

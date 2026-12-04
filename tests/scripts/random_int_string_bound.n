@@ -1,0 +1,8 @@
+// Expected:
+// start
+// Expected runtime error: random.int: expected two integers, got number and string
+
+use "std/random"
+
+print("start")
+random.int(1, "9")
