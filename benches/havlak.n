@@ -1,0 +1,390 @@
+// Expected:
+// 6818
+
+use "std/math"
+
+val unvisited = 2147483647
+val maxNonBackPreds = 32 * 1024
+
+enum BasicBlockClass {
+    NonHeader
+    Reducible
+    SelfLoop
+    Irreducible
+    Dead
+}
+
+struct BasicBlock {
+    val name
+    val inEdges = []
+    val outEdges = []
+}
+
+struct ControlFlowGraph {
+    val blocks = []
+    var startBlock = nil
+}
+
+impl ControlFlowGraph {
+    fn createNode(self, name) {
+        var node = name < self.blocks.size() ? self.blocks[name] : nil
+        if node == nil {
+            node = BasicBlock(name)
+            while self.blocks.size() <= name {
+                self.blocks.push(nil)
+            }
+            self.blocks[name] = node
+        }
+
+        if self.blocks.size() == 1 {
+            self.startBlock = node
+        }
+        node
+    }
+
+    fn addEdge(self, fromName, toName) {
+        val from = self.createNode(fromName)
+        val to = self.createNode(toName)
+        from.outEdges.push(to)
+        to.inEdges.push(from)
+    }
+}
+
+struct SimpleLoop {
+    val id
+    var parent = nil
+    var nestingLevel = 0
+    val children = {}
+}
+
+impl SimpleLoop {
+    fn setParent(self, parent) {
+        self.parent = parent
+        parent.children[self.id] = self
+    }
+}
+
+struct LoopStructureGraph {
+    val loops = [SimpleLoop(0)]
+}
+
+impl LoopStructureGraph {
+    fn createNewLoop(self) {
+        val loop = SimpleLoop(self.loops.size())
+        self.loops.push(loop)
+        loop
+    }
+
+    fn calculateNestingLevel(self) {
+        val root = self.loops[0]
+        for i in 1..self.loops.size() {
+            val loop = self.loops[i]
+            if loop.parent == nil {
+                loop.setParent(root)
+            }
+        }
+
+        calculateNestingLevelRec(root)
+    }
+}
+
+fn calculateNestingLevelRec(loop) {
+    for child in loop.children.values() {
+        calculateNestingLevelRec(child)
+        loop.nestingLevel = math.max(loop.nestingLevel, 1 + child.nestingLevel)
+    }
+}
+
+struct UnionFindNode {
+    var parent = nil
+    var bb = nil
+    var loop = nil
+    var dfsNumber = 0
+}
+
+impl UnionFindNode {
+    fn initNode(self, bb, dfsNumber) {
+        self.parent = self
+        self.bb = bb
+        self.dfsNumber = dfsNumber
+        self.loop = nil
+    }
+
+    fn findSet(self) {
+        val nodeList = []
+        var node = self
+        while node.dfsNumber != node.parent.dfsNumber {
+            if node.parent.dfsNumber != node.parent.parent.dfsNumber {
+                nodeList.push(node)
+            }
+            node = node.parent
+        }
+
+        for iter in nodeList {
+            iter.union(self.parent)
+        }
+        node
+    }
+
+    fn union(self, basicBlock) {
+        self.parent = basicBlock
+    }
+}
+
+struct HavlakLoopFinder {
+    val cfg
+    val lsg
+    val nonBackPreds = []
+    val backPreds = []
+    val number = {}
+    var type = []
+    var last = []
+    var nodes = []
+}
+
+impl HavlakLoopFinder {
+    fn isAncestor(self, w, v) = w <= v && v <= self.last[w]
+
+    fn doDFS(self, currentNode, current) {
+        self.nodes[current].initNode(currentNode, current)
+        self.number[currentNode.name] = current
+
+        var lastId = current
+        for target in currentNode.outEdges {
+            if self.number[target.name] == unvisited {
+                lastId = self.doDFS(target, lastId + 1)
+            }
+        }
+
+        self.last[current] = lastId
+        lastId
+    }
+
+    fn initAllNodes(self) {
+        for bb in self.cfg.blocks {
+            self.number[bb.name] = unvisited
+        }
+
+        self.doDFS(self.cfg.startBlock, 0)
+    }
+
+    fn identifyEdges(self, size) {
+        for w in 0..size {
+            self.type[w] = BasicBlockClass.NonHeader
+
+            val nodeW = self.nodes[w].bb
+            if nodeW == nil {
+                self.type[w] = BasicBlockClass.Dead
+            } else {
+                self.processEdges(nodeW, w)
+            }
+        }
+    }
+
+    fn processEdges(self, nodeW, w) {
+        for nodeV in nodeW.inEdges {
+            val v = self.number[nodeV.name]
+            if v != unvisited {
+                if self.isAncestor(w, v) {
+                    self.backPreds[w].push(v)
+                } else {
+                    self.nonBackPreds[w].add(v)
+                }
+            }
+        }
+    }
+
+    fn findLoops(self) {
+        if self.cfg.startBlock == nil {
+            return
+        }
+
+        val size = self.cfg.blocks.size()
+        self.type = Array(size, nil)
+        self.last = Array(size, 0)
+        for i in 0..size {
+            self.nonBackPreds.push(#{})
+            self.backPreds.push([])
+            self.nodes.push(UnionFindNode())
+        }
+
+        self.initAllNodes()
+        self.identifyEdges(size)
+
+        for k in 0..size {
+            val w = size - 1 - k
+            val nodePool = []
+            val nodeW = self.nodes[w].bb
+            if nodeW != nil {
+                self.stepD(w, nodePool)
+
+                val workList = nodePool.copy()
+                if nodePool.size() != 0 {
+                    self.type[w] = BasicBlockClass.Reducible
+                }
+
+                var head = 0
+                while head < workList.size() {
+                    val x = workList[head]
+                    head += 1
+
+                    if self.nonBackPreds[x.dfsNumber].size() > maxNonBackPreds {
+                        return
+                    }
+
+                    self.stepEProcessNonBackPreds(w, nodePool, workList, x)
+                }
+
+                if nodePool.size() > 0 || self.type[w] == BasicBlockClass.SelfLoop {
+                    val loop = self.lsg.createNewLoop()
+                    self.setLoopAttributes(w, nodePool, loop)
+                }
+            }
+        }
+    }
+
+    fn stepEProcessNonBackPreds(self, w, nodePool, workList, x) {
+        for i in self.nonBackPreds[x.dfsNumber] {
+            val ydash = self.nodes[i].findSet()
+
+            if !self.isAncestor(w, ydash.dfsNumber) {
+                self.type[w] = BasicBlockClass.Irreducible
+                self.nonBackPreds[w].add(ydash.dfsNumber)
+            } else if ydash.dfsNumber != w {
+                if !nodePool.some(fn(e) {
+                    e.dfsNumber == ydash.dfsNumber
+                }) {
+                    workList.push(ydash)
+                    nodePool.push(ydash)
+                }
+            }
+        }
+    }
+
+    fn setLoopAttributes(self, w, nodePool, loop) {
+        self.nodes[w].loop = loop
+
+        for node in nodePool {
+            node.union(self.nodes[w])
+
+            if node.loop != nil {
+                node.loop.setParent(loop)
+            }
+        }
+    }
+
+    fn stepD(self, w, nodePool) {
+        for v in self.backPreds[w] {
+            if v != w {
+                nodePool.push(self.nodes[v].findSet())
+            } else {
+                self.type[w] = BasicBlockClass.SelfLoop
+            }
+        }
+    }
+}
+
+struct LoopTesterApp {
+    val cfg = ControlFlowGraph()
+    val lsg = LoopStructureGraph()
+}
+
+impl LoopTesterApp {
+    fn buildDiamond(self, start) {
+        val bb0 = start
+        self.cfg.addEdge(bb0, bb0 + 1)
+        self.cfg.addEdge(bb0, bb0 + 2)
+        self.cfg.addEdge(bb0 + 1, bb0 + 3)
+        self.cfg.addEdge(bb0 + 2, bb0 + 3)
+        bb0 + 3
+    }
+
+    fn buildConnect(self, start, end) {
+        self.cfg.addEdge(start, end)
+    }
+
+    fn buildStraight(self, start, n) {
+        for i in 0..n {
+            self.buildConnect(start + i, start + i + 1)
+        }
+        start + n
+    }
+
+    fn buildBaseLoop(self, from) {
+        val header = self.buildStraight(from, 1)
+        val diamond1 = self.buildDiamond(header)
+        val d11 = self.buildStraight(diamond1, 1)
+        val diamond2 = self.buildDiamond(d11)
+        var footer = self.buildStraight(diamond2, 1)
+        self.buildConnect(diamond2, d11)
+        self.buildConnect(diamond1, header)
+
+        self.buildConnect(footer, from)
+        footer = self.buildStraight(footer, 1)
+        footer
+    }
+
+    fn main(self, numDummyLoops, findLoopIterations, parLoops, pparLoops, ppparLoops) {
+        self.constructSimpleCFG()
+        self.addDummyLoops(numDummyLoops)
+        self.constructCFG(parLoops, pparLoops, ppparLoops)
+
+        self.findLoops(self.lsg)
+        for i in 0..findLoopIterations {
+            self.findLoops(LoopStructureGraph())
+        }
+
+        self.lsg.calculateNestingLevel()
+        [self.lsg.loops.size(), self.cfg.blocks.size()]
+    }
+
+    fn constructCFG(self, parLoops, pparLoops, ppparLoops) {
+        var n = 2
+
+        for parlooptrees in 0..parLoops {
+            self.cfg.createNode(n + 1)
+            self.buildConnect(2, n + 1)
+            n += 1
+
+            for i in 0..pparLoops {
+                val top = n
+                n = self.buildStraight(n, 1)
+                for j in 0..ppparLoops {
+                    n = self.buildBaseLoop(n)
+                }
+                val bottom = self.buildStraight(n, 1)
+                self.buildConnect(n, top)
+                n = bottom
+            }
+
+            self.buildConnect(n, 1)
+        }
+    }
+
+    fn addDummyLoops(self, numDummyLoops) {
+        for dummyloop in 0..numDummyLoops {
+            self.findLoops(self.lsg)
+        }
+    }
+
+    fn findLoops(self, loopStructure) {
+        HavlakLoopFinder(self.cfg, loopStructure).findLoops()
+    }
+
+    fn constructSimpleCFG(self) {
+        self.cfg.createNode(0)
+        self.buildBaseLoop(0)
+        self.cfg.createNode(1)
+        self.cfg.addEdge(0, 2)
+    }
+}
+
+val expectedLoops = {15000: 46602, 1500: 6102, 150: 2052, 15: 1647, 1: 1605}
+
+val size = args.size() > 0 ? args[0].toInt() : 1
+
+val result = LoopTesterApp().main(size, 50, 10, 10, 5)
+if expectedLoops[size] != result[0] || result[1] != 5213 {
+    throw "Havlak verification failed"
+}
+print(result[0] + result[1])
