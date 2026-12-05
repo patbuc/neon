@@ -15,7 +15,6 @@ pub fn native_file_constructor(args: &[Value]) -> Result<Value, String> {
     Ok(Value::new_file(s.to_string()))
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 fn io_error_message(e: &std::io::Error, op: &str, path: &str, not_found: &str) -> String {
     match e.kind() {
         std::io::ErrorKind::NotFound => format!("{}: {}", not_found, path),
@@ -115,21 +114,12 @@ pub fn native_file_read(args: &[Value]) -> Result<Value, String> {
             // Return the contents as a String value
             Ok(string!(contents))
         }
-        Err(e) => {
-            // Return descriptive error message based on error kind
-            let error_msg = match e.kind() {
-                std::io::ErrorKind::NotFound => {
-                    format!("File not found: {}", file_path.as_ref())
-                }
-                std::io::ErrorKind::PermissionDenied => {
-                    format!("Permission denied: {}", file_path.as_ref())
-                }
-                _ => {
-                    format!("Failed to read file '{}': {}", file_path.as_ref(), e)
-                }
-            };
-            Err(error_msg)
-        }
+        Err(e) => Err(io_error_message(
+            &e,
+            "read file",
+            file_path.as_ref(),
+            "File not found",
+        )),
     }
 }
 
@@ -155,21 +145,12 @@ pub fn native_file_read_lines(args: &[Value]) -> Result<Value, String> {
             // Return an array of string values
             Ok(Value::new_array(lines))
         }
-        Err(e) => {
-            // Return descriptive error message based on error kind
-            let error_msg = match e.kind() {
-                std::io::ErrorKind::NotFound => {
-                    format!("File not found: {}", file_path.as_ref())
-                }
-                std::io::ErrorKind::PermissionDenied => {
-                    format!("Permission denied: {}", file_path.as_ref())
-                }
-                _ => {
-                    format!("Failed to read file '{}': {}", file_path.as_ref(), e)
-                }
-            };
-            Err(error_msg)
-        }
+        Err(e) => Err(io_error_message(
+            &e,
+            "read file",
+            file_path.as_ref(),
+            "File not found",
+        )),
     }
 }
 
@@ -194,21 +175,12 @@ pub fn native_file_write(args: &[Value]) -> Result<Value, String> {
     // Write the content to the file
     match std::fs::write(file_path.as_ref(), content) {
         Ok(()) => Ok(Value::Nil),
-        Err(e) => {
-            // Return descriptive error message based on error kind
-            let error_msg = match e.kind() {
-                std::io::ErrorKind::PermissionDenied => {
-                    format!("Permission denied: {}", file_path.as_ref())
-                }
-                std::io::ErrorKind::NotFound => {
-                    format!("Directory not found for file: {}", file_path.as_ref())
-                }
-                _ => {
-                    format!("Failed to write file '{}': {}", file_path.as_ref(), e)
-                }
-            };
-            Err(error_msg)
-        }
+        Err(e) => Err(io_error_message(
+            &e,
+            "write file",
+            file_path.as_ref(),
+            "Directory not found for file",
+        )),
     }
 }
 

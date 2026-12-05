@@ -960,6 +960,46 @@ fn test_file_remove_directory() {
 #[test]
 #[cfg(unix)]
 #[allow(clippy::unwrap_used)]
+fn test_file_read_directory() {
+    let dir = create_test_dir("read_dir");
+    let p = dir.to_str().unwrap();
+    assert_runtime_error(
+        &format!("use \"std/file\"\nfile.open(\"{p}\").read()"),
+        &format!("Is a directory: {p}"),
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+#[cfg(unix)]
+#[allow(clippy::unwrap_used)]
+fn test_file_read_lines_directory() {
+    let dir = create_test_dir("read_lines_dir");
+    let p = dir.to_str().unwrap();
+    assert_runtime_error(
+        &format!("use \"std/file\"\nfile.open(\"{p}\").readLines()"),
+        &format!("Is a directory: {p}"),
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+#[cfg(unix)]
+#[allow(clippy::unwrap_used)]
+fn test_file_write_under_a_file() {
+    let file = create_test_file("write_under_file.txt", "x");
+    let path = file.join("x");
+    let p = path.to_str().unwrap();
+    assert_runtime_error(
+        &format!("use \"std/file\"\nfile.open(\"{p}\").write(\"y\")"),
+        &format!("Not a directory: {p}"),
+    );
+    cleanup_test_file(&file);
+}
+
+#[test]
+#[cfg(unix)]
+#[allow(clippy::unwrap_used)]
 fn test_file_remove_symlink_to_directory() {
     let dir = create_test_dir("remove_symlink_target");
     let link = std::env::temp_dir().join("neon_test_remove_symlink");
