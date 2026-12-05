@@ -179,7 +179,8 @@ that module's chunk first; if the module or the line fails, the line's globals a
 
 Exports `NeonVM`, `interpret_once(source)`, and `format_source(source)`, each returning a `WasmResult`-shaped
 value (`{ success, output, error }`). Test the wasm bindings themselves (`tests/wasm.rs`, gated
-`#![cfg(target_arch = "wasm32")]`) with `wasm-pack test --node`.
+`#![cfg(target_arch = "wasm32")]`) with `wasm-pack test --node`. The Wasm workflow
+(`.github/workflows/wasm.yml`) runs them on every pull request, every push to `main`, and on demand.
 
 ### Debugging
 
