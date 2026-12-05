@@ -1,8 +1,8 @@
 use crate::common::Value;
 use crate::{extract_arg, is_false_like};
 
-/// Joins print() arguments with spaces, the shared formatting used for both
-/// stdout output and the in-VM output buffer (used in tests and on wasm).
+/// Joins print() arguments with spaces, the shared formatting used for stdout
+/// and stderr output and for the in-VM output buffer (used in tests and on wasm).
 pub fn format_print_args(args: &[Value]) -> String {
     args.iter()
         .map(|v: &Value| v.to_string())
@@ -11,12 +11,10 @@ pub fn format_print_args(args: &[Value]) -> String {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn write_stdout(text: &str) -> Result<(), String> {
-    use std::io::Write;
-    let mut stdout = std::io::stdout();
-    match stdout
+fn write_stream(mut stream: impl std::io::Write, text: &str) -> Result<(), String> {
+    match stream
         .write_all(text.as_bytes())
-        .and_then(|()| stdout.flush())
+        .and_then(|()| stream.flush())
     {
         Ok(()) => Ok(()),
         Err(e) if e.kind() == std::io::ErrorKind::BrokenPipe => std::process::exit(0),
@@ -31,7 +29,7 @@ pub fn native_system_print(args: &[Value]) -> Result<Value, String> {
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    write_stdout(&format!("{}\n", format_print_args(args)))?;
+    write_stream(std::io::stdout(), &format!("{}\n", format_print_args(args)))?;
 
     Ok(Value::Nil)
 }
@@ -43,7 +41,7 @@ pub fn native_system_write(args: &[Value]) -> Result<Value, String> {
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    write_stdout(&format_print_args(args))?;
+    write_stream(std::io::stdout(), &format_print_args(args))?;
 
     Ok(Value::Nil)
 }
@@ -55,14 +53,7 @@ pub fn native_system_eprint(args: &[Value]) -> Result<Value, String> {
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    {
-        use std::io::Write;
-        let mut stderr = std::io::stderr();
-        stderr
-            .write_all(format!("{}\n", format_print_args(args)).as_bytes())
-            .and_then(|()| stderr.flush())
-            .map_err(|e| e.to_string())?;
-    }
+    write_stream(std::io::stderr(), &format!("{}\n", format_print_args(args)))?;
 
     Ok(Value::Nil)
 }
