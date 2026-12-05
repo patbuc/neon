@@ -1955,6 +1955,30 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
         },
     ),
     (
+        "std/file",
+        "exists",
+        NativeCallable::StaticMethod {
+            function: stdlib::file_functions::native_file_exists,
+            arity: 1,
+        },
+    ),
+    (
+        "std/file",
+        "remove",
+        NativeCallable::StaticMethod {
+            function: stdlib::file_functions::native_file_remove,
+            arity: 1,
+        },
+    ),
+    (
+        "std/file",
+        "list",
+        NativeCallable::StaticMethod {
+            function: stdlib::file_functions::native_file_list,
+            arity: 1,
+        },
+    ),
+    (
         "std/pq",
         "new",
         NativeCallable::StaticMethod {

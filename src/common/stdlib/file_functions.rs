@@ -15,6 +15,62 @@ pub fn native_file_constructor(args: &[Value]) -> Result<Value, String> {
     Ok(Value::new_file(s.to_string()))
 }
 
+/// Native implementation of file.exists(path)
+/// True for an existing file or directory, false otherwise
+#[cfg(not(target_arch = "wasm32"))]
+pub fn native_file_exists(args: &[Value]) -> Result<Value, String> {
+    let path = extract_arg!(args, 0, String, "path", "file.exists")?;
+    Ok(Value::Boolean(std::path::Path::new(path.as_str()).exists()))
+}
+
+/// Native implementation of file.remove(path)
+/// Deletes a file; a missing path or a directory is an error
+#[cfg(not(target_arch = "wasm32"))]
+pub fn native_file_remove(args: &[Value]) -> Result<Value, String> {
+    let path = extract_arg!(args, 0, String, "path", "file.remove")?;
+    std::fs::remove_file(path.as_str())
+        .map_err(|e| format!("Failed to remove '{}': {}", path.as_str(), e))?;
+    Ok(Value::Nil)
+}
+
+/// Native implementation of file.list(dir)
+/// Returns the entry names of a directory as an array of strings sorted by name
+#[cfg(not(target_arch = "wasm32"))]
+pub fn native_file_list(args: &[Value]) -> Result<Value, String> {
+    let path = extract_arg!(args, 0, String, "path", "file.list")?;
+    let list_error = |e: std::io::Error| format!("Failed to list '{}': {}", path.as_str(), e);
+    let mut names = Vec::new();
+    for entry in std::fs::read_dir(path.as_str()).map_err(list_error)? {
+        let entry = entry.map_err(list_error)?;
+        names.push(entry.file_name().to_string_lossy().into_owned());
+    }
+    names.sort();
+    Ok(Value::new_array(
+        names.into_iter().map(|name| string!(name)).collect(),
+    ))
+}
+
+/// Native implementation of file.exists(path) on wasm32: the browser has no
+/// file system, so this always errors instead.
+#[cfg(target_arch = "wasm32")]
+pub fn native_file_exists(_args: &[Value]) -> Result<Value, String> {
+    Err("file.exists() is not supported in the browser".to_string())
+}
+
+/// Native implementation of file.remove(path) on wasm32: see
+/// `native_file_exists`.
+#[cfg(target_arch = "wasm32")]
+pub fn native_file_remove(_args: &[Value]) -> Result<Value, String> {
+    Err("file.remove() is not supported in the browser".to_string())
+}
+
+/// Native implementation of file.list(dir) on wasm32: see
+/// `native_file_exists`.
+#[cfg(target_arch = "wasm32")]
+pub fn native_file_list(_args: &[Value]) -> Result<Value, String> {
+    Err("file.list() is not supported in the browser".to_string())
+}
+
 /// Native implementation of File.read()
 /// Reads the entire contents of the file and returns it as a string
 pub fn native_file_read(args: &[Value]) -> Result<Value, String> {

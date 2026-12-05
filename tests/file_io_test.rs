@@ -874,3 +874,160 @@ fn test_std_file_open_read() {
 
     cleanup_test_file(&test_file);
 }
+
+/// Creates an empty, uniquely named temp directory for a test.
+#[allow(clippy::expect_used)]
+fn create_test_dir(name: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("neon_test_{}", name));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir(&dir).expect("Failed to create test dir");
+    dir
+}
+
+#[allow(clippy::unwrap_used)]
+fn run_with_path(body: &str, path: &std::path::Path) -> (VirtualMachine, InterpretResult) {
+    let source = format!(
+        "use \"std/file\"\n{}",
+        body.replace("PATH", path.to_str().unwrap())
+    );
+    let mut vm = VirtualMachine::new();
+    let result = vm.interpret(source);
+    (vm, result)
+}
+
+#[test]
+fn test_file_exists_file_and_directory() {
+    let dir = create_test_dir("exists_dir");
+    let test_file = dir.join("a.txt");
+    fs::write(&test_file, "x").unwrap();
+
+    let (vm, result) = run_with_path("print(file.exists(\"PATH\"))", &test_file);
+    assert_eq!(InterpretResult::Ok, result);
+    assert_eq!("true", vm.get_output());
+
+    let (vm, result) = run_with_path("print(file.exists(\"PATH\"))", &dir);
+    assert_eq!(InterpretResult::Ok, result);
+    assert_eq!("true", vm.get_output());
+
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn test_file_exists_missing() {
+    let path = std::env::temp_dir().join("neon_test_exists_missing");
+    let _ = fs::remove_file(&path);
+    let (vm, result) = run_with_path("print(file.exists(\"PATH\"))", &path);
+    assert_eq!(InterpretResult::Ok, result);
+    assert_eq!("false", vm.get_output());
+}
+
+#[test]
+fn test_file_remove_deletes_file() {
+    let test_file = create_test_file("remove_deletes.txt", "x");
+    let (vm, result) = run_with_path(
+        "file.remove(\"PATH\")\nprint(file.exists(\"PATH\"))",
+        &test_file,
+    );
+    assert_eq!(InterpretResult::Ok, result);
+    assert_eq!("false", vm.get_output());
+    assert!(!test_file.exists());
+}
+
+#[test]
+#[allow(clippy::unwrap_used)]
+fn test_file_remove_missing_path() {
+    let path = std::env::temp_dir().join("neon_test_remove_missing");
+    let _ = fs::remove_file(&path);
+    let p = path.to_str().unwrap();
+    assert_runtime_error(
+        &format!("use \"std/file\"\nfile.remove(\"{p}\")"),
+        &format!("Failed to remove '{p}': No such file or directory (os error 2)"),
+    );
+}
+
+#[test]
+#[allow(clippy::unwrap_used)]
+fn test_file_remove_directory() {
+    let dir = create_test_dir("remove_dir");
+    let p = dir.to_str().unwrap();
+    let mut vm = VirtualMachine::new();
+    let source = format!("use \"std/file\"\nfile.remove(\"{p}\")");
+    assert_eq!(InterpretResult::RuntimeError, vm.interpret(source));
+    let message = vm.get_runtime_error().map(|e| e.message.clone()).unwrap();
+    assert!(
+        message.starts_with(&format!("Failed to remove '{p}': ")),
+        "{message}"
+    );
+    assert!(dir.exists());
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn test_file_list_sorted_names() {
+    let dir = create_test_dir("list_sorted");
+    fs::write(dir.join("b.txt"), "x").unwrap();
+    fs::write(dir.join("a.txt"), "x").unwrap();
+    fs::create_dir(dir.join("sub")).unwrap();
+
+    let (vm, result) = run_with_path("print(file.list(\"PATH\"))", &dir);
+    assert_eq!(InterpretResult::Ok, result);
+    assert_eq!("[a.txt, b.txt, sub]", vm.get_output());
+
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn test_file_list_empty_directory() {
+    let dir = create_test_dir("list_empty");
+    let (vm, result) = run_with_path("print(file.list(\"PATH\"))", &dir);
+    assert_eq!(InterpretResult::Ok, result);
+    assert_eq!("[]", vm.get_output());
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+#[allow(clippy::unwrap_used)]
+fn test_file_list_missing_path_and_file() {
+    let missing = std::env::temp_dir().join("neon_test_list_missing");
+    let _ = fs::remove_file(&missing);
+    let p = missing.to_str().unwrap();
+    assert_runtime_error(
+        &format!("use \"std/file\"\nfile.list(\"{p}\")"),
+        &format!("Failed to list '{p}': No such file or directory (os error 2)"),
+    );
+
+    let test_file = create_test_file("list_file.txt", "x");
+    let p = test_file.to_str().unwrap();
+    assert_runtime_error(
+        &format!("use \"std/file\"\nfile.list(\"{p}\")"),
+        &format!("Failed to list '{p}': Not a directory (os error 20)"),
+    );
+    cleanup_test_file(&test_file);
+}
+
+#[test]
+fn test_file_natives_reject_non_string() {
+    for name in ["exists", "remove", "list"] {
+        assert_runtime_error(
+            &format!("use \"std/file\"\nfile.{name}(5)"),
+            &format!("file.{name}() path must be a string"),
+        );
+    }
+}
+
+#[test]
+#[allow(clippy::unwrap_used)]
+fn test_file_remove_error_caught_by_try() {
+    let path = std::env::temp_dir().join("neon_test_remove_try");
+    let _ = fs::remove_file(&path);
+    let p = path.to_str().unwrap();
+    let mut vm = VirtualMachine::new();
+    let source = format!(
+        "use \"std/file\"\ntry {{\n    file.remove(\"{p}\")\n}} catch (e) {{\n    print(e.message)\n}}"
+    );
+    assert_eq!(InterpretResult::Ok, vm.interpret(source));
+    assert_eq!(
+        format!("Failed to remove '{p}': No such file or directory (os error 2)"),
+        vm.get_output()
+    );
+}

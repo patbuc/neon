@@ -1134,6 +1134,11 @@ print(math.mod(-7, 3))     // 2
 ### std/file Methods
 
 - `file.open(path)` - Open a file handle for `path`; returns a `File` (see [File](#file) for its methods)
+- `file.exists(path)` - `true` if `path` is an existing file or directory, `false` otherwise
+- `file.remove(path)` - Delete the file at `path`; a missing path or a directory is a runtime error naming the path
+- `file.list(dir)` - Array of the names (files and directories, no path prefix) in `dir`, sorted by name; a missing path or a non-directory is a runtime error naming the path
+
+These three error in the browser build.
 
 ### std/stdin Methods
 
