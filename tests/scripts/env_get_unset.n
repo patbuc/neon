@@ -1,0 +1,6 @@
+// Expected:
+// nil
+
+use "std/env"
+
+print(env.get("NEON_TEST_SURELY_UNSET_VARIABLE"))

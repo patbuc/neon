@@ -925,7 +925,7 @@ print(math.square(5))     // 25
 - A path is relative to the importing file, and may start with `./`, `../` or
   `/`. `.n` is appended unless the path already ends in `.n`. In the REPL,
   paths resolve from the current directory. A `std/` path names one of the
-  builtin modules (`std/math`, `std/file`, `std/stdin`, `std/pq`, `std/deque`, `std/time`, `std/json`, `std/random`; see
+  builtin modules (`std/math`, `std/file`, `std/stdin`, `std/pq`, `std/deque`, `std/time`, `std/json`, `std/random`, `std/env`; see
   [Standard Library](#standard-library)); any other `std/` path is a compile error.
 - Exports are reached as `utils.name`. They are read-only from outside:
   `utils.counter = 5` and `utils.counter += 1` are compile errors. They are
@@ -1204,6 +1204,24 @@ random.seed(42)
 print(random.int(1, 7))                       // a die roll, the same on every run
 print(random.choice(["red", "green", "blue"]))
 print(random.shuffle([1, 2, 3, 4, 5]))
+```
+
+### std/env Methods
+
+- `env.get(name)` - The environment variable `name` as a String, or nil when it is unset. A non-String argument,
+  or a variable whose value is not valid Unicode, is a runtime error.
+- `env.vars()` - A Map of every environment variable, name to value. Variables that are not valid Unicode are
+  skipped.
+
+Both are runtime errors in the browser build, which has no environment.
+
+**Example:**
+```neon
+use "std/env"
+
+print(env.get("HOME"))             // /home/me
+print(env.get("NO_SUCH_VAR_XYZ"))  // nil
+print(env.vars().contains("PATH")) // true
 ```
 
 ### std/pq Methods

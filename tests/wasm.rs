@@ -143,3 +143,18 @@ fn interpret_once_time_millis_is_unsupported() {
             .contains("time.millis() is not supported in the browser")
     );
 }
+
+#[wasm_bindgen_test]
+fn interpret_once_env_get_is_unsupported() {
+    let source = "use \"std/env\"\nprint(env.get(\"HOME\"))\n";
+    let result: WasmResult =
+        serde_wasm_bindgen::from_value(interpret_once(source.to_string())).unwrap();
+
+    assert!(!result.success);
+    assert!(
+        result
+            .error
+            .unwrap()
+            .contains("env.get() is not supported in the browser")
+    );
+}

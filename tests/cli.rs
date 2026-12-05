@@ -2023,3 +2023,30 @@ fn repl_reads_math_pi_on_a_later_line() {
         stdout
     );
 }
+
+#[test]
+fn env_get_reads_a_set_variable() {
+    let output = Command::new(env!("CARGO_BIN_EXE_neon"))
+        .args(["-e", "use \"std/env\"\nprint(env.get(\"NEON_TEST_VAR\"))\n"])
+        .env("NEON_TEST_VAR", "hello")
+        .output()
+        .expect("Failed to run neon binary");
+
+    assert!(output.status.success());
+    assert_eq!("hello\n", String::from_utf8_lossy(&output.stdout));
+}
+
+#[test]
+fn env_vars_contains_a_set_variable() {
+    let output = Command::new(env!("CARGO_BIN_EXE_neon"))
+        .args([
+            "-e",
+            "use \"std/env\"\nprint(env.vars()[\"NEON_TEST_VAR\"])\n",
+        ])
+        .env("NEON_TEST_VAR", "hello")
+        .output()
+        .expect("Failed to run neon binary");
+
+    assert!(output.status.success());
+    assert_eq!("hello\n", String::from_utf8_lossy(&output.stdout));
+}

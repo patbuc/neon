@@ -1907,6 +1907,22 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
         },
     ),
     (
+        "std/env",
+        "get",
+        NativeCallable::StaticMethod {
+            function: stdlib::env_functions::native_env_get,
+            arity: 1,
+        },
+    ),
+    (
+        "std/env",
+        "vars",
+        NativeCallable::StaticMethod {
+            function: stdlib::env_functions::native_env_vars,
+            arity: 0,
+        },
+    ),
+    (
         "std/time",
         "millis",
         NativeCallable::StaticMethod {

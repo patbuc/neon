@@ -333,7 +333,7 @@ enforces these edges in `cargo test`.
 **Standard Library** (`src/common/stdlib/`)
 
 - Native functions for built-in types
-- Builtin `std/` modules (`std/math`, `std/file`, `std/stdin`, `std/pq`, `std/deque`, `std/time`, `std/json`, `std/random`), registered as `std/<name>` rows in the
+- Builtin `std/` modules (`std/math`, `std/file`, `std/stdin`, `std/pq`, `std/deque`, `std/time`, `std/json`, `std/random`, `std/env`), registered as `std/<name>` rows in the
   method registry, with an embedded Neon source (`src/common/stdlib/neon/<name>.n`, listed in `NEON_SOURCES`), or both
 - `std/random`'s splitmix64 state is `VirtualMachine.random_state`, reached through `NativeContext::random_state` by
   `StaticMethodWithVm` natives. It is kept across `reset()`, so a seed lasts for the VM: the program run, or every

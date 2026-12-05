@@ -445,7 +445,7 @@ fn rejects_unknown_std_module_listing_the_builtin_ones() {
     assert_eq!(1, errors.len());
     assert_eq!(CompilationErrorKind::UnknownModule, errors[0].kind);
     assert_eq!(
-        "unknown builtin module 'std/nope' (expected one of std/deque, std/file, std/json, std/math, std/pq, std/random, std/stdin, std/time)",
+        "unknown builtin module 'std/nope' (expected one of std/deque, std/env, std/file, std/json, std/math, std/pq, std/random, std/stdin, std/time)",
         errors[0].message
     );
     assert_eq!(2, errors[0].location.line);
