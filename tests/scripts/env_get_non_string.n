@@ -1,0 +1,8 @@
+// Expected:
+// start
+// Expected runtime error: env.get: expected a string, got number
+
+use "std/env"
+
+print("start")
+env.get(1)

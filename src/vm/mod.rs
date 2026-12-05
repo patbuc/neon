@@ -18,6 +18,8 @@ pub enum InterpretResult {
     Ok,
     CompileError,
     RuntimeError,
+    /// `exit(code)` ended the program; not an error.
+    Exit(u8),
 }
 
 /// An exception handler set up by `BeginTry`.
@@ -76,6 +78,8 @@ pub struct VirtualMachine {
     native_methods: NativeMethodTable,
     /// The `std/random` generator state; it lasts as long as the VM.
     random_state: Option<u64>,
+    /// Set by `exit()`; the error it raises is then never handed to a `catch`.
+    exit_code: Option<u8>,
     /// Globals, symbols and slot layout the REPL has accumulated so far.
     repl_env: GlobalEnv,
     /// Execution count per instruction name, for the `opcode-stats` histogram.

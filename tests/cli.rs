@@ -16,6 +16,24 @@ fn assert_has_add_line_after(stderr: &str, expected: &str) {
     );
 }
 
+fn assert_program_stderr(expected: &str, stderr: &str) {
+    #[cfg(feature = "opcode-stats")]
+    {
+        assert!(stderr.starts_with(expected), "{stderr}");
+        let report = &stderr[expected.len()..];
+        assert!(
+            report.lines().all(|line| line.is_empty()
+                || line
+                    .split_whitespace()
+                    .last()
+                    .is_some_and(|count| count.parse::<u64>().is_ok())),
+            "expected only the opcode report after the program's stderr:\n{report}"
+        );
+    }
+    #[cfg(not(feature = "opcode-stats"))]
+    assert_eq!(expected, stderr);
+}
+
 // The disassemble feature writes chunk traces and log output to stdout by
 // design, so it cannot satisfy this test's "only program output" assertion.
 #[cfg(not(feature = "disassemble"))]
@@ -2022,4 +2040,179 @@ fn repl_reads_math_pi_on_a_later_line() {
         "expected stdout to contain pi:\n{}",
         stdout
     );
+}
+
+#[test]
+fn env_get_reads_a_set_variable() {
+    let output = Command::new(env!("CARGO_BIN_EXE_neon"))
+        .args(["-e", "use \"std/env\"\nprint(env.get(\"NEON_TEST_VAR\"))\n"])
+        .env("NEON_TEST_VAR", "hello")
+        .output()
+        .expect("Failed to run neon binary");
+
+    assert!(output.status.success());
+    assert_eq!("hello\n", String::from_utf8_lossy(&output.stdout));
+}
+
+#[test]
+fn env_vars_contains_a_set_variable() {
+    let output = Command::new(env!("CARGO_BIN_EXE_neon"))
+        .args([
+            "-e",
+            "use \"std/env\"\nprint(env.vars()[\"NEON_TEST_VAR\"])\n",
+        ])
+        .env("NEON_TEST_VAR", "hello")
+        .output()
+        .expect("Failed to run neon binary");
+
+    assert!(output.status.success());
+    assert_eq!("hello\n", String::from_utf8_lossy(&output.stdout));
+}
+
+#[cfg(unix)]
+#[test]
+fn env_get_errors_on_non_unicode_variable() {
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt;
+
+    let output = Command::new(env!("CARGO_BIN_EXE_neon"))
+        .args(["-e", "use \"std/env\"\nprint(env.get(\"NEON_TEST_BAD\"))\n"])
+        .env("NEON_TEST_BAD", OsStr::from_bytes(b"\xff\xfe"))
+        .output()
+        .expect("Failed to run neon binary");
+
+    assert!(!output.status.success());
+    assert!(
+        String::from_utf8_lossy(&output.stderr)
+            .contains("env.get: variable 'NEON_TEST_BAD' is not valid Unicode")
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn env_vars_skips_non_unicode_variable() {
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt;
+
+    let output = Command::new(env!("CARGO_BIN_EXE_neon"))
+        .args([
+            "-e",
+            "use \"std/env\"\nprint(env.vars().contains(\"NEON_TEST_BAD\"))\nprint(env.vars()[\"NEON_TEST_VAR\"])\n",
+        ])
+        .env("NEON_TEST_BAD", OsStr::from_bytes(b"\xff\xfe"))
+        .env("NEON_TEST_VAR", "hello")
+        .output()
+        .expect("Failed to run neon binary");
+
+    assert!(output.status.success());
+    assert_eq!("false\nhello\n", String::from_utf8_lossy(&output.stdout));
+}
+
+#[test]
+fn eprint_writes_to_stderr_only() {
+    let output = Command::new(env!("CARGO_BIN_EXE_neon"))
+        .args(["-e", "eprint(\"a\", 1)"])
+        .output()
+        .expect("Failed to run neon binary");
+
+    assert!(output.status.success());
+    assert_eq!("", String::from_utf8_lossy(&output.stdout));
+    assert_program_stderr("a 1\n", &String::from_utf8_lossy(&output.stderr));
+}
+
+#[test]
+fn eprint_without_arguments_is_an_error() {
+    let output = Command::new(env!("CARGO_BIN_EXE_neon"))
+        .args(["-e", "eprint()"])
+        .output()
+        .expect("Failed to run neon binary");
+
+    assert!(!output.status.success());
+    assert!(
+        String::from_utf8_lossy(&output.stderr).contains("eprint() expects at least 1 argument")
+    );
+}
+
+#[allow(clippy::expect_used)]
+fn run_neon_snippet(code: &str) -> std::process::Output {
+    Command::new(env!("CARGO_BIN_EXE_neon"))
+        .args(["-e", code])
+        .output()
+        .expect("Failed to run neon binary")
+}
+
+#[test]
+fn exit_ends_the_cli_with_the_code() {
+    let output = run_neon_snippet("exit(3)");
+
+    assert_eq!(Some(3), output.status.code());
+    assert_program_stderr("", &String::from_utf8_lossy(&output.stderr));
+}
+
+#[test]
+fn exit_accepts_255() {
+    let output = run_neon_snippet("exit(255)");
+
+    assert_eq!(Some(255), output.status.code());
+}
+
+#[test]
+fn exit_defaults_to_code_0() {
+    let output = run_neon_snippet("exit()");
+
+    assert_eq!(Some(0), output.status.code());
+}
+
+#[test]
+fn exit_keeps_earlier_output_and_stops_the_script() {
+    let output = run_neon_snippet("print(\"before\")\nexit(3)\nprint(\"after\")");
+
+    assert_eq!(Some(3), output.status.code());
+    assert_eq!("before\n", String::from_utf8_lossy(&output.stdout));
+}
+
+#[test]
+fn exit_skips_catch_from_inside_a_try() {
+    let output = run_neon_snippet(
+        "fn quit() {\n    exit(4)\n}\ntry {\n    quit()\n} catch (e) {\n    print(\"caught\")\n}\nprint(\"after\")",
+    );
+
+    assert_eq!(Some(4), output.status.code());
+    assert_eq!("", String::from_utf8_lossy(&output.stdout));
+    assert_program_stderr("", &String::from_utf8_lossy(&output.stderr));
+}
+
+#[test]
+fn exit_inside_a_map_callback_ends_the_program() {
+    let output = run_neon_snippet("[1, 2].map { exit(5) }\nprint(\"after\")");
+
+    assert_eq!(Some(5), output.status.code());
+    assert_eq!("", String::from_utf8_lossy(&output.stdout));
+}
+
+#[test]
+#[allow(clippy::expect_used)]
+fn exit_in_an_imported_module_skips_the_entry() {
+    let dir = unique_temp_dir("exit_module");
+    fs::write(dir.join("quit.n"), "print(\"module\")\nexit(6)\n").expect("Failed to write module");
+    let main = dir.join("main.n");
+    fs::write(&main, "use \"quit\"\nprint(\"entry\")\n").expect("Failed to write entry");
+
+    let output = Command::new(env!("CARGO_BIN_EXE_neon"))
+        .arg(&main)
+        .output()
+        .expect("Failed to run neon binary");
+    fs::remove_dir_all(&dir).ok();
+
+    assert_eq!(Some(6), output.status.code());
+    assert_eq!("module\n", String::from_utf8_lossy(&output.stdout));
+}
+
+#[cfg(not(feature = "disassemble"))]
+#[test]
+fn exit_ends_the_repl_with_the_code() {
+    let output = run_repl_with_stdin(b"exit(2)\nprint(1)\n");
+
+    assert_eq!(Some(2), output.status.code());
+    assert!(!String::from_utf8_lossy(&output.stdout).contains(">> 1\n"));
 }

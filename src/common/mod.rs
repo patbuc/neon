@@ -35,6 +35,10 @@ pub(crate) trait NativeContext {
 
     /// The `std/random` generator state of this VM, `None` until seeded.
     fn random_state(&mut self) -> &mut Option<u64>;
+
+    /// Asks the VM to end the program with `code`; the native then returns
+    /// an error to unwind the run.
+    fn request_exit(&mut self, code: u8);
 }
 
 /// `Runtime` holds an error a `call_value` callback already built.

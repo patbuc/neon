@@ -1,8 +1,8 @@
-use crate::common::Value;
+use crate::common::{NativeCallError, NativeContext, Value};
 use crate::{extract_arg, is_false_like};
 
-/// Joins print() arguments with spaces, the shared formatting used for both
-/// stdout output and the in-VM output buffer (used in tests and on wasm).
+/// Joins print() arguments with spaces, the shared formatting used for stdout
+/// and stderr output and for the in-VM output buffer (used in tests and on wasm).
 pub fn format_print_args(args: &[Value]) -> String {
     args.iter()
         .map(|v: &Value| v.to_string())
@@ -11,12 +11,10 @@ pub fn format_print_args(args: &[Value]) -> String {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn write_stdout(text: &str) -> Result<(), String> {
-    use std::io::Write;
-    let mut stdout = std::io::stdout();
-    match stdout
+fn write_stream(mut stream: impl std::io::Write, text: &str) -> Result<(), String> {
+    match stream
         .write_all(text.as_bytes())
-        .and_then(|()| stdout.flush())
+        .and_then(|()| stream.flush())
     {
         Ok(()) => Ok(()),
         Err(e) if e.kind() == std::io::ErrorKind::BrokenPipe => std::process::exit(0),
@@ -31,7 +29,7 @@ pub fn native_system_print(args: &[Value]) -> Result<Value, String> {
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    write_stdout(&format!("{}\n", format_print_args(args)))?;
+    write_stream(std::io::stdout(), &format!("{}\n", format_print_args(args)))?;
 
     Ok(Value::Nil)
 }
@@ -43,9 +41,47 @@ pub fn native_system_write(args: &[Value]) -> Result<Value, String> {
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    write_stdout(&format_print_args(args))?;
+    write_stream(std::io::stdout(), &format_print_args(args))?;
 
     Ok(Value::Nil)
+}
+
+/// Native implementation of eprint(): like print(), but to stderr.
+pub fn native_system_eprint(args: &[Value]) -> Result<Value, String> {
+    if args.is_empty() {
+        return Err("eprint() expects at least 1 argument".to_string());
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    write_stream(std::io::stderr(), &format!("{}\n", format_print_args(args)))?;
+
+    Ok(Value::Nil)
+}
+
+/// Native implementation of exit(code): asks the VM to end the program with
+/// `code` (default 0, an Int from 0 to 255). The error it returns only
+/// unwinds the run; the VM never reports it.
+pub fn native_system_exit(
+    vm: &mut dyn NativeContext,
+    args: &[Value],
+) -> Result<Value, NativeCallError> {
+    if args.len() > 1 {
+        return Err(format!("exit() expects 0 or 1 arguments, got {}", args.len()).into());
+    }
+    let code = match args.first() {
+        None => 0,
+        Some(Value::Int(n)) if (0..=255).contains(n) => *n as u8,
+        Some(Value::Int(n)) => {
+            return Err(format!("exit() code must be from 0 to 255, got {}", n).into());
+        }
+        Some(other) => {
+            return Err(
+                format!("exit() expects an integer code, got {}", other.type_name()).into(),
+            );
+        }
+    };
+    vm.request_exit(code);
+    Err("exit".to_string().into())
 }
 
 /// Native implementation of assert(cond, message): errors unless `cond` is truthy.
@@ -177,6 +213,12 @@ mod tests {
 
         assert!(result.is_ok());
         assert_eq!(result.unwrap(), Value::Nil);
+    }
+
+    #[test]
+    fn test_eprint_no_arguments() {
+        let result = native_system_eprint(&[]);
+        assert_eq!(result.unwrap_err(), "eprint() expects at least 1 argument");
     }
 
     #[test]

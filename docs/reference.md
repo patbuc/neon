@@ -925,7 +925,7 @@ print(math.square(5))     // 25
 - A path is relative to the importing file, and may start with `./`, `../` or
   `/`. `.n` is appended unless the path already ends in `.n`. In the REPL,
   paths resolve from the current directory. A `std/` path names one of the
-  builtin modules (`std/math`, `std/file`, `std/stdin`, `std/pq`, `std/deque`, `std/time`, `std/json`, `std/random`; see
+  builtin modules (`std/math`, `std/file`, `std/stdin`, `std/pq`, `std/deque`, `std/time`, `std/json`, `std/random`, `std/env`; see
   [Standard Library](#standard-library)); any other `std/` path is a compile error.
 - Exports are reached as `utils.name`. They are read-only from outside:
   `utils.counter = 5` and `utils.counter += 1` are compile errors. They are
@@ -1076,6 +1076,8 @@ shadows them, same as any other name. Math, files, standard input and priority q
 
 - `print(value, ...)` - Output values to stdout (variadic)
 - `write(value, ...)` - Like `print`, but with no trailing newline (variadic)
+- `eprint(value, ...)` - Like `print`, but to stderr; does nothing in the browser build (variadic)
+- `exit()` / `exit(code)` - Ends the program with `code`, an Int from 0 to 255 (default 0); anything else is a runtime error. Output so far is flushed. It is not an error: `catch` does not see it and no later code runs, in the entry or in modules. The CLI exits with the code and the REPL ends the session with it. The browser build reports success for 0, otherwise a failure `exit code <n>` with the output so far
 - `assert(cond)` / `assert(cond, message)` - Return `nil` if `cond` is truthy, else raise an `Error` (`assertion failed`, or `message`)
 - `sleep(ms)` - Block the current thread for `ms` milliseconds
 
@@ -1204,6 +1206,24 @@ random.seed(42)
 print(random.int(1, 7))                       // a die roll, the same on every run
 print(random.choice(["red", "green", "blue"]))
 print(random.shuffle([1, 2, 3, 4, 5]))
+```
+
+### std/env Methods
+
+- `env.get(name)` - The environment variable `name` as a String, or nil when it is unset. A non-String argument,
+  or a variable whose value is not valid Unicode, is a runtime error.
+- `env.vars()` - A Map of every environment variable, name to value. Variables that are not valid Unicode are
+  skipped.
+
+Both are runtime errors in the browser build, which has no environment.
+
+**Example:**
+```neon
+use "std/env"
+
+print(env.get("HOME"))             // /home/me
+print(env.get("NO_SUCH_VAR_XYZ"))  // nil
+print(env.vars().contains("PATH")) // true
 ```
 
 ### std/pq Methods

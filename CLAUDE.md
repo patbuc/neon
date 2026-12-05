@@ -277,6 +277,11 @@ enforces these edges in `cargo test`.
 - `TailCall`/`TailInvoke` reuse the running frame for a call in tail position (codegen emits them there), so tail
   recursion isn't bounded by `MAX_FRAMES` (except in a `try` body, where codegen emits plain calls); the replaced frame vanishes from runtime-error traces
 - Separate builtin values storage (e.g., `args`)
+- `exit(code)` is not a runtime error: the native sets `VirtualMachine.exit_code` through
+  `NativeContext::request_exit` and returns an error to unwind. `catch_error` never hands it to a handler, `run_script`
+  turns it into `InterpretResult::Exit(code)` (no stored runtime error), and `run_program` runs no later module or
+  the entry. The CLI exits with the code, the REPL ends the session with it, and wasm reports `exit code <n>` as a
+  failure (success for 0) with the output so far
 - Runs a program's module chunks in dependency order, then the entry as the script frame; globals live in one
   shared area, so a module's exports are plain globals
 
@@ -333,7 +338,7 @@ enforces these edges in `cargo test`.
 **Standard Library** (`src/common/stdlib/`)
 
 - Native functions for built-in types
-- Builtin `std/` modules (`std/math`, `std/file`, `std/stdin`, `std/pq`, `std/deque`, `std/time`, `std/json`, `std/random`), registered as `std/<name>` rows in the
+- Builtin `std/` modules (`std/math`, `std/file`, `std/stdin`, `std/pq`, `std/deque`, `std/time`, `std/json`, `std/random`, `std/env`), registered as `std/<name>` rows in the
   method registry, with an embedded Neon source (`src/common/stdlib/neon/<name>.n`, listed in `NEON_SOURCES`), or both
 - `std/random`'s splitmix64 state is `VirtualMachine.random_state`, reached through `NativeContext::random_state` by
   `StaticMethodWithVm` natives. It is kept across `reset()`, so a seed lasts for the VM: the program run, or every
@@ -441,7 +446,7 @@ file added to `NEON_SOURCES` (`src/common/stdlib/mod.rs`) under its `std/<name>`
 
 - Compilation errors use `src/common/error_renderer.rs` for formatted output
 - Runtime errors should include context about what operation failed
-- VM returns `InterpretResult` enum: Ok, CompileError, RuntimeError
+- VM returns `InterpretResult` enum: Ok, CompileError, RuntimeError, Exit(code)
 
 ## Project Philosophy
 

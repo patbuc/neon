@@ -133,6 +133,7 @@ fn run_repl() {
                 }
                 eprintln!("{}", "Runtime error.".red());
             }
+            InterpretResult::Exit(code) => exit(i32::from(code)),
         }
         println!();
     }
@@ -202,6 +203,7 @@ fn finish_run(vm: &VirtualMachine, result: InterpretResult, name: &str) {
             }
             Some(70)
         }
+        InterpretResult::Exit(code) => Some(i32::from(code)),
     };
 
     #[cfg(feature = "opcode-stats")]

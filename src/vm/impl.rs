@@ -47,6 +47,7 @@ impl VirtualMachine {
             method_journal: None,
             native_methods: Vec::new(),
             random_state: None,
+            exit_code: None,
             repl_env: GlobalEnv::default(),
             #[cfg(feature = "opcode-stats")]
             opcode_counts: HashMap::new(),
@@ -205,7 +206,7 @@ impl VirtualMachine {
                 self.stack.truncate(new_env.slot_count as usize);
                 self.repl_env = new_env;
             }
-            InterpretResult::RuntimeError => {
+            InterpretResult::RuntimeError | InterpretResult::Exit(_) => {
                 let new_slot_count = new_env.slot_count as usize;
                 self.close_upvalues_above(new_slot_count);
                 self.stack.truncate(new_slot_count);
@@ -240,6 +241,9 @@ impl VirtualMachine {
         match self.run_until(target_depth) {
             Ok(()) => InterpretResult::Ok,
             Err(mut e) => {
+                if let Some(code) = self.exit_code.take() {
+                    return InterpretResult::Exit(code);
+                }
                 if let Some(thrown) = e.thrown.take() {
                     match &thrown {
                         Value::Error(obj) => {
@@ -288,6 +292,9 @@ impl VirtualMachine {
     /// target with the caught value on the stack. Without one, the error
     /// goes on to the caller.
     fn catch_error(&mut self, error: RuntimeError, target_depth: usize) -> OpResult {
+        if self.exit_code.is_some() {
+            return Err(error);
+        }
         let Some(handler) = self
             .handlers
             .last()
@@ -923,6 +930,7 @@ impl VirtualMachine {
         self.discard_frames();
         self.stack.clear();
         self.runtime_error = None;
+        self.exit_code = None;
         self.open_upvalues.clear();
         self.handlers.clear();
         self.native_call_depth = 0;

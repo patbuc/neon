@@ -110,6 +110,22 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
             arity: VARIADIC_ARITY,
         },
     ),
+    (
+        "",
+        "eprint",
+        NativeCallable::StaticMethod {
+            function: stdlib::system_functions::native_system_eprint,
+            arity: VARIADIC_ARITY,
+        },
+    ),
+    (
+        "",
+        "exit",
+        NativeCallable::StaticMethodWithVm {
+            function: stdlib::system_functions::native_system_exit,
+            arity: VARIADIC_ARITY,
+        },
+    ),
     // Array instance methods
     (
         "Array",
@@ -1904,6 +1920,22 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
         NativeCallable::StaticMethodWithVm {
             function: stdlib::random_functions::native_random_shuffle,
             arity: 1,
+        },
+    ),
+    (
+        "std/env",
+        "get",
+        NativeCallable::StaticMethod {
+            function: stdlib::env_functions::native_env_get,
+            arity: 1,
+        },
+    ),
+    (
+        "std/env",
+        "vars",
+        NativeCallable::StaticMethod {
+            function: stdlib::env_functions::native_env_vars,
+            arity: 0,
         },
     ),
     (

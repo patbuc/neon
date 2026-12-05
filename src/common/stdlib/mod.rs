@@ -5,6 +5,7 @@ use crate::string;
 pub(crate) mod array_functions;
 pub(crate) mod boolean_functions;
 pub(crate) mod deque_functions;
+pub(crate) mod env_functions;
 pub(crate) mod error_functions;
 pub(crate) mod file_functions;
 pub(crate) mod generator_functions;
