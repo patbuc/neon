@@ -192,3 +192,14 @@ fn neon_vm_exit_reports_the_code() {
     assert_eq!(result.output.unwrap().trim(), "before");
     assert_eq!(result.error.unwrap(), "exit code 3");
 }
+
+#[wasm_bindgen_test]
+fn interpret_once_imports_std_log() {
+    let source = "use \"std/log\"\nlog.info(\"x\")\nprint(log.level())\n";
+    let result: WasmResult =
+        serde_wasm_bindgen::from_value(interpret_once(source.to_string())).unwrap();
+
+    assert!(result.success);
+    assert_eq!(result.output.unwrap().trim(), "info");
+    assert!(result.error.is_none());
+}

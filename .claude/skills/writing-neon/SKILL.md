@@ -109,7 +109,7 @@ file.n`; the same hook runs it after the compile check and blocks on an unformat
   Exports are reached as `utils.name` (or the `as` alias) and are
   read-only from outside the module. An unknown export, a module used as a value (`print(utils)`) and a
   wrong-arity call of an exported function are compile errors. Each module runs once, before its
-  importers. `use "std/math"` (also `std/file`, `std/stdin`, `std/pq`, `std/deque`, `std/time`, `std/json`, `std/random`, `std/env`) binds a builtin module;
+  importers. `use "std/math"` (also `std/file`, `std/stdin`, `std/pq`, `std/deque`, `std/time`, `std/json`, `std/random`, `std/env`, `std/log`) binds a builtin module;
   any other `std/` path is a compile error.
   `pub` goes before a top-level `fn`, `val`, `var`, `struct` or `enum` (one
   plain name for `val`/`var`; not `impl`).
@@ -277,6 +277,7 @@ then call `math.abs(x)`. Exports are values: `val abs = math.abs`, `xs.map(math.
   `json.stringify(value)` / `json.stringify(value, indent)` - JSON text, compact or indented by 1 to 16 spaces; nil, Boolean, Int, Number, String, Array and string-keyed Map only (anything else, NaN/infinity, or a self-containing value is a runtime error); a Number with no fraction keeps a decimal point, an Int has none
 - **std/random:** `random.seed(n)` (Int; restarts the sequence; the seed lasts for the VM, across REPL and browser lines), `random.int(lo, hi)` (Int from lo up to but excluding hi; Int bounds only, an empty range is an error), `random.float()` (from 0 up to but excluding 1), `random.choice(xs)` (error on an empty array), `random.shuffle(xs)` (in place, returns the same array); unseeded calls seed from the clock, but the browser build errors until `random.seed(n)` is called
 - **std/env:** `env.get(name)` - the variable as a String, nil when unset (non-String name, or a value that is not valid Unicode, is an error); `env.vars()` - Map of every variable, skipping non-Unicode ones; both error in the browser build
+- **std/log:** written in Neon. `log.debug(m)`, `log.info(m)`, `log.warn(m)`, `log.error(m)` write `[<level>] <m>` to stderr (any value, printed as print does); `log.setLevel(name)` takes `"debug"`, `"info"` (default), `"warn"`, `"error"` or `"off"`, anything else throws an Error; `log.level()` returns the name; the level is shared by every importing module
 
 The source of truth is `src/common/method_registry.rs`; if it disagrees
 with this list, trust the registry.

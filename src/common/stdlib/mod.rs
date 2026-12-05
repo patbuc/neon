@@ -57,7 +57,10 @@ fn create_args_array(args: &[String]) -> Value {
 
 /// Neon sources embedded in the binary, by `std/` module path. A module's
 /// `pub` exports sit beside its registry rows.
-const NEON_SOURCES: &[(&str, &str)] = &[("std/math", include_str!("neon/math.n"))];
+const NEON_SOURCES: &[(&str, &str)] = &[
+    ("std/math", include_str!("neon/math.n")),
+    ("std/log", include_str!("neon/log.n")),
+];
 
 /// The embedded Neon source of the `std/` module `path`, if it has one.
 pub fn neon_source(path: &str) -> Option<&'static str> {
