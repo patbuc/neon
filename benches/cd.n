@@ -1,0 +1,786 @@
+// Expected:
+// 42
+
+use "std/math"
+
+val minX = 0.0
+val minY = 0.0
+val maxX = 1000.0
+val maxY = 1000.0
+val minZ = 0.0
+val maxZ = 10.0
+val proximityRadius = 1.0
+val goodVoxelSize = proximityRadius * 2.0
+
+val red = 1
+val black = 2
+
+val infPositive = 1.0 / 0.0
+val infNegative = -1.0 / 0.0
+
+fn compareNumbers(a, b) {
+    if a == b {
+        return 0
+    }
+    if a < b {
+        return -1
+    }
+    if a > b {
+        return 1
+    }
+    // NaN is smaller than non-NaN.
+    if a == a {
+        return 1
+    }
+    -1
+}
+
+struct Vector2D {
+    val x
+    val y
+}
+
+impl Vector2D {
+    fn plus(self, other) = Vector2D(self.x + other.x, self.y + other.y)
+
+    fn minus(self, other) = Vector2D(self.x - other.x, self.y - other.y)
+
+    fn compareTo(self, other) {
+        val result = compareNumbers(self.x, other.x)
+        if result != 0 {
+            return result
+        }
+        compareNumbers(self.y, other.y)
+    }
+}
+
+struct Vector3D {
+    val x
+    val y
+    val z
+}
+
+impl Vector3D {
+    fn plus(self, other) = Vector3D(self.x + other.x, self.y + other.y, self.z + other.z)
+
+    fn minus(self, other) = Vector3D(self.x - other.x, self.y - other.y, self.z - other.z)
+
+    fn dot(self, other) = self.x * other.x + self.y * other.y + self.z * other.z
+
+    fn squaredMagnitude(self) = self.dot(self)
+
+    fn magnitude(self) = math.sqrt(self.squaredMagnitude())
+
+    fn times(self, amount) = Vector3D(self.x * amount, self.y * amount, self.z * amount)
+}
+
+val horizontal = Vector2D(goodVoxelSize, 0.0)
+val vertical = Vector2D(0.0, goodVoxelSize)
+
+// Instances compare structurally, so nodes carry an id and are compared by it.
+var nextNodeId = 0
+
+struct Node {
+    val id
+    val key
+    var value
+    var left = nil
+    var right = nil
+    var parent = nil
+    var color = red
+}
+
+fn same(a, b) {
+    if a == nil || b == nil {
+        return a == nil && b == nil
+    }
+    a.id == b.id
+}
+
+fn treeMinimum(x) {
+    var current = x
+    while current.left != nil {
+        current = current.left
+    }
+    current
+}
+
+impl Node {
+    fn successor(self) {
+        var x = self
+        if x.right != nil {
+            return treeMinimum(x.right)
+        }
+
+        var y = x.parent
+        while y != nil && same(x, y.right) {
+            x = y
+            y = y.parent
+        }
+        y
+    }
+}
+
+struct Entry {
+    val key
+    val value
+}
+
+struct InsertResult {
+    val isNewEntry
+    val newNode
+    val oldValue
+}
+
+struct RedBlackTree {
+    var root = nil
+}
+
+impl RedBlackTree {
+    fn put(self, key, value) {
+        val insertionResult = self.treeInsert(key, value)
+        if !insertionResult.isNewEntry {
+            return insertionResult.oldValue
+        }
+
+        var x = insertionResult.newNode
+
+        while !same(x, self.root) && x.parent.color == red {
+            if same(x.parent, x.parent.parent.left) {
+                val y = x.parent.parent.right
+                if y != nil && y.color == red {
+                    // Case 1
+                    x.parent.color = black
+                    y.color = black
+                    x.parent.parent.color = red
+                    x = x.parent.parent
+                } else {
+                    if same(x, x.parent.right) {
+                        // Case 2
+                        x = x.parent
+                        self.leftRotate(x)
+                    }
+
+                    // Case 3
+                    x.parent.color = black
+                    x.parent.parent.color = red
+                    self.rightRotate(x.parent.parent)
+                }
+            } else {
+                // Same as "then" clause with "right" and "left" exchanged.
+                val y = x.parent.parent.left
+                if y != nil && y.color == red {
+                    // Case 1
+                    x.parent.color = black
+                    y.color = black
+                    x.parent.parent.color = red
+                    x = x.parent.parent
+                } else {
+                    if same(x, x.parent.left) {
+                        // Case 2
+                        x = x.parent
+                        self.rightRotate(x)
+                    }
+
+                    // Case 3
+                    x.parent.color = black
+                    x.parent.parent.color = red
+                    self.leftRotate(x.parent.parent)
+                }
+            }
+        }
+
+        self.root.color = black
+        nil
+    }
+
+    fn remove(self, key) {
+        val z = self.findNode(key)
+        if z == nil {
+            return nil
+        }
+
+        // y is the node to be unlinked from the tree.
+        val y = z.left == nil || z.right == nil ? z : z.successor()
+
+        // x is the child of y which might replace y in the tree. It might be nil.
+        val x = y.left != nil ? y.left : y.right
+
+        var xParent = y.parent
+        if x != nil {
+            x.parent = y.parent
+            xParent = x.parent
+        }
+
+        if y.parent == nil {
+            self.root = x
+        } else if same(y, y.parent.left) {
+            y.parent.left = x
+        } else {
+            y.parent.right = x
+        }
+
+        if !same(y, z) {
+            if y.color == black {
+                self.removeFixup(x, xParent)
+            }
+
+            y.parent = z.parent
+            y.color = z.color
+            y.left = z.left
+            y.right = z.right
+
+            if z.left != nil {
+                z.left.parent = y
+            }
+            if z.right != nil {
+                z.right.parent = y
+            }
+            if z.parent != nil {
+                if same(z.parent.left, z) {
+                    z.parent.left = y
+                } else {
+                    z.parent.right = y
+                }
+            } else {
+                self.root = y
+            }
+        } else if y.color == black {
+            self.removeFixup(x, xParent)
+        }
+
+        z.value
+    }
+
+    fn get(self, key) {
+        val node = self.findNode(key)
+        if node == nil {
+            return nil
+        }
+        node.value
+    }
+
+    fn forEach(self, callback) {
+        if self.root == nil {
+            return
+        }
+
+        var current = treeMinimum(self.root)
+        while current != nil {
+            callback(Entry(current.key, current.value))
+            current = current.successor()
+        }
+    }
+
+    fn findNode(self, key) {
+        var current = self.root
+        while current != nil {
+            val comparisonResult = key.compareTo(current.key)
+            if comparisonResult == 0 {
+                return current
+            }
+            if comparisonResult < 0 {
+                current = current.left
+            } else {
+                current = current.right
+            }
+        }
+        nil
+    }
+
+    fn treeInsert(self, key, value) {
+        var y = nil
+        var x = self.root
+
+        while x != nil {
+            y = x
+            val comparisonResult = key.compareTo(x.key)
+            if comparisonResult < 0 {
+                x = x.left
+            } else if comparisonResult > 0 {
+                x = x.right
+            } else {
+                val oldValue = x.value
+                x.value = value
+                return InsertResult(false, nil, oldValue)
+            }
+        }
+
+        val z = Node(nextNodeId, key, value)
+        nextNodeId += 1
+        z.parent = y
+        if y == nil {
+            self.root = z
+        } else if key.compareTo(y.key) < 0 {
+            y.left = z
+        } else {
+            y.right = z
+        }
+        InsertResult(true, z, nil)
+    }
+
+    fn leftRotate(self, x) {
+        val y = x.right
+
+        // Turn y's left subtree into x's right subtree.
+        x.right = y.left
+        if y.left != nil {
+            y.left.parent = x
+        }
+
+        // Link x's parent to y.
+        y.parent = x.parent
+        if x.parent == nil {
+            self.root = y
+        } else if same(x, x.parent.left) {
+            x.parent.left = y
+        } else {
+            x.parent.right = y
+        }
+
+        // Put x on y's left.
+        y.left = x
+        x.parent = y
+
+        y
+    }
+
+    fn rightRotate(self, y) {
+        val x = y.left
+
+        // Turn x's right subtree into y's left subtree.
+        y.left = x.right
+        if x.right != nil {
+            x.right.parent = y
+        }
+
+        // Link y's parent to x.
+        x.parent = y.parent
+        if y.parent == nil {
+            self.root = x
+        } else if same(y, y.parent.left) {
+            y.parent.left = x
+        } else {
+            y.parent.right = x
+        }
+
+        x.right = y
+        y.parent = x
+
+        x
+    }
+
+    fn removeFixup(self, start, startParent) {
+        var x = start
+        var xParent = startParent
+        while !same(x, self.root) && (x == nil || x.color == black) {
+            if same(x, xParent.left) {
+                // w cannot be nil, by the properties of the red-black tree.
+                var w = xParent.right
+                if w.color == red {
+                    // Case 1
+                    w.color = black
+                    xParent.color = red
+                    self.leftRotate(xParent)
+                    w = xParent.right
+                }
+
+                if (w.left == nil || w.left.color == black) && (w.right == nil || w.right.color == black) {
+                    // Case 2
+                    w.color = red
+                    x = xParent
+                    xParent = x.parent
+                } else {
+                    if w.right == nil || w.right.color == black {
+                        // Case 3
+                        w.left.color = black
+                        w.color = red
+                        self.rightRotate(w)
+                        w = xParent.right
+                    }
+
+                    // Case 4
+                    w.color = xParent.color
+                    xParent.color = black
+                    if w.right != nil {
+                        w.right.color = black
+                    }
+
+                    self.leftRotate(xParent)
+                    x = self.root
+                    xParent = x.parent
+                }
+            } else {
+                // Same as "then" clause with "right" and "left" exchanged.
+                var w = xParent.left
+                if w.color == red {
+                    // Case 1
+                    w.color = black
+                    xParent.color = red
+                    self.rightRotate(xParent)
+                    w = xParent.left
+                }
+
+                if (w.right == nil || w.right.color == black) && (w.left == nil || w.left.color == black) {
+                    // Case 2
+                    w.color = red
+                    x = xParent
+                    xParent = x.parent
+                } else {
+                    if w.left == nil || w.left.color == black {
+                        // Case 3
+                        w.right.color = black
+                        w.color = red
+                        self.leftRotate(w)
+                        w = xParent.left
+                    }
+
+                    // Case 4
+                    w.color = xParent.color
+                    xParent.color = black
+                    if w.left != nil {
+                        w.left.color = black
+                    }
+
+                    self.rightRotate(xParent)
+                    x = self.root
+                    xParent = x.parent
+                }
+            }
+        }
+
+        if x != nil {
+            x.color = black
+        }
+    }
+}
+
+struct CallSign {
+    val value
+}
+
+impl CallSign {
+    fn compareTo(self, other) {
+        if self.value == other.value {
+            return 0
+        }
+        if self.value < other.value {
+            return -1
+        }
+        1
+    }
+}
+
+struct Collision {
+    val aircraftA
+    val aircraftB
+    val position
+}
+
+struct Motion {
+    val callSign
+    val posOne
+    val posTwo
+}
+
+impl Motion {
+    fn delta(self) = self.posTwo.minus(self.posOne)
+
+    fn findIntersection(self, other) {
+        val init1 = self.posOne
+        val init2 = other.posOne
+        val vec1 = self.delta()
+        val vec2 = other.delta()
+        val radius = proximityRadius
+
+        // The test takes the aircraft's motion into account, so it is a 4d test: each point moves
+        // on its line segment at constant speed, and we look for times when they are within r.
+        // a = (V2 - V1)^T * (V2 - V1)
+        val a = vec2.minus(vec1).squaredMagnitude()
+
+        if a != 0.0 {
+            // b = 2 * <I1-I2, V1-V2>
+            val b = 2.0 * init1.minus(init2).dot(vec1.minus(vec2))
+
+            // c = -r^2 + (I2 - I1)^T * (I2 - I1)
+            val c = -radius * radius + init2.minus(init1).squaredMagnitude()
+
+            val discr = b * b - 4.0 * a * c
+            if discr < 0.0 {
+                return nil
+            }
+
+            val v1 = (-b - math.sqrt(discr)) / (2.0 * a)
+            val v2 = (-b + math.sqrt(discr)) / (2.0 * a)
+
+            if v1 <= v2 && ((v1 <= 1.0 && 1.0 <= v2) || (v1 <= 0.0 && 0.0 <= v2) || (0.0 <= v1 && v2 <= 1.0)) {
+                // Report a collision that started before this frame at the frame start.
+                val v = v1 <= 0.0 ? 0.0 : v1
+
+                val result1 = init1.plus(vec1.times(v))
+                val result2 = init2.plus(vec2.times(v))
+
+                val result = result1.plus(result2).times(0.5)
+                if result.x >= minX && result.x <= maxX && result.y >= minY && result.y <= maxY && result.z >= minZ && result.z <= maxZ {
+                    return result
+                }
+            }
+
+            return nil
+        }
+
+        // The planes move in parallel at the same speed, so their distance is constant.
+        val dist = init2.minus(init1).magnitude()
+        if dist <= radius {
+            return init1.plus(init2).times(0.5)
+        }
+
+        nil
+    }
+}
+
+fn isInVoxel(voxel, motion) {
+    if voxel.x > maxX || voxel.x < minX || voxel.y > maxY || voxel.y < minY {
+        return false
+    }
+
+    val init = motion.posOne
+    val fin = motion.posTwo
+
+    val vS = goodVoxelSize
+    val r = proximityRadius / 2.0
+
+    val vX = voxel.x
+    val x0 = init.x
+    val xv = fin.x - init.x
+
+    val vY = voxel.y
+    val y0 = init.y
+    val yv = fin.y - init.y
+
+    var lowX = 0.0
+    var highX = 0.0
+    if xv == 0.0 {
+        lowX = (vX - r - x0) < 0.0 ? infNegative : infPositive
+        highX = (vX + vS + r - x0) < 0.0 ? infNegative : infPositive
+    } else {
+        lowX = (vX - r - x0) / xv
+        highX = (vX + vS + r - x0) / xv
+    }
+
+    if xv < 0.0 {
+        val tmp = lowX
+        lowX = highX
+        highX = tmp
+    }
+
+    var lowY = 0.0
+    var highY = 0.0
+    if yv == 0.0 {
+        lowY = (vY - r - y0) < 0.0 ? infNegative : infPositive
+        highY = (vY + vS + r - y0) < 0.0 ? infNegative : infPositive
+    } else {
+        lowY = (vY - r - y0) / yv
+        highY = (vY + vS + r - y0) / yv
+    }
+
+    if yv < 0.0 {
+        val tmp = lowY
+        lowY = highY
+        highY = tmp
+    }
+
+    ((xv == 0.0 && vX <= x0 + r && x0 - r <= vX + vS) ||
+        (lowX <= 1.0 && 1.0 <= highX) ||
+        (lowX <= 0.0 && 0.0 <= highX) ||
+        (0.0 <= lowX && highX <= 1.0)) &&
+        ((yv == 0.0 && vY <= y0 + r && y0 - r <= vY + vS) ||
+            (lowY <= 1.0 && 1.0 <= highY) ||
+            (lowY <= 0.0 && 0.0 <= highY) ||
+            (0.0 <= lowY && highY <= 1.0)) &&
+        (xv == 0.0 ||
+            yv == 0.0 ||
+            (lowY <= highX && highX <= highY) ||
+            (lowY <= lowX && lowX <= highY) ||
+            (lowX <= lowY && highY <= highX))
+}
+
+fn putIntoMap(voxelMap, voxel, motion) {
+    var array = voxelMap.get(voxel)
+    if array == nil {
+        array = []
+        voxelMap.put(voxel, array)
+    }
+    array.push(motion)
+}
+
+fn recurse(voxelMap, seen, nextVoxel, motion) {
+    if !isInVoxel(nextVoxel, motion) {
+        return
+    }
+
+    if seen.put(nextVoxel, true) {
+        return
+    }
+
+    putIntoMap(voxelMap, nextVoxel, motion)
+
+    recurse(voxelMap, seen, nextVoxel.minus(horizontal), motion)
+    recurse(voxelMap, seen, nextVoxel.plus(horizontal), motion)
+    recurse(voxelMap, seen, nextVoxel.minus(vertical), motion)
+    recurse(voxelMap, seen, nextVoxel.plus(vertical), motion)
+    recurse(voxelMap, seen, nextVoxel.minus(horizontal).minus(vertical), motion)
+    recurse(voxelMap, seen, nextVoxel.minus(horizontal).plus(vertical), motion)
+    recurse(voxelMap, seen, nextVoxel.plus(horizontal).minus(vertical), motion)
+    recurse(voxelMap, seen, nextVoxel.plus(horizontal).plus(vertical), motion)
+}
+
+fn voxelHash(position) {
+    val xDiv = math.floor(position.x / goodVoxelSize)
+    val yDiv = math.floor(position.y / goodVoxelSize)
+
+    var x = goodVoxelSize * xDiv
+    var y = goodVoxelSize * yDiv
+
+    if position.x < 0.0 {
+        x -= goodVoxelSize
+    }
+
+    if position.y < 0.0 {
+        y -= goodVoxelSize
+    }
+
+    Vector2D(x, y)
+}
+
+fn drawMotionOnVoxelMap(voxelMap, motion) {
+    val seen = RedBlackTree()
+    recurse(voxelMap, seen, voxelHash(motion.posOne), motion)
+}
+
+fn reduceCollisionSet(motions) {
+    val voxelMap = RedBlackTree()
+    for motion in motions {
+        drawMotionOnVoxelMap(voxelMap, motion)
+    }
+
+    val result = []
+    voxelMap.forEach(fn(e) {
+        if e.value.size() > 1 {
+            result.push(e.value)
+        }
+    })
+    result
+}
+
+struct Aircraft {
+    val callSign
+    val position
+}
+
+struct Simulator {
+    val aircraft
+}
+
+fn newSimulator(numAircraft) {
+    val aircraft = []
+    for i in 0..numAircraft {
+        aircraft.push(CallSign(i))
+    }
+    Simulator(aircraft)
+}
+
+impl Simulator {
+    fn simulate(self, time) {
+        val frame = []
+        for i in (0..self.aircraft.size()).step(2) {
+            frame.push(Aircraft(self.aircraft[i], Vector3D(time, math.cos(time) * 2.0 + i * 3.0, 10.0)))
+            frame.push(Aircraft(self.aircraft[i + 1], Vector3D(time, math.sin(time) * 2.0 + i * 3.0, 10.0)))
+        }
+        frame
+    }
+}
+
+struct CollisionDetector {
+    val state = RedBlackTree()
+}
+
+impl CollisionDetector {
+    fn handleNewFrame(self, frame) {
+        val motions = []
+        val seen = RedBlackTree()
+
+        for aircraft in frame {
+            var oldPosition = self.state.put(aircraft.callSign, aircraft.position)
+            val newPosition = aircraft.position
+            seen.put(aircraft.callSign, true)
+
+            if oldPosition == nil {
+                // Treat newly introduced aircraft as if they were stationary.
+                oldPosition = newPosition
+            }
+
+            motions.push(Motion(aircraft.callSign, oldPosition, newPosition))
+        }
+
+        // Remove aircraft that are no longer present.
+        val toRemove = []
+        self.state.forEach(fn(e) {
+            if !seen.get(e.key) {
+                toRemove.push(e.key)
+            }
+        })
+
+        for key in toRemove {
+            self.state.remove(key)
+        }
+
+        val allReduced = reduceCollisionSet(motions)
+        val collisions = []
+
+        for reduced in allReduced {
+            for i in 0..reduced.size() {
+                val motion1 = reduced[i]
+                for j in (i + 1)..reduced.size() {
+                    val motion2 = reduced[j]
+                    val collision = motion1.findIntersection(motion2)
+                    if collision != nil {
+                        collisions.push(Collision(motion1.callSign, motion2.callSign, collision))
+                    }
+                }
+            }
+        }
+
+        collisions
+    }
+}
+
+fn benchmark(numAircraft) {
+    val numFrames = 200
+
+    val simulator = newSimulator(numAircraft)
+    val detector = CollisionDetector()
+
+    var actualCollisions = 0
+
+    for i in 0..numFrames {
+        val time = i / 10.0
+        val collisions = detector.handleNewFrame(simulator.simulate(time))
+        actualCollisions += collisions.size()
+    }
+
+    actualCollisions
+}
+
+val expectedCollisions = {1000: 14484, 500: 14484, 250: 10830, 200: 8655, 100: 4305, 10: 390, 2: 42}
+
+val size = args.size() > 0 ? args[0].toInt() : 2
+
+val result = benchmark(size)
+if !expectedCollisions.contains(size) {
+    throw "CD has no verification result for ${size} aircraft (got ${result})"
+}
+if expectedCollisions[size] != result {
+    throw "CD verification failed for ${size} aircraft: expected ${expectedCollisions[size]}, got ${result}"
+}
+print(result)
