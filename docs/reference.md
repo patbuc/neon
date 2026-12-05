@@ -925,7 +925,7 @@ print(math.square(5))     // 25
 - A path is relative to the importing file, and may start with `./`, `../` or
   `/`. `.n` is appended unless the path already ends in `.n`. In the REPL,
   paths resolve from the current directory. A `std/` path names one of the
-  builtin modules (`std/math`, `std/file`, `std/stdin`, `std/pq`, `std/deque`, `std/time`, `std/json`, `std/random`, `std/env`; see
+  builtin modules (`std/math`, `std/file`, `std/stdin`, `std/pq`, `std/deque`, `std/time`, `std/json`, `std/random`, `std/env`, `std/log`; see
   [Standard Library](#standard-library)); any other `std/` path is a compile error.
 - Exports are reached as `utils.name`. They are read-only from outside:
   `utils.counter = 5` and `utils.counter += 1` are compile errors. They are
@@ -1224,6 +1224,29 @@ use "std/env"
 print(env.get("HOME"))             // /home/me
 print(env.get("NO_SUCH_VAR_XYZ"))  // nil
 print(env.vars().contains("PATH")) // true
+```
+
+### std/log Methods
+
+`std/log` is written in Neon and has no native methods.
+
+- `log.debug(message)`, `log.info(message)`, `log.warn(message)`, `log.error(message)` - Write
+  `[<level>] <message>` to stderr with `eprint`. The message is any value, printed as `print` prints it.
+- `log.setLevel(name)` - Drop messages below `"debug"`, `"info"`, `"warn"`, `"error"` or `"off"` (all
+  messages). The default is `"info"`. Any other argument throws an `Error` naming the valid levels.
+- `log.level()` - The current level name.
+
+The level is program-wide: every module that imports `std/log` shares it. Messages carry no timestamp.
+
+**Example:**
+```neon
+use "std/log"
+
+log.info("started")      // stderr: [info] started
+log.debug("hidden")      // dropped at the default level
+log.setLevel("debug")
+log.debug("shown")       // stderr: [debug] shown
+print(log.level())       // debug
 ```
 
 ### std/pq Methods

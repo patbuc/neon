@@ -1,0 +1,28 @@
+val levels = ["debug", "info", "warn", "error", "off"]
+var current = 1
+
+fn emit(rank, name, message) {
+    if rank >= current {
+        eprint("[${name}]", message)
+    }
+}
+
+pub fn debug(message) = emit(0, "debug", message)
+
+pub fn info(message) = emit(1, "info", message)
+
+pub fn warn(message) = emit(2, "warn", message)
+
+pub fn error(message) = emit(3, "error", message)
+
+pub fn setLevel(name) {
+    for i in 0..levels.size() {
+        if levels[i] == name {
+            current = i
+            return
+        }
+    }
+    throw Error("unknown log level '${name}', expected debug, info, warn, error or off")
+}
+
+pub fn level() = levels[current]

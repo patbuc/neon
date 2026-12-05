@@ -2216,3 +2216,110 @@ fn exit_ends_the_repl_with_the_code() {
     assert_eq!(Some(2), output.status.code());
     assert!(!String::from_utf8_lossy(&output.stdout).contains(">> 1\n"));
 }
+
+fn run_log_snippet(code: &str) -> std::process::Output {
+    run_neon_snippet(&format!("use \"std/log\"\n{code}"))
+}
+
+fn assert_log_stderr(code: &str, expected_stderr: &str) {
+    let output = run_log_snippet(code);
+
+    assert!(output.status.success());
+    assert_eq!("", String::from_utf8_lossy(&output.stdout));
+    assert_program_stderr(expected_stderr, &String::from_utf8_lossy(&output.stderr));
+}
+
+#[test]
+fn log_info_writes_to_stderr_only() {
+    assert_log_stderr("log.info(\"started\")", "[info] started\n");
+}
+
+#[test]
+fn log_warn_and_error_are_tagged() {
+    assert_log_stderr("log.warn(\"w\")\nlog.error(\"e\")", "[warn] w\n[error] e\n");
+}
+
+#[test]
+fn log_debug_is_dropped_by_default() {
+    assert_log_stderr("log.debug(\"x\")", "");
+}
+
+#[test]
+fn log_debug_after_set_level_debug() {
+    assert_log_stderr("log.setLevel(\"debug\")\nlog.debug(\"x\")", "[debug] x\n");
+}
+
+#[test]
+fn log_error_level_keeps_only_errors() {
+    assert_log_stderr(
+        "log.setLevel(\"error\")\nlog.info(\"i\")\nlog.warn(\"w\")\nlog.error(\"e\")",
+        "[error] e\n",
+    );
+}
+
+#[test]
+fn log_off_drops_everything() {
+    assert_log_stderr(
+        "log.setLevel(\"off\")\nlog.error(\"e\")\nlog.debug(\"d\")",
+        "",
+    );
+}
+
+#[test]
+fn log_level_defaults_to_info() {
+    let output = run_log_snippet("print(log.level())");
+
+    assert!(output.status.success());
+    assert_eq!("info\n", String::from_utf8_lossy(&output.stdout));
+}
+
+#[test]
+fn log_set_level_rejects_unknown_name_catchably() {
+    let output = run_log_snippet("try { log.setLevel(\"loud\") } catch (e) { print(e.message) }");
+
+    assert!(output.status.success());
+    assert_eq!(
+        "unknown log level 'loud', expected debug, info, warn, error or off\n",
+        String::from_utf8_lossy(&output.stdout)
+    );
+}
+
+#[test]
+fn log_set_level_error_trace_names_std_log() {
+    let output = run_log_snippet("log.setLevel(\"loud\")");
+
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("at setLevel (std/log:"), "{stderr}");
+}
+
+#[test]
+fn log_prints_any_value_like_print() {
+    assert_log_stderr("log.info([1, 2])", "[info] [1, 2]\n");
+}
+
+#[test]
+#[allow(clippy::expect_used)]
+fn log_level_set_in_an_imported_module_applies_to_the_entry() {
+    let dir = unique_temp_dir("log_level_module");
+    fs::write(
+        dir.join("quiet.n"),
+        "use \"std/log\"\n\nlog.setLevel(\"off\")\n",
+    )
+    .expect("Failed to write module");
+    let main = dir.join("main.n");
+    fs::write(
+        &main,
+        "use \"std/log\"\nuse \"quiet\"\n\nlog.info(\"dropped\")\n",
+    )
+    .expect("Failed to write entry");
+
+    let output = Command::new(env!("CARGO_BIN_EXE_neon"))
+        .arg(&main)
+        .output()
+        .expect("Failed to run neon binary");
+    fs::remove_dir_all(&dir).ok();
+
+    assert!(output.status.success());
+    assert_program_stderr("", &String::from_utf8_lossy(&output.stderr));
+}

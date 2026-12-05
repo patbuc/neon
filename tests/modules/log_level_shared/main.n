@@ -1,0 +1,8 @@
+// Expected:
+// off
+
+use "std/log"
+use "quiet"
+
+log.info("dropped")
+print(log.level())
