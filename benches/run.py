@@ -35,7 +35,7 @@ BENCHMARKS = {
     "list": 250,
     "richards": 8,
     "deltablue": 6000,
-    "havlak": 150,
+    "havlak": 1500,
     "mandelbrot": 500,
     "bfs": 700,
     "string_index": 1000000,
