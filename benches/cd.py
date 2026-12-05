@@ -134,10 +134,10 @@ class _RedBlackTree:
 
         x = insertion_result.new_node
 
-        while x is not self._root and x.parent.color is _RED:
+        while x is not self._root and x.parent.color == _RED:
             if x.parent is x.parent.parent.left:
                 y = x.parent.parent.right
-                if y is not None and y.color is _RED:
+                if y is not None and y.color == _RED:
                     # Case 1
                     x.parent.color = _BLACK
                     y.color = _BLACK
@@ -157,7 +157,7 @@ class _RedBlackTree:
             else:
                 # Same as "then" clause with "right" and "left" exchanged.
                 y = x.parent.parent.left
-                if y is not None and y.color is _RED:
+                if y is not None and y.color == _RED:
                     # Case 1
                     x.parent.color = _BLACK
                     y.color = _BLACK
@@ -211,7 +211,7 @@ class _RedBlackTree:
                 y.parent.right = x
 
         if y is not z:
-            if y.color is _BLACK:
+            if y.color == _BLACK:
                 self._remove_fixup(x, x_parent)
 
             y.parent = z.parent
@@ -230,7 +230,7 @@ class _RedBlackTree:
                     z.parent.right = y
             else:
                 self._root = y
-        elif y.color is _BLACK:
+        elif y.color == _BLACK:
             self._remove_fixup(x, x_parent)
 
         return z.value
@@ -338,28 +338,28 @@ class _RedBlackTree:
         return x
 
     def _remove_fixup(self, x, x_parent):
-        while x is not self._root and (x is None or x.color is _BLACK):
+        while x is not self._root and (x is None or x.color == _BLACK):
             if x is x_parent.left:
                 # Note: the text points out that w cannot be null. The reason is not obvious from
                 # simply looking at the code; it comes about from the properties of the red-black
                 # tree.
                 w = x_parent.right
-                if w.color is _RED:
+                if w.color == _RED:
                     # Case 1
                     w.color = _BLACK
                     x_parent.color = _RED
                     self._left_rotate(x_parent)
                     w = x_parent.right
 
-                if (w.left is None or w.left.color is _BLACK) and (
-                    w.right is None or w.right.color is _BLACK
+                if (w.left is None or w.left.color == _BLACK) and (
+                    w.right is None or w.right.color == _BLACK
                 ):
                     # Case 2
                     w.color = _RED
                     x = x_parent
                     x_parent = x.parent
                 else:
-                    if w.right is None or w.right.color is _BLACK:
+                    if w.right is None or w.right.color == _BLACK:
                         # Case 3
                         w.left.color = _BLACK
                         w.color = _RED
@@ -378,22 +378,22 @@ class _RedBlackTree:
             else:
                 # Same as "then" clause with "right" and "left" exchanged.
                 w = x_parent.left
-                if w.color is _RED:
+                if w.color == _RED:
                     # Case 1
                     w.color = _BLACK
                     x_parent.color = _RED
                     self._right_rotate(x_parent)
                     w = x_parent.left
 
-                if (w.right is None or w.right.color is _BLACK) and (
-                    w.left is None or w.left.color is _BLACK
+                if (w.right is None or w.right.color == _BLACK) and (
+                    w.left is None or w.left.color == _BLACK
                 ):
                     # Case 2
                     w.color = _RED
                     x = x_parent
                     x_parent = x.parent
                 else:
-                    if w.left is None or w.left.color is _BLACK:
+                    if w.left is None or w.left.color == _BLACK:
                         # Case 3
                         w.right.color = _BLACK
                         w.color = _RED
