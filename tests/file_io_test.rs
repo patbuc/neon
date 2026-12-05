@@ -1030,3 +1030,84 @@ fn test_file_remove_error_caught_by_try() {
         vm.get_output()
     );
 }
+
+#[test]
+fn test_file_append_creates_missing_file() {
+    let test_file = std::env::temp_dir().join("neon_test_append_creates.txt");
+    let _ = fs::remove_file(&test_file);
+    let file_path = test_file.to_str().unwrap();
+
+    let mut vm = VirtualMachine::new();
+    let source = format!(
+        r#"
+        use "std/file"
+        file.open("{}").append("new")
+    "#,
+        file_path
+    );
+    assert_eq!(InterpretResult::Ok, vm.interpret(source));
+
+    assert_eq!("new", fs::read_to_string(&test_file).unwrap());
+    cleanup_test_file(&test_file);
+}
+
+#[test]
+fn test_file_append_keeps_existing_content() {
+    let test_file = create_test_file("append_existing.txt", "Hello");
+    let file_path = test_file.to_str().unwrap();
+
+    let mut vm = VirtualMachine::new();
+    let source = format!(
+        r#"
+        use "std/file"
+        file.open("{}").append(", world")
+    "#,
+        file_path
+    );
+    assert_eq!(InterpretResult::Ok, vm.interpret(source));
+
+    assert_eq!("Hello, world", fs::read_to_string(&test_file).unwrap());
+    cleanup_test_file(&test_file);
+}
+
+#[test]
+fn test_file_append_twice_in_order() {
+    let test_file = std::env::temp_dir().join("neon_test_append_twice.txt");
+    let _ = fs::remove_file(&test_file);
+    let file_path = test_file.to_str().unwrap();
+
+    let mut vm = VirtualMachine::new();
+    let source = format!(
+        r#"
+        use "std/file"
+        var f = file.open("{}")
+        f.append("a")
+        f.append("b")
+    "#,
+        file_path
+    );
+    assert_eq!(InterpretResult::Ok, vm.interpret(source));
+
+    assert_eq!("ab", fs::read_to_string(&test_file).unwrap());
+    cleanup_test_file(&test_file);
+}
+
+#[test]
+fn test_file_append_non_string_argument() {
+    let test_file = std::env::temp_dir().join("neon_test_append_non_string.txt");
+    let _ = fs::remove_file(&test_file);
+    let file_path = test_file.to_str().unwrap();
+
+    assert_runtime_error(
+        &format!(
+            r#"
+        use "std/file"
+        file.open("{}").append(5)
+    "#,
+            file_path
+        ),
+        "append() content must be a string",
+    );
+
+    assert!(!test_file.exists());
+}

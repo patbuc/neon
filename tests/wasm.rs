@@ -248,3 +248,18 @@ fn interpret_once_imports_std_log() {
     assert_eq!(result.output.unwrap().trim(), "info");
     assert!(result.error.is_none());
 }
+
+#[wasm_bindgen_test]
+fn interpret_once_file_append_is_unsupported() {
+    let source = "use \"std/file\"\nfile.open(\"a\").append(\"x\")\n";
+    let result: WasmResult =
+        serde_wasm_bindgen::from_value(interpret_once(source.to_string())).unwrap();
+
+    assert!(!result.success);
+    assert!(
+        result
+            .error
+            .unwrap()
+            .contains("File.append() is not supported in the browser")
+    );
+}

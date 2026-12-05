@@ -1602,6 +1602,15 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
             returns: None,
         },
     ),
+    (
+        "File",
+        "append",
+        NativeCallable::InstanceMethod {
+            function: stdlib::file_functions::native_file_append,
+            arity: 1,
+            returns: None,
+        },
+    ),
     // PriorityQueue instance methods
     (
         "PriorityQueue",

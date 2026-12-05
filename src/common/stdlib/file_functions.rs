@@ -185,3 +185,34 @@ pub fn native_file_write(args: &[Value]) -> Result<Value, String> {
         }
     }
 }
+
+/// Native implementation of File.append()
+/// Appends content to the file, creating it if it does not exist
+#[cfg(not(target_arch = "wasm32"))]
+pub fn native_file_append(args: &[Value]) -> Result<Value, String> {
+    use std::io::Write;
+
+    if args.len() != 2 {
+        return Err(format!(
+            "append() expects 1 argument, got {}",
+            args.len() - 1
+        ));
+    }
+
+    let file_path = extract_receiver!(args, File, "append")?;
+    let content = extract_string_value!(args, 1, "content", "append");
+
+    std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(file_path.as_ref())
+        .and_then(|mut f| f.write_all(content.as_bytes()))
+        .map_err(|e| format!("Failed to append to file '{}': {}", file_path.as_ref(), e))?;
+    Ok(Value::Nil)
+}
+
+/// Native implementation of File.append() on wasm32: see `native_file_exists`.
+#[cfg(target_arch = "wasm32")]
+pub fn native_file_append(_args: &[Value]) -> Result<Value, String> {
+    Err("File.append() is not supported in the browser".to_string())
+}

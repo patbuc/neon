@@ -1547,6 +1547,7 @@ print(arr)                // [1, 2] (order is unspecified)
 - `.read()` - Whole file as a string
 - `.readLines()` - Array of lines
 - `.write(text)` - Create the file with `text`; a runtime error if it already exists
+- `.append(text)` - Add `text` to the end of the file, creating it if missing
 
 ### PriorityQueue Methods
 

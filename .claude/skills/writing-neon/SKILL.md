@@ -258,7 +258,7 @@ then call `math.abs(x)`. Exports are values: `val abs = math.abs`, `xs.map(math.
   `forEach(fn)`, `map(fn)`, `filter(fn)`, `mapValues(fn)`, `some(fn)`, `every(fn)`
 - **Set:** `add`, `remove`, `contains`, `size`, `isEmpty`, `clear`, `copy()`, `union`,
   `intersection`, `difference`, `isSubset`, `toArray`, `map(fn)`, `filter(fn)`, `forEach(fn)`, `some(fn)`, `every(fn)`, `count(fn)`
-- **File:** `read`, `readLines`, `write(text)` (creates the file; errors if it exists)
+- **File:** `read`, `readLines`, `write(text)` (creates the file; errors if it exists), `append(text)` (adds to the end; creates the file if missing)
 - **PriorityQueue:** `push(priority, value)`, `pop`, `popEntry` (`[priority, value]`), `peek`, `size`, `isEmpty` -
   min-heap where priority must be a number; equal priorities pop in insertion order
 - **Deque:** `pushBack(v)`, `pushFront(v)`, `popFront`, `popBack`, `peekFront`, `peekBack`, `rotate(n)`, `size`, `isEmpty` -
