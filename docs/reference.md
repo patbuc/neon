@@ -1076,6 +1076,7 @@ shadows them, same as any other name. Math, files, standard input and priority q
 
 - `print(value, ...)` - Output values to stdout (variadic)
 - `write(value, ...)` - Like `print`, but with no trailing newline (variadic)
+- `eprint(value, ...)` - Like `print`, but to stderr; does nothing in the browser build (variadic)
 - `assert(cond)` / `assert(cond, message)` - Return `nil` if `cond` is truthy, else raise an `Error` (`assertion failed`, or `message`)
 - `sleep(ms)` - Block the current thread for `ms` milliseconds
 

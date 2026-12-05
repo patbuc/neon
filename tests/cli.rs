@@ -2089,3 +2089,28 @@ fn env_vars_skips_non_unicode_variable() {
     assert!(output.status.success());
     assert_eq!("false\nhello\n", String::from_utf8_lossy(&output.stdout));
 }
+
+#[test]
+fn eprint_writes_to_stderr_only() {
+    let output = Command::new(env!("CARGO_BIN_EXE_neon"))
+        .args(["-e", "eprint(\"a\", 1)"])
+        .output()
+        .expect("Failed to run neon binary");
+
+    assert!(output.status.success());
+    assert_eq!("", String::from_utf8_lossy(&output.stdout));
+    assert_eq!("a 1\n", String::from_utf8_lossy(&output.stderr));
+}
+
+#[test]
+fn eprint_without_arguments_is_an_error() {
+    let output = Command::new(env!("CARGO_BIN_EXE_neon"))
+        .args(["-e", "eprint()"])
+        .output()
+        .expect("Failed to run neon binary");
+
+    assert!(!output.status.success());
+    assert!(
+        String::from_utf8_lossy(&output.stderr).contains("eprint() expects at least 1 argument")
+    );
+}

@@ -578,3 +578,13 @@ fn print_instance() {
     );
     assert_eq!("P(1, 2)", vm.get_output());
 }
+
+#[test]
+fn eprint_stays_out_of_output_buffer() {
+    let mut vm = VirtualMachine::new();
+    assert_eq!(
+        InterpretResult::Ok,
+        vm.interpret_line("print(1)\neprint(2)\nwrite(3)".to_string())
+    );
+    assert_eq!("1\n3", vm.get_output());
+}

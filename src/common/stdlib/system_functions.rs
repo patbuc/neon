@@ -48,6 +48,25 @@ pub fn native_system_write(args: &[Value]) -> Result<Value, String> {
     Ok(Value::Nil)
 }
 
+/// Native implementation of eprint(): like print(), but to stderr.
+pub fn native_system_eprint(args: &[Value]) -> Result<Value, String> {
+    if args.is_empty() {
+        return Err("eprint() expects at least 1 argument".to_string());
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        use std::io::Write;
+        let mut stderr = std::io::stderr();
+        stderr
+            .write_all(format!("{}\n", format_print_args(args)).as_bytes())
+            .and_then(|()| stderr.flush())
+            .map_err(|e| e.to_string())?;
+    }
+
+    Ok(Value::Nil)
+}
+
 /// Native implementation of assert(cond, message): errors unless `cond` is truthy.
 pub fn native_system_assert(args: &[Value]) -> Result<Value, String> {
     if args.is_empty() || args.len() > 2 {
@@ -177,6 +196,12 @@ mod tests {
 
         assert!(result.is_ok());
         assert_eq!(result.unwrap(), Value::Nil);
+    }
+
+    #[test]
+    fn test_eprint_no_arguments() {
+        let result = native_system_eprint(&[]);
+        assert_eq!(result.unwrap_err(), "eprint() expects at least 1 argument");
     }
 
     #[test]

@@ -234,7 +234,7 @@ helper with `impl Array { fn name(self) { ... } }` if you need one.
 The `std/` entries are builtin modules: `use "std/math"` binds `math`,
 then call `math.abs(x)`. Exports are values: `val abs = math.abs`, `xs.map(math.abs)`.
 
-- **Global:** `print(a, b, ...)`, `write(a, b, ...)` (print without the newline), `assert(cond)` / `assert(cond, message)` (runtime error unless `cond` is truthy), `sleep(ms)`, `args` (array of script arguments, strings)
+- **Global:** `print(a, b, ...)`, `write(a, b, ...)` (print without the newline), `eprint(a, b, ...)` (print to stderr), `assert(cond)` / `assert(cond, message)` (runtime error unless `cond` is truthy), `sleep(ms)`, `args` (array of script arguments, strings)
 - **String:** `size`, `isEmpty`, `substring(start, end)` (a range index does the same), `replace(old, new)`,
   `split()` (on Unicode whitespace) / `split(sep)`, `trim`, `startsWith` / `startsWith(prefix, from)`, `endsWith`, `indexOf` / `indexOf(sub, from)` (from is a character index, negative counts from the end; use it instead of slicing first),
   `lastIndexOf`, `contains`, `charCodeAt(index)`, `String.fromCharCode(n)`,
