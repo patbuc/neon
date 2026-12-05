@@ -41,6 +41,7 @@ BENCHMARKS = {
     "string_index": 1000000,
     "grid_keys": 600,
     "cd": 100,
+    "json": 25,
 }
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
