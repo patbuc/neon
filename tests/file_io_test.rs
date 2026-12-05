@@ -875,7 +875,6 @@ fn test_std_file_open_read() {
     cleanup_test_file(&test_file);
 }
 
-/// Creates an empty, uniquely named temp directory for a test.
 #[allow(clippy::expect_used)]
 fn create_test_dir(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("neon_test_{}", name));
