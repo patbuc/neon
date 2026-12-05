@@ -513,8 +513,7 @@ impl Motion {
             val v1 = (-b - math.sqrt(discr)) / (2.0 * a)
             val v2 = (-b + math.sqrt(discr)) / (2.0 * a)
 
-            val overlaps = (v1 <= 1.0 && 1.0 <= v2) || (v1 <= 0.0 && 0.0 <= v2) || (0.0 <= v1 && v2 <= 1.0)
-            if v1 <= v2 && overlaps {
+            if v1 <= v2 && ((v1 <= 1.0 && 1.0 <= v2) || (v1 <= 0.0 && 0.0 <= v2) || (0.0 <= v1 && v2 <= 1.0)) {
                 // Report a collision that started before this frame at the frame start.
                 val v = v1 <= 0.0 ? 0.0 : v1
 
@@ -522,8 +521,7 @@ impl Motion {
                 val result2 = init2.plus(vec2.times(v))
 
                 val result = result1.plus(result2).times(0.5)
-                val inBounds = result.x >= minX && result.x <= maxX && result.y >= minY && result.y <= maxY
-                if inBounds && result.z >= minZ && result.z <= maxZ {
+                if result.x >= minX && result.x <= maxX && result.y >= minY && result.y <= maxY && result.z >= minZ && result.z <= maxZ {
                     return result
                 }
             }
@@ -592,21 +590,19 @@ fn isInVoxel(voxel, motion) {
         highY = tmp
     }
 
-    val xOverlap = (xv == 0.0 && vX <= x0 + r && x0 - r <= vX + vS) ||
+    ((xv == 0.0 && vX <= x0 + r && x0 - r <= vX + vS) ||
         (lowX <= 1.0 && 1.0 <= highX) ||
         (lowX <= 0.0 && 0.0 <= highX) ||
-        (0.0 <= lowX && highX <= 1.0)
-    val yOverlap = (yv == 0.0 && vY <= y0 + r && y0 - r <= vY + vS) ||
-        (lowY <= 1.0 && 1.0 <= highY) ||
-        (lowY <= 0.0 && 0.0 <= highY) ||
-        (0.0 <= lowY && highY <= 1.0)
-    val diagonalOverlap = xv == 0.0 ||
-        yv == 0.0 ||
-        (lowY <= highX && highX <= highY) ||
-        (lowY <= lowX && lowX <= highY) ||
-        (lowX <= lowY && highY <= highX)
-
-    xOverlap && yOverlap && diagonalOverlap
+        (0.0 <= lowX && highX <= 1.0)) &&
+        ((yv == 0.0 && vY <= y0 + r && y0 - r <= vY + vS) ||
+            (lowY <= 1.0 && 1.0 <= highY) ||
+            (lowY <= 0.0 && 0.0 <= highY) ||
+            (0.0 <= lowY && highY <= 1.0)) &&
+        (xv == 0.0 ||
+            yv == 0.0 ||
+            (lowY <= highX && highX <= highY) ||
+            (lowY <= lowX && lowX <= highY) ||
+            (lowX <= lowY && highY <= highX))
 }
 
 fn putIntoMap(voxelMap, voxel, motion) {
