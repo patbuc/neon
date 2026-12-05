@@ -588,3 +588,21 @@ fn eprint_stays_out_of_output_buffer() {
     );
     assert_eq!("1\n3", vm.get_output());
 }
+
+#[test]
+fn exit_rolls_back_the_line() {
+    let mut vm = VirtualMachine::new();
+    assert_eq!(
+        InterpretResult::Ok,
+        vm.interpret_line("var a = 1".to_string())
+    );
+    assert_eq!(
+        InterpretResult::Exit(3),
+        vm.interpret_line("var b = 2\nfn f(x) { var q = 99\nexit(3) }\nf(1)".to_string())
+    );
+    assert_eq!(
+        InterpretResult::Ok,
+        vm.interpret_line("var c = 5\nprint(a, c)".to_string())
+    );
+    assert_eq!("1 5", vm.get_output());
+}

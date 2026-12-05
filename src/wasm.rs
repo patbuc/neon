@@ -65,7 +65,6 @@ struct WasmResult {
     error: Option<String>,
 }
 
-/// Exit code 0 is a success; any other code is a failure that keeps the output.
 fn exit_result(code: u8, output: String) -> JsValue {
     to_js(WasmResult {
         success: code == 0,

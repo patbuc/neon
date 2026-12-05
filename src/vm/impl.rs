@@ -206,7 +206,7 @@ impl VirtualMachine {
                 self.stack.truncate(new_env.slot_count as usize);
                 self.repl_env = new_env;
             }
-            InterpretResult::RuntimeError => {
+            InterpretResult::RuntimeError | InterpretResult::Exit(_) => {
                 let new_slot_count = new_env.slot_count as usize;
                 self.close_upvalues_above(new_slot_count);
                 self.stack.truncate(new_slot_count);
@@ -229,10 +229,6 @@ impl VirtualMachine {
                 self.builtin_methods = previous_builtin_methods;
                 self.repl_env = previous_env.after_runtime_error(&new_env);
             }
-            InterpretResult::Exit(_) => {
-                self.discard_frames();
-                self.native_call_depth = 0;
-            }
             InterpretResult::CompileError => unreachable!("compile already handled"),
         }
 
@@ -244,10 +240,10 @@ impl VirtualMachine {
     pub(in crate::vm) fn run_script(&mut self, target_depth: usize) -> InterpretResult {
         match self.run_until(target_depth) {
             Ok(()) => InterpretResult::Ok,
-            Err(_) if self.exit_code.is_some() => {
-                InterpretResult::Exit(self.exit_code.take().unwrap_or_default())
-            }
             Err(mut e) => {
+                if let Some(code) = self.exit_code.take() {
+                    return InterpretResult::Exit(code);
+                }
                 if let Some(thrown) = e.thrown.take() {
                     match &thrown {
                         Value::Error(obj) => {

@@ -2168,9 +2168,7 @@ fn exit_inside_a_map_callback_ends_the_program() {
 #[test]
 #[allow(clippy::expect_used)]
 fn exit_in_an_imported_module_skips_the_entry() {
-    let dir =
-        std::env::temp_dir().join(format!("neon_cli_test_exit_module_{}", std::process::id()));
-    fs::create_dir_all(&dir).expect("Failed to create test dir");
+    let dir = unique_temp_dir("exit_module");
     fs::write(dir.join("quit.n"), "print(\"module\")\nexit(6)\n").expect("Failed to write module");
     let main = dir.join("main.n");
     fs::write(&main, "use \"quit\"\nprint(\"entry\")\n").expect("Failed to write entry");
