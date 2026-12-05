@@ -2773,6 +2773,10 @@ impl NativeContext for VirtualMachine {
     fn random_state(&mut self) -> &mut Option<u64> {
         &mut self.random_state
     }
+
+    fn request_exit(&mut self, code: u8) {
+        self.exit_code = Some(code);
+    }
 }
 
 #[cfg(test)]

@@ -49,6 +49,11 @@ impl NeonVM {
                     error: Some(errors),
                 })
             }
+            InterpretResult::Exit(code) => {
+                let output = self.vm.get_output();
+                self.vm.clear_output();
+                exit_result(code, output)
+            }
         }
     }
 }
@@ -58,6 +63,15 @@ struct WasmResult {
     success: bool,
     output: Option<String>,
     error: Option<String>,
+}
+
+/// Exit code 0 is a success; any other code is a failure that keeps the output.
+fn exit_result(code: u8, output: String) -> JsValue {
+    to_js(WasmResult {
+        success: code == 0,
+        output: Some(output),
+        error: (code != 0).then(|| format!("exit code {}", code)),
+    })
 }
 
 /// `WasmResult` holds only `bool`/`Option<String>` fields, which always
@@ -122,5 +136,6 @@ pub fn interpret_once(source: String) -> JsValue {
                 error: Some(errors),
             })
         }
+        InterpretResult::Exit(code) => exit_result(code, vm.get_output()),
     }
 }

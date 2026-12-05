@@ -158,3 +158,37 @@ fn interpret_once_env_get_is_unsupported() {
             .contains("env.get() is not supported in the browser")
     );
 }
+
+#[wasm_bindgen_test]
+fn interpret_once_exit_reports_the_code() {
+    let source = "print(\"before\")\nexit(3)\nprint(\"after\")\n";
+    let result: WasmResult =
+        serde_wasm_bindgen::from_value(interpret_once(source.to_string())).unwrap();
+
+    assert!(!result.success);
+    assert_eq!(result.output.unwrap().trim(), "before");
+    assert_eq!(result.error.unwrap(), "exit code 3");
+}
+
+#[wasm_bindgen_test]
+fn interpret_once_exit_zero_is_success() {
+    let source = "print(\"before\")\nexit()\n";
+    let result: WasmResult =
+        serde_wasm_bindgen::from_value(interpret_once(source.to_string())).unwrap();
+
+    assert!(result.success);
+    assert_eq!(result.output.unwrap().trim(), "before");
+    assert!(result.error.is_none());
+}
+
+#[wasm_bindgen_test]
+fn neon_vm_exit_reports_the_code() {
+    let mut vm = NeonVM::new();
+    let result: WasmResult =
+        serde_wasm_bindgen::from_value(vm.interpret("print(\"before\")\nexit(3)\n".to_string()))
+            .unwrap();
+
+    assert!(!result.success);
+    assert_eq!(result.output.unwrap().trim(), "before");
+    assert_eq!(result.error.unwrap(), "exit code 3");
+}

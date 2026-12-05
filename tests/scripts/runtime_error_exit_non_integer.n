@@ -1,0 +1,7 @@
+// Expected:
+// before
+
+// Expected runtime error: exit() expects an integer code, got string
+
+print("before")
+exit("a")

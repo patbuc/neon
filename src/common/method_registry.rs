@@ -118,6 +118,14 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
             arity: VARIADIC_ARITY,
         },
     ),
+    (
+        "",
+        "exit",
+        NativeCallable::StaticMethodWithVm {
+            function: stdlib::system_functions::native_system_exit,
+            arity: VARIADIC_ARITY,
+        },
+    ),
     // Array instance methods
     (
         "Array",

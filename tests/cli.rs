@@ -2114,3 +2114,82 @@ fn eprint_without_arguments_is_an_error() {
         String::from_utf8_lossy(&output.stderr).contains("eprint() expects at least 1 argument")
     );
 }
+
+#[allow(clippy::expect_used)]
+fn run_neon_snippet(code: &str) -> std::process::Output {
+    Command::new(env!("CARGO_BIN_EXE_neon"))
+        .args(["-e", code])
+        .output()
+        .expect("Failed to run neon binary")
+}
+
+#[test]
+fn exit_ends_the_cli_with_the_code() {
+    let output = run_neon_snippet("exit(3)");
+
+    assert_eq!(Some(3), output.status.code());
+    assert_eq!("", String::from_utf8_lossy(&output.stderr));
+}
+
+#[test]
+fn exit_defaults_to_code_0() {
+    let output = run_neon_snippet("exit()");
+
+    assert_eq!(Some(0), output.status.code());
+}
+
+#[test]
+fn exit_keeps_earlier_output_and_stops_the_script() {
+    let output = run_neon_snippet("print(\"before\")\nexit(3)\nprint(\"after\")");
+
+    assert_eq!(Some(3), output.status.code());
+    assert_eq!("before\n", String::from_utf8_lossy(&output.stdout));
+}
+
+#[test]
+fn exit_skips_catch_from_inside_a_try() {
+    let output = run_neon_snippet(
+        "fn quit() {\n    exit(4)\n}\ntry {\n    quit()\n} catch (e) {\n    print(\"caught\")\n}\nprint(\"after\")",
+    );
+
+    assert_eq!(Some(4), output.status.code());
+    assert_eq!("", String::from_utf8_lossy(&output.stdout));
+    assert_eq!("", String::from_utf8_lossy(&output.stderr));
+}
+
+#[test]
+fn exit_inside_a_map_callback_ends_the_program() {
+    let output = run_neon_snippet("[1, 2].map { exit(5) }\nprint(\"after\")");
+
+    assert_eq!(Some(5), output.status.code());
+    assert_eq!("", String::from_utf8_lossy(&output.stdout));
+}
+
+#[test]
+#[allow(clippy::expect_used)]
+fn exit_in_an_imported_module_skips_the_entry() {
+    let dir =
+        std::env::temp_dir().join(format!("neon_cli_test_exit_module_{}", std::process::id()));
+    fs::create_dir_all(&dir).expect("Failed to create test dir");
+    fs::write(dir.join("quit.n"), "print(\"module\")\nexit(6)\n").expect("Failed to write module");
+    let main = dir.join("main.n");
+    fs::write(&main, "use \"quit\"\nprint(\"entry\")\n").expect("Failed to write entry");
+
+    let output = Command::new(env!("CARGO_BIN_EXE_neon"))
+        .arg(&main)
+        .output()
+        .expect("Failed to run neon binary");
+    fs::remove_dir_all(&dir).ok();
+
+    assert_eq!(Some(6), output.status.code());
+    assert_eq!("module\n", String::from_utf8_lossy(&output.stdout));
+}
+
+#[cfg(not(feature = "disassemble"))]
+#[test]
+fn exit_ends_the_repl_with_the_code() {
+    let output = run_repl_with_stdin(b"exit(2)\nprint(1)\n");
+
+    assert_eq!(Some(2), output.status.code());
+    assert!(!String::from_utf8_lossy(&output.stdout).contains(">> 1\n"));
+}

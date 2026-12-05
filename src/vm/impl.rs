@@ -47,6 +47,7 @@ impl VirtualMachine {
             method_journal: None,
             native_methods: Vec::new(),
             random_state: None,
+            exit_code: None,
             repl_env: GlobalEnv::default(),
             #[cfg(feature = "opcode-stats")]
             opcode_counts: HashMap::new(),
@@ -228,6 +229,10 @@ impl VirtualMachine {
                 self.builtin_methods = previous_builtin_methods;
                 self.repl_env = previous_env.after_runtime_error(&new_env);
             }
+            InterpretResult::Exit(_) => {
+                self.discard_frames();
+                self.native_call_depth = 0;
+            }
             InterpretResult::CompileError => unreachable!("compile already handled"),
         }
 
@@ -239,6 +244,9 @@ impl VirtualMachine {
     pub(in crate::vm) fn run_script(&mut self, target_depth: usize) -> InterpretResult {
         match self.run_until(target_depth) {
             Ok(()) => InterpretResult::Ok,
+            Err(_) if self.exit_code.is_some() => {
+                InterpretResult::Exit(self.exit_code.take().unwrap_or_default())
+            }
             Err(mut e) => {
                 if let Some(thrown) = e.thrown.take() {
                     match &thrown {
@@ -288,6 +296,9 @@ impl VirtualMachine {
     /// target with the caught value on the stack. Without one, the error
     /// goes on to the caller.
     fn catch_error(&mut self, error: RuntimeError, target_depth: usize) -> OpResult {
+        if self.exit_code.is_some() {
+            return Err(error);
+        }
         let Some(handler) = self
             .handlers
             .last()
@@ -923,6 +934,7 @@ impl VirtualMachine {
         self.discard_frames();
         self.stack.clear();
         self.runtime_error = None;
+        self.exit_code = None;
         self.open_upvalues.clear();
         self.handlers.clear();
         self.native_call_depth = 0;

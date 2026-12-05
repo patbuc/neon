@@ -1,4 +1,4 @@
-use crate::common::Value;
+use crate::common::{NativeCallError, NativeContext, Value};
 use crate::{extract_arg, is_false_like};
 
 /// Joins print() arguments with spaces, the shared formatting used for stdout
@@ -56,6 +56,32 @@ pub fn native_system_eprint(args: &[Value]) -> Result<Value, String> {
     write_stream(std::io::stderr(), &format!("{}\n", format_print_args(args)))?;
 
     Ok(Value::Nil)
+}
+
+/// Native implementation of exit(code): asks the VM to end the program with
+/// `code` (default 0, an Int from 0 to 255). The error it returns only
+/// unwinds the run; the VM never reports it.
+pub fn native_system_exit(
+    vm: &mut dyn NativeContext,
+    args: &[Value],
+) -> Result<Value, NativeCallError> {
+    if args.len() > 1 {
+        return Err(format!("exit() expects 0 or 1 arguments, got {}", args.len()).into());
+    }
+    let code = match args.first() {
+        None => 0,
+        Some(Value::Int(n)) if (0..=255).contains(n) => *n as u8,
+        Some(Value::Int(n)) => {
+            return Err(format!("exit() code must be from 0 to 255, got {}", n).into());
+        }
+        Some(other) => {
+            return Err(
+                format!("exit() expects an integer code, got {}", other.type_name()).into(),
+            );
+        }
+    };
+    vm.request_exit(code);
+    Err("exit".to_string().into())
 }
 
 /// Native implementation of assert(cond, message): errors unless `cond` is truthy.

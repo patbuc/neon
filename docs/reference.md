@@ -1077,6 +1077,7 @@ shadows them, same as any other name. Math, files, standard input and priority q
 - `print(value, ...)` - Output values to stdout (variadic)
 - `write(value, ...)` - Like `print`, but with no trailing newline (variadic)
 - `eprint(value, ...)` - Like `print`, but to stderr; does nothing in the browser build (variadic)
+- `exit()` / `exit(code)` - Ends the program with `code`, an Int from 0 to 255 (default 0); anything else is a runtime error. Output so far is flushed. It is not an error: `catch` does not see it and no later code runs, in the entry or in modules. The CLI exits with the code and the REPL ends the session with it. The browser build reports success for 0, otherwise a failure `exit code <n>` with the output so far
 - `assert(cond)` / `assert(cond, message)` - Return `nil` if `cond` is truthy, else raise an `Error` (`assertion failed`, or `message`)
 - `sleep(ms)` - Block the current thread for `ms` milliseconds
 
