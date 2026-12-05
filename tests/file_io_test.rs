@@ -1123,11 +1123,13 @@ fn test_file_append_non_string_argument() {
 #[test]
 #[allow(clippy::unwrap_used)]
 fn test_file_append_missing_directory() {
-    let path = std::env::temp_dir().join("neon_test_append_no_dir/f.txt");
+    let dir = std::env::temp_dir().join("neon_test_append_no_dir");
+    let _ = fs::remove_dir_all(&dir);
+    let path = dir.join("f.txt");
     let p = path.to_str().unwrap();
     assert_runtime_error(
         &format!("use \"std/file\"\nfile.open(\"{p}\").append(\"x\")"),
-        &format!("File not found: {p}"),
+        &format!("Directory not found for file: {p}"),
     );
 }
 

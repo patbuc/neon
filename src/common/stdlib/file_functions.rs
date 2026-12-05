@@ -15,12 +15,10 @@ pub fn native_file_constructor(args: &[Value]) -> Result<Value, String> {
     Ok(Value::new_file(s.to_string()))
 }
 
-/// Maps an I/O error on `path` to the message the other file natives use,
-/// falling back to "Failed to <op> '<path>': <error>".
 #[cfg(not(target_arch = "wasm32"))]
-fn io_error_message(e: &std::io::Error, op: &str, path: &str) -> String {
+fn io_error_message(e: &std::io::Error, op: &str, path: &str, not_found: &str) -> String {
     match e.kind() {
-        std::io::ErrorKind::NotFound => format!("File not found: {}", path),
+        std::io::ErrorKind::NotFound => format!("{}: {}", not_found, path),
         std::io::ErrorKind::PermissionDenied => format!("Permission denied: {}", path),
         std::io::ErrorKind::IsADirectory => format!("Is a directory: {}", path),
         std::io::ErrorKind::NotADirectory => format!("Not a directory: {}", path),
@@ -37,7 +35,7 @@ pub fn native_file_exists(args: &[Value]) -> Result<Value, String> {
     std::path::Path::new(path.as_str())
         .try_exists()
         .map(Value::Boolean)
-        .map_err(|e| io_error_message(&e, "check", path.as_str()))
+        .map_err(|e| io_error_message(&e, "check", path.as_str(), "File not found"))
 }
 
 /// Native implementation of file.remove(path)
@@ -46,13 +44,13 @@ pub fn native_file_exists(args: &[Value]) -> Result<Value, String> {
 pub fn native_file_remove(args: &[Value]) -> Result<Value, String> {
     let path = extract_arg!(args, 0, String, "path", "file.remove")?;
     let is_dir = std::fs::symlink_metadata(path.as_str())
-        .map_err(|e| io_error_message(&e, "remove", path.as_str()))?
+        .map_err(|e| io_error_message(&e, "remove", path.as_str(), "File not found"))?
         .is_dir();
     if is_dir {
         return Err(format!("Is a directory: {}", path.as_str()));
     }
     std::fs::remove_file(path.as_str())
-        .map_err(|e| io_error_message(&e, "remove", path.as_str()))?;
+        .map_err(|e| io_error_message(&e, "remove", path.as_str(), "File not found"))?;
     Ok(Value::Nil)
 }
 
@@ -62,7 +60,8 @@ pub fn native_file_remove(args: &[Value]) -> Result<Value, String> {
 #[cfg(not(target_arch = "wasm32"))]
 pub fn native_file_list(args: &[Value]) -> Result<Value, String> {
     let path = extract_arg!(args, 0, String, "path", "file.list")?;
-    let list_error = |e: std::io::Error| io_error_message(&e, "list", path.as_str());
+    let list_error =
+        |e: std::io::Error| io_error_message(&e, "list", path.as_str(), "File not found");
     let mut names = Vec::new();
     for entry in std::fs::read_dir(path.as_str()).map_err(list_error)? {
         let name = entry.map_err(list_error)?.file_name();
@@ -234,7 +233,14 @@ pub fn native_file_append(args: &[Value]) -> Result<Value, String> {
         .append(true)
         .open(file_path.as_ref())
         .and_then(|mut f| f.write_all(content.as_bytes()))
-        .map_err(|e| io_error_message(&e, "append to", file_path.as_ref()))?;
+        .map_err(|e| {
+            io_error_message(
+                &e,
+                "append to",
+                file_path.as_ref(),
+                "Directory not found for file",
+            )
+        })?;
     Ok(Value::Nil)
 }
 
