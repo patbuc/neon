@@ -1,6 +1,6 @@
 // Expected:
 // start
-// Expected runtime error: random.int: lo must be an integer, got 1.5
+// Expected runtime error: random.int: lo must be an integer, got number
 
 use "std/random"
 

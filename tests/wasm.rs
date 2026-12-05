@@ -84,6 +84,21 @@ fn interpret_once_random_needs_a_seed() {
     assert!(!result.success);
     assert!(result.error.unwrap().contains("call random.seed(n) first"));
 
+    for call in [
+        "random.choice([])",
+        "random.int(1.5, 3)",
+        "random.shuffle([])",
+    ] {
+        let unseeded = format!("use \"std/random\"\n{call}\n");
+        let result: WasmResult = serde_wasm_bindgen::from_value(interpret_once(unseeded)).unwrap();
+
+        assert!(!result.success, "{call}");
+        assert!(
+            result.error.unwrap().contains("call random.seed(n) first"),
+            "{call}"
+        );
+    }
+
     let seeded = "use \"std/random\"\nrandom.seed(42)\nprint(random.int(0, 100))\n";
     let result: WasmResult =
         serde_wasm_bindgen::from_value(interpret_once(seeded.to_string())).unwrap();

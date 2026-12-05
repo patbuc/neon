@@ -26,8 +26,7 @@ fn initial_state() -> Result<u64, String> {
     )
 }
 
-/// Establishes the generator state if no one has yet. Every function calls this first, so the
-/// browser build's seed error comes before any argument check.
+/// Returns the generator state, seeding it on first use.
 fn ensure_seeded() -> Result<u64, String> {
     match STATE.get() {
         Some(state) => Ok(state),
@@ -103,7 +102,8 @@ pub fn native_random_int(args: &[Value]) -> Result<Value, String> {
         };
         return Err(format!(
             "random.int: {} must be an integer, got {}",
-            name, bad
+            name,
+            bad.type_name()
         ));
     };
     if lo >= hi {

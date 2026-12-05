@@ -10,11 +10,11 @@ fn random_errors() {
         ("random.shuffle(nil)", "random.shuffle: expected an array"),
         (
             "random.int(1.5, 3)",
-            "random.int: lo must be an integer, got 1.5",
+            "random.int: lo must be an integer, got number",
         ),
         (
             "random.int(1, \"9\")",
-            "random.int: hi must be an integer, got 9",
+            "random.int: hi must be an integer, got string",
         ),
         (
             "val f = random.int\nf(1)",
@@ -47,17 +47,29 @@ fn random_errors() {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-#[test]
-fn unseeded_int_uses_the_clock() {
-    // A fresh thread starts with no generator state.
+fn unseeded_draws() -> String {
     std::thread::spawn(|| {
         let mut vm = VirtualMachine::new();
         let result = vm.interpret(
-            "use \"std/random\"\nval x = random.int(0, 10)\nrandom.choice(x >= 0 && x < 10 ? [1] : [])"
+            "use \"std/random\"\nval x = random.int(0, 1 << 62)\nprint(x >= 0 && x < 1 << 62)\nprint(x)\nprint(random.int(0, 1 << 62))"
                 .to_string(),
         );
         assert_eq!(InterpretResult::Ok, result);
+        vm.get_output()
     })
     .join()
-    .unwrap();
+    .unwrap()
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn unseeded_int_uses_the_clock() {
+    let first = unseeded_draws();
+    let finished = std::time::SystemTime::now();
+    while std::time::SystemTime::now() <= finished {}
+    let second = unseeded_draws();
+
+    assert!(first.starts_with("true\n"), "{}", first);
+    assert!(second.starts_with("true\n"), "{}", second);
+    assert_ne!(first, second);
 }

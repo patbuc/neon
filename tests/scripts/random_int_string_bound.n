@@ -1,6 +1,6 @@
 // Expected:
 // start
-// Expected runtime error: random.int: hi must be an integer, got 9
+// Expected runtime error: random.int: hi must be an integer, got string
 
 use "std/random"
 
