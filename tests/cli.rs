@@ -16,6 +16,24 @@ fn assert_has_add_line_after(stderr: &str, expected: &str) {
     );
 }
 
+fn assert_program_stderr(expected: &str, stderr: &str) {
+    #[cfg(feature = "opcode-stats")]
+    {
+        assert!(stderr.starts_with(expected), "{stderr}");
+        let report = &stderr[expected.len()..];
+        assert!(
+            report.lines().all(|line| line.is_empty()
+                || line
+                    .split_whitespace()
+                    .last()
+                    .is_some_and(|count| count.parse::<u64>().is_ok())),
+            "expected only the opcode report after the program's stderr:\n{report}"
+        );
+    }
+    #[cfg(not(feature = "opcode-stats"))]
+    assert_eq!(expected, stderr);
+}
+
 // The disassemble feature writes chunk traces and log output to stdout by
 // design, so it cannot satisfy this test's "only program output" assertion.
 #[cfg(not(feature = "disassemble"))]
@@ -2099,7 +2117,7 @@ fn eprint_writes_to_stderr_only() {
 
     assert!(output.status.success());
     assert_eq!("", String::from_utf8_lossy(&output.stdout));
-    assert_eq!("a 1\n", String::from_utf8_lossy(&output.stderr));
+    assert_program_stderr("a 1\n", &String::from_utf8_lossy(&output.stderr));
 }
 
 #[test]
@@ -2128,7 +2146,7 @@ fn exit_ends_the_cli_with_the_code() {
     let output = run_neon_snippet("exit(3)");
 
     assert_eq!(Some(3), output.status.code());
-    assert_eq!("", String::from_utf8_lossy(&output.stderr));
+    assert_program_stderr("", &String::from_utf8_lossy(&output.stderr));
 }
 
 #[test]
@@ -2161,7 +2179,7 @@ fn exit_skips_catch_from_inside_a_try() {
 
     assert_eq!(Some(4), output.status.code());
     assert_eq!("", String::from_utf8_lossy(&output.stdout));
-    assert_eq!("", String::from_utf8_lossy(&output.stderr));
+    assert_program_stderr("", &String::from_utf8_lossy(&output.stderr));
 }
 
 #[test]
