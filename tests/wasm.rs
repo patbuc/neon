@@ -160,6 +160,51 @@ fn interpret_once_env_get_is_unsupported() {
 }
 
 #[wasm_bindgen_test]
+fn interpret_once_file_exists_is_unsupported() {
+    let source = "use \"std/file\"\nprint(file.exists(\"a\"))\n";
+    let result: WasmResult =
+        serde_wasm_bindgen::from_value(interpret_once(source.to_string())).unwrap();
+
+    assert!(!result.success);
+    assert!(
+        result
+            .error
+            .unwrap()
+            .contains("file.exists() is not supported in the browser")
+    );
+}
+
+#[wasm_bindgen_test]
+fn interpret_once_file_remove_is_unsupported() {
+    let source = "use \"std/file\"\nprint(file.remove(\"a\"))\n";
+    let result: WasmResult =
+        serde_wasm_bindgen::from_value(interpret_once(source.to_string())).unwrap();
+
+    assert!(!result.success);
+    assert!(
+        result
+            .error
+            .unwrap()
+            .contains("file.remove() is not supported in the browser")
+    );
+}
+
+#[wasm_bindgen_test]
+fn interpret_once_file_list_is_unsupported() {
+    let source = "use \"std/file\"\nprint(file.list(\".\"))\n";
+    let result: WasmResult =
+        serde_wasm_bindgen::from_value(interpret_once(source.to_string())).unwrap();
+
+    assert!(!result.success);
+    assert!(
+        result
+            .error
+            .unwrap()
+            .contains("file.list() is not supported in the browser")
+    );
+}
+
+#[wasm_bindgen_test]
 fn interpret_once_exit_reports_the_code() {
     let source = "print(\"before\")\nexit(3)\nprint(\"after\")\n";
     let result: WasmResult =
@@ -202,4 +247,19 @@ fn interpret_once_imports_std_log() {
     assert!(result.success);
     assert_eq!(result.output.unwrap().trim(), "info");
     assert!(result.error.is_none());
+}
+
+#[wasm_bindgen_test]
+fn interpret_once_file_append_is_unsupported() {
+    let source = "use \"std/file\"\nfile.open(\"a\").append(\"x\")\n";
+    let result: WasmResult =
+        serde_wasm_bindgen::from_value(interpret_once(source.to_string())).unwrap();
+
+    assert!(!result.success);
+    assert!(
+        result
+            .error
+            .unwrap()
+            .contains("File.append() is not supported in the browser")
+    );
 }

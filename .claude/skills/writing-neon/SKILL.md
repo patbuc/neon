@@ -258,7 +258,7 @@ then call `math.abs(x)`. Exports are values: `val abs = math.abs`, `xs.map(math.
   `forEach(fn)`, `map(fn)`, `filter(fn)`, `mapValues(fn)`, `some(fn)`, `every(fn)`
 - **Set:** `add`, `remove`, `contains`, `size`, `isEmpty`, `clear`, `copy()`, `union`,
   `intersection`, `difference`, `isSubset`, `toArray`, `map(fn)`, `filter(fn)`, `forEach(fn)`, `some(fn)`, `every(fn)`, `count(fn)`
-- **File:** `read`, `readLines`, `write(text)` (creates the file; errors if it exists)
+- **File:** `read`, `readLines`, `write(text)` (creates the file; errors if it exists), `append(text)` (adds to the end; creates the file if missing)
 - **PriorityQueue:** `push(priority, value)`, `pop`, `popEntry` (`[priority, value]`), `peek`, `size`, `isEmpty` -
   min-heap where priority must be a number; equal priorities pop in insertion order
 - **Deque:** `pushBack(v)`, `pushFront(v)`, `popFront`, `popBack`, `peekFront`, `peekBack`, `rotate(n)`, `size`, `isEmpty` -
@@ -268,7 +268,7 @@ then call `math.abs(x)`. Exports are values: `val abs = math.abs`, `xs.map(math.
 - **std/math:** `math.PI`, `math.E` (constants), `math.abs`, `math.floor`, `math.ceil`, `math.sqrt`, `math.min(...)`, `math.max(...)`,
   `math.div(a, b)`, `math.round`, `math.sign`, `math.gcd(a, b)`, `math.lcm(a, b)`, `math.mod(a, b)`,
   `math.sin`, `math.cos`, `math.tan`, `math.asin`, `math.acos`, `math.atan`, `math.atan2(y, x)`, `math.exp`, `math.log`, `math.log2`, `math.log10` (floats; domain errors give NaN/inf), `math.trunc`
-- **std/file:** `file.open(path)` - returns a File
+- **std/file:** `file.open(path)` - returns a File; `file.exists(path)` - true for a file or directory; `file.remove(path)` - deletes a file (error if missing or a directory; a symlink is removed, not its target); `file.list(dir)` - Array of entry names sorted by name (error if missing or not a directory); the last three and `File.append` error in the browser build
 - **std/stdin:** `stdin.read()`, `stdin.readLines()` - read to EOF; `read()` after EOF returns `""`
 - **std/pq:** `pq.new()` - returns a PriorityQueue
 - **std/deque:** `deque.new()` - returns a Deque

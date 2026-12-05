@@ -1602,6 +1602,15 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
             returns: None,
         },
     ),
+    (
+        "File",
+        "append",
+        NativeCallable::InstanceMethod {
+            function: stdlib::file_functions::native_file_append,
+            arity: 1,
+            returns: None,
+        },
+    ),
     // PriorityQueue instance methods
     (
         "PriorityQueue",
@@ -1951,6 +1960,30 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
         "open",
         NativeCallable::StaticMethod {
             function: stdlib::file_functions::native_file_constructor,
+            arity: 1,
+        },
+    ),
+    (
+        "std/file",
+        "exists",
+        NativeCallable::StaticMethod {
+            function: stdlib::file_functions::native_file_exists,
+            arity: 1,
+        },
+    ),
+    (
+        "std/file",
+        "remove",
+        NativeCallable::StaticMethod {
+            function: stdlib::file_functions::native_file_remove,
+            arity: 1,
+        },
+    ),
+    (
+        "std/file",
+        "list",
+        NativeCallable::StaticMethod {
+            function: stdlib::file_functions::native_file_list,
             arity: 1,
         },
     ),

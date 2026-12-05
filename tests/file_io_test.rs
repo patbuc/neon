@@ -874,3 +874,335 @@ fn test_std_file_open_read() {
 
     cleanup_test_file(&test_file);
 }
+
+#[allow(clippy::expect_used)]
+fn create_test_dir(name: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("neon_test_{}", name));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir(&dir).expect("Failed to create test dir");
+    dir
+}
+
+#[allow(clippy::unwrap_used)]
+fn run_with_path(body: &str, path: &std::path::Path) -> (VirtualMachine, InterpretResult) {
+    let source = format!(
+        "use \"std/file\"\n{}",
+        body.replace("PATH", path.to_str().unwrap())
+    );
+    let mut vm = VirtualMachine::new();
+    let result = vm.interpret(source);
+    (vm, result)
+}
+
+#[test]
+fn test_file_exists_file_and_directory() {
+    let dir = create_test_dir("exists_dir");
+    let test_file = dir.join("a.txt");
+    fs::write(&test_file, "x").unwrap();
+
+    let (vm, result) = run_with_path("print(file.exists(\"PATH\"))", &test_file);
+    assert_eq!(InterpretResult::Ok, result);
+    assert_eq!("true", vm.get_output());
+
+    let (vm, result) = run_with_path("print(file.exists(\"PATH\"))", &dir);
+    assert_eq!(InterpretResult::Ok, result);
+    assert_eq!("true", vm.get_output());
+
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn test_file_exists_missing() {
+    let path = std::env::temp_dir().join("neon_test_exists_missing");
+    let _ = fs::remove_file(&path);
+    let (vm, result) = run_with_path("print(file.exists(\"PATH\"))", &path);
+    assert_eq!(InterpretResult::Ok, result);
+    assert_eq!("false", vm.get_output());
+}
+
+#[test]
+fn test_file_remove_deletes_file() {
+    let test_file = create_test_file("remove_deletes.txt", "x");
+    let (vm, result) = run_with_path(
+        "file.remove(\"PATH\")\nprint(file.exists(\"PATH\"))",
+        &test_file,
+    );
+    assert_eq!(InterpretResult::Ok, result);
+    assert_eq!("false", vm.get_output());
+    assert!(!test_file.exists());
+}
+
+#[test]
+#[allow(clippy::unwrap_used)]
+fn test_file_remove_missing_path() {
+    let path = std::env::temp_dir().join("neon_test_remove_missing");
+    let _ = fs::remove_file(&path);
+    let p = path.to_str().unwrap();
+    assert_runtime_error(
+        &format!("use \"std/file\"\nfile.remove(\"{p}\")"),
+        &format!("File not found: {p}"),
+    );
+}
+
+#[test]
+#[allow(clippy::unwrap_used)]
+fn test_file_remove_directory() {
+    let dir = create_test_dir("remove_dir");
+    let p = dir.to_str().unwrap();
+    assert_runtime_error(
+        &format!("use \"std/file\"\nfile.remove(\"{p}\")"),
+        &format!("Is a directory: {p}"),
+    );
+    assert!(dir.exists());
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+#[cfg(unix)]
+#[allow(clippy::unwrap_used)]
+fn test_file_read_directory() {
+    let dir = create_test_dir("read_dir");
+    let p = dir.to_str().unwrap();
+    assert_runtime_error(
+        &format!("use \"std/file\"\nfile.open(\"{p}\").read()"),
+        &format!("Is a directory: {p}"),
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+#[cfg(unix)]
+#[allow(clippy::unwrap_used)]
+fn test_file_read_lines_directory() {
+    let dir = create_test_dir("read_lines_dir");
+    let p = dir.to_str().unwrap();
+    assert_runtime_error(
+        &format!("use \"std/file\"\nfile.open(\"{p}\").readLines()"),
+        &format!("Is a directory: {p}"),
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+#[cfg(unix)]
+#[allow(clippy::unwrap_used)]
+fn test_file_write_under_a_file() {
+    let file = create_test_file("write_under_file.txt", "x");
+    let path = file.join("x");
+    let p = path.to_str().unwrap();
+    assert_runtime_error(
+        &format!("use \"std/file\"\nfile.open(\"{p}\").write(\"y\")"),
+        &format!("Not a directory: {p}"),
+    );
+    cleanup_test_file(&file);
+}
+
+#[test]
+#[cfg(unix)]
+#[allow(clippy::unwrap_used)]
+fn test_file_remove_symlink_to_directory() {
+    let dir = create_test_dir("remove_symlink_target");
+    let link = std::env::temp_dir().join("neon_test_remove_symlink");
+    let _ = fs::remove_file(&link);
+    std::os::unix::fs::symlink(&dir, &link).unwrap();
+    let (_, result) = run_with_path("file.remove(\"PATH\")", &link);
+    assert_eq!(result, InterpretResult::Ok);
+    assert!(fs::symlink_metadata(&link).is_err());
+    assert!(dir.exists());
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn test_file_list_sorted_names() {
+    let dir = create_test_dir("list_sorted");
+    fs::write(dir.join("b.txt"), "x").unwrap();
+    fs::write(dir.join("a.txt"), "x").unwrap();
+    fs::create_dir(dir.join("sub")).unwrap();
+
+    let (vm, result) = run_with_path("print(file.list(\"PATH\"))", &dir);
+    assert_eq!(InterpretResult::Ok, result);
+    assert_eq!("[a.txt, b.txt, sub]", vm.get_output());
+
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn test_file_list_empty_directory() {
+    let dir = create_test_dir("list_empty");
+    let (vm, result) = run_with_path("print(file.list(\"PATH\"))", &dir);
+    assert_eq!(InterpretResult::Ok, result);
+    assert_eq!("[]", vm.get_output());
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+#[allow(clippy::unwrap_used)]
+fn test_file_list_missing_path_and_file() {
+    let missing = std::env::temp_dir().join("neon_test_list_missing");
+    let _ = fs::remove_file(&missing);
+    let p = missing.to_str().unwrap();
+    assert_runtime_error(
+        &format!("use \"std/file\"\nfile.list(\"{p}\")"),
+        &format!("File not found: {p}"),
+    );
+
+    let test_file = create_test_file("list_file.txt", "x");
+    let p = test_file.to_str().unwrap();
+    assert_runtime_error(
+        &format!("use \"std/file\"\nfile.list(\"{p}\")"),
+        &format!("Not a directory: {p}"),
+    );
+    cleanup_test_file(&test_file);
+}
+
+#[test]
+fn test_file_natives_reject_non_string() {
+    for name in ["exists", "remove", "list"] {
+        assert_runtime_error(
+            &format!("use \"std/file\"\nfile.{name}(5)"),
+            &format!("file.{name}() path must be a string"),
+        );
+    }
+}
+
+#[test]
+#[allow(clippy::unwrap_used)]
+fn test_file_remove_error_caught_by_try() {
+    let path = std::env::temp_dir().join("neon_test_remove_try");
+    let _ = fs::remove_file(&path);
+    let p = path.to_str().unwrap();
+    let mut vm = VirtualMachine::new();
+    let source = format!(
+        "use \"std/file\"\ntry {{\n    file.remove(\"{p}\")\n}} catch (e) {{\n    print(e.message)\n}}"
+    );
+    assert_eq!(InterpretResult::Ok, vm.interpret(source));
+    assert_eq!(format!("File not found: {p}"), vm.get_output());
+}
+
+#[test]
+fn test_file_append_creates_missing_file() {
+    let test_file = std::env::temp_dir().join("neon_test_append_creates.txt");
+    let _ = fs::remove_file(&test_file);
+    let file_path = test_file.to_str().unwrap();
+
+    let mut vm = VirtualMachine::new();
+    let source = format!(
+        r#"
+        use "std/file"
+        file.open("{}").append("new")
+    "#,
+        file_path
+    );
+    assert_eq!(InterpretResult::Ok, vm.interpret(source));
+
+    assert_eq!("new", fs::read_to_string(&test_file).unwrap());
+    cleanup_test_file(&test_file);
+}
+
+#[test]
+fn test_file_append_keeps_existing_content() {
+    let test_file = create_test_file("append_existing.txt", "Hello");
+    let file_path = test_file.to_str().unwrap();
+
+    let mut vm = VirtualMachine::new();
+    let source = format!(
+        r#"
+        use "std/file"
+        file.open("{}").append(", world")
+    "#,
+        file_path
+    );
+    assert_eq!(InterpretResult::Ok, vm.interpret(source));
+
+    assert_eq!("Hello, world", fs::read_to_string(&test_file).unwrap());
+    cleanup_test_file(&test_file);
+}
+
+#[test]
+fn test_file_append_twice_in_order() {
+    let test_file = std::env::temp_dir().join("neon_test_append_twice.txt");
+    let _ = fs::remove_file(&test_file);
+    let file_path = test_file.to_str().unwrap();
+
+    let mut vm = VirtualMachine::new();
+    let source = format!(
+        r#"
+        use "std/file"
+        var f = file.open("{}")
+        f.append("a")
+        f.append("b")
+    "#,
+        file_path
+    );
+    assert_eq!(InterpretResult::Ok, vm.interpret(source));
+
+    assert_eq!("ab", fs::read_to_string(&test_file).unwrap());
+    cleanup_test_file(&test_file);
+}
+
+#[test]
+fn test_file_append_non_string_argument() {
+    let test_file = std::env::temp_dir().join("neon_test_append_non_string.txt");
+    let _ = fs::remove_file(&test_file);
+    let file_path = test_file.to_str().unwrap();
+
+    assert_runtime_error(
+        &format!(
+            r#"
+        use "std/file"
+        file.open("{}").append(5)
+    "#,
+            file_path
+        ),
+        "append() content must be a string",
+    );
+
+    assert!(!test_file.exists());
+}
+
+#[test]
+#[allow(clippy::unwrap_used)]
+fn test_file_append_missing_directory() {
+    let dir = std::env::temp_dir().join("neon_test_append_no_dir");
+    let _ = fs::remove_dir_all(&dir);
+    let path = dir.join("f.txt");
+    let p = path.to_str().unwrap();
+    assert_runtime_error(
+        &format!("use \"std/file\"\nfile.open(\"{p}\").append(\"x\")"),
+        &format!("Directory not found for file: {p}"),
+    );
+}
+
+#[test]
+#[cfg(target_os = "linux")]
+#[allow(clippy::unwrap_used)]
+fn test_file_list_non_utf8_name() {
+    use std::os::unix::ffi::OsStrExt;
+    let dir = create_test_dir("list_non_utf8");
+    fs::write(dir.join(std::ffi::OsStr::from_bytes(b"bad\xff")), "x").unwrap();
+    let p = dir.to_str().unwrap();
+    assert_runtime_error(
+        &format!("use \"std/file\"\nfile.list(\"{p}\")"),
+        &format!("Entry \"bad\\xFF\" in '{p}' is not valid UTF-8"),
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+#[cfg(target_os = "linux")]
+fn test_file_exists_error_is_surfaced() {
+    let path = "a".repeat(300);
+    let mut vm = VirtualMachine::new();
+    assert_eq!(
+        InterpretResult::RuntimeError,
+        vm.interpret(format!("use \"std/file\"\nprint(file.exists(\"{path}\"))"))
+    );
+    let message = vm
+        .get_runtime_error()
+        .map(|e| e.message.clone())
+        .unwrap_or_default();
+    assert!(
+        message.starts_with(&format!("Failed to check '{path}': ")),
+        "{message}"
+    );
+}
