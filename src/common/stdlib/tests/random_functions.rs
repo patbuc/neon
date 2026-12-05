@@ -48,17 +48,13 @@ fn random_errors() {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn unseeded_draws() -> String {
-    std::thread::spawn(|| {
-        let mut vm = VirtualMachine::new();
-        let result = vm.interpret(
-            "use \"std/random\"\nval x = random.int(0, 1 << 62)\nprint(x >= 0 && x < 1 << 62)\nprint(x)\nprint(random.int(0, 1 << 62))"
-                .to_string(),
-        );
-        assert_eq!(InterpretResult::Ok, result);
-        vm.get_output()
-    })
-    .join()
-    .unwrap()
+    let mut vm = VirtualMachine::new();
+    let result = vm.interpret(
+        "use \"std/random\"\nval x = random.int(0, 1 << 62)\nprint(x >= 0 && x < 1 << 62)\nprint(x)\nprint(random.int(0, 1 << 62))"
+            .to_string(),
+    );
+    assert_eq!(InterpretResult::Ok, result);
+    vm.get_output()
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -72,4 +68,27 @@ fn unseeded_int_uses_the_clock() {
     assert!(first.starts_with("true\n"), "{}", first);
     assert!(second.starts_with("true\n"), "{}", second);
     assert_ne!(first, second);
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn seed_is_per_vm() {
+    let draw = "use \"std/random\"\nprint(random.int(0, 1 << 62))";
+    let seed = "use \"std/random\"\nrandom.seed(7)";
+
+    let mut expected = VirtualMachine::new();
+    assert_eq!(InterpretResult::Ok, expected.interpret(seed.to_string()));
+    assert_eq!(InterpretResult::Ok, expected.interpret(draw.to_string()));
+    assert_eq!(InterpretResult::Ok, expected.interpret(draw.to_string()));
+    let sequence: Vec<String> = expected.get_output().lines().map(String::from).collect();
+
+    let mut a = VirtualMachine::new();
+    assert_eq!(InterpretResult::Ok, a.interpret(seed.to_string()));
+    assert_eq!(InterpretResult::Ok, a.interpret(draw.to_string()));
+    let mut b = VirtualMachine::new();
+    assert_eq!(InterpretResult::Ok, b.interpret(draw.to_string()));
+    assert_eq!(InterpretResult::Ok, a.interpret(draw.to_string()));
+
+    assert!(!sequence.contains(&b.get_output().trim().to_string()));
+    assert_eq!(sequence, a.get_output().lines().collect::<Vec<_>>());
 }

@@ -74,6 +74,8 @@ pub struct VirtualMachine {
     /// Native methods of the builtin types, built from the running
     /// compile's symbol table.
     native_methods: NativeMethodTable,
+    /// The `std/random` generator state; it lasts as long as the VM.
+    random_state: Option<u64>,
     /// Globals, symbols and slot layout the REPL has accumulated so far.
     repl_env: GlobalEnv,
     /// Execution count per instruction name, for the `opcode-stats` histogram.

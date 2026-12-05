@@ -46,6 +46,7 @@ impl VirtualMachine {
             builtin_methods: std::array::from_fn(|_| Vec::new()),
             method_journal: None,
             native_methods: Vec::new(),
+            random_state: None,
             repl_env: GlobalEnv::default(),
             #[cfg(feature = "opcode-stats")]
             opcode_counts: HashMap::new(),

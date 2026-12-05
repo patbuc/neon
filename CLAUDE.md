@@ -334,6 +334,9 @@ enforces these edges in `cargo test`.
 - Native functions for built-in types
 - Builtin `std/` modules (`std/math`, `std/file`, `std/stdin`, `std/pq`, `std/deque`, `std/time`, `std/json`, `std/random`), registered as `std/<name>` rows in the
   method registry, with an embedded Neon source (`src/common/stdlib/neon/<name>.n`, listed in `NEON_SOURCES`), or both
+- `std/random`'s splitmix64 state is `VirtualMachine.random_state`, reached through `NativeContext::random_state` by
+  `StaticMethodWithVm` natives. It is kept across `reset()`, so a seed lasts for the VM: the program run, or every
+  REPL / `NeonVM` line
 - String/Array/Map/Set/Range methods via method registry
 - Method registry (`src/common/method_registry.rs`) maps type+method to function index
 - Runtime `Invoke` dispatch of native methods goes through the per-compile `NativeMethodTable` held on the VM,

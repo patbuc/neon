@@ -1183,8 +1183,9 @@ print(json.stringify({"a": 1, "b": [true, nil]}))        // {"a":1,"b":[true,nul
 
 ### std/random Methods
 
-A small seedable generator (splitmix64) for games and simulations; it is not cryptographically secure. There is
-one generator per VM thread. The same seed gives the same sequence on every platform. Without a seed the native
+A small seedable generator (splitmix64) for games and simulations; it is not cryptographically secure. Each VM has
+its own generator, and a seed lasts for the VM: the program run, or in the REPL and the browser `NeonVM`, every
+line. The same seed gives the same sequence on every platform. Without a seed the native
 build seeds itself from the system clock on first use; the browser build has no clock, so any call before
 `random.seed(n)` is a runtime error.
 
