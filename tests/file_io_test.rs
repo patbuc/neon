@@ -940,7 +940,7 @@ fn test_file_remove_missing_path() {
     let p = path.to_str().unwrap();
     assert_runtime_error(
         &format!("use \"std/file\"\nfile.remove(\"{p}\")"),
-        &format!("Failed to remove '{p}': No such file or directory (os error 2)"),
+        &format!("File not found: {p}"),
     );
 }
 
@@ -949,13 +949,9 @@ fn test_file_remove_missing_path() {
 fn test_file_remove_directory() {
     let dir = create_test_dir("remove_dir");
     let p = dir.to_str().unwrap();
-    let mut vm = VirtualMachine::new();
-    let source = format!("use \"std/file\"\nfile.remove(\"{p}\")");
-    assert_eq!(InterpretResult::RuntimeError, vm.interpret(source));
-    let message = vm.get_runtime_error().map(|e| e.message.clone()).unwrap();
-    assert!(
-        message.starts_with(&format!("Failed to remove '{p}': ")),
-        "{message}"
+    assert_runtime_error(
+        &format!("use \"std/file\"\nfile.remove(\"{p}\")"),
+        &format!("Is a directory: {p}"),
     );
     assert!(dir.exists());
     let _ = fs::remove_dir_all(&dir);
@@ -992,14 +988,14 @@ fn test_file_list_missing_path_and_file() {
     let p = missing.to_str().unwrap();
     assert_runtime_error(
         &format!("use \"std/file\"\nfile.list(\"{p}\")"),
-        &format!("Failed to list '{p}': No such file or directory (os error 2)"),
+        &format!("File not found: {p}"),
     );
 
     let test_file = create_test_file("list_file.txt", "x");
     let p = test_file.to_str().unwrap();
     assert_runtime_error(
         &format!("use \"std/file\"\nfile.list(\"{p}\")"),
-        &format!("Failed to list '{p}': Not a directory (os error 20)"),
+        &format!("Not a directory: {p}"),
     );
     cleanup_test_file(&test_file);
 }
@@ -1025,10 +1021,7 @@ fn test_file_remove_error_caught_by_try() {
         "use \"std/file\"\ntry {{\n    file.remove(\"{p}\")\n}} catch (e) {{\n    print(e.message)\n}}"
     );
     assert_eq!(InterpretResult::Ok, vm.interpret(source));
-    assert_eq!(
-        format!("Failed to remove '{p}': No such file or directory (os error 2)"),
-        vm.get_output()
-    );
+    assert_eq!(format!("File not found: {p}"), vm.get_output());
 }
 
 #[test]
@@ -1110,4 +1103,51 @@ fn test_file_append_non_string_argument() {
     );
 
     assert!(!test_file.exists());
+}
+
+#[test]
+#[allow(clippy::unwrap_used)]
+fn test_file_append_missing_directory() {
+    let path = std::env::temp_dir().join("neon_test_append_no_dir/f.txt");
+    let p = path.to_str().unwrap();
+    assert_runtime_error(
+        &format!("use \"std/file\"\nfile.open(\"{p}\").append(\"x\")"),
+        &format!("File not found: {p}"),
+    );
+}
+
+#[test]
+#[cfg(unix)]
+#[allow(clippy::unwrap_used)]
+fn test_file_list_non_utf8_name() {
+    use std::os::unix::ffi::OsStrExt;
+    let dir = create_test_dir("list_non_utf8");
+    fs::write(dir.join(std::ffi::OsStr::from_bytes(b"bad\xff")), "x").unwrap();
+    let p = dir.to_str().unwrap();
+    assert_runtime_error(
+        &format!("use \"std/file\"\nfile.list(\"{p}\")"),
+        &format!("Entry \"bad\\xFF\" in '{p}' is not valid UTF-8"),
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+#[cfg(unix)]
+#[allow(clippy::unwrap_used)]
+fn test_file_exists_error_is_surfaced() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = create_test_dir("exists_denied");
+    fs::write(dir.join("a.txt"), "x").unwrap();
+    fs::set_permissions(&dir, fs::Permissions::from_mode(0o000)).unwrap();
+    let probe = dir.join("a.txt");
+    let denied = fs::metadata(&probe).is_err();
+    if denied {
+        let p = probe.to_str().unwrap();
+        assert_runtime_error(
+            &format!("use \"std/file\"\nprint(file.exists(\"{p}\"))"),
+            &format!("Permission denied: {p}"),
+        );
+    }
+    fs::set_permissions(&dir, fs::Permissions::from_mode(0o755)).unwrap();
+    let _ = fs::remove_dir_all(&dir);
 }

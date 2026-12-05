@@ -15,12 +15,29 @@ pub fn native_file_constructor(args: &[Value]) -> Result<Value, String> {
     Ok(Value::new_file(s.to_string()))
 }
 
+/// Maps an I/O error on `path` to the message the other file natives use,
+/// falling back to "Failed to <op> '<path>': <error>".
+#[cfg(not(target_arch = "wasm32"))]
+fn io_error_message(e: &std::io::Error, op: &str, path: &str) -> String {
+    match e.kind() {
+        std::io::ErrorKind::NotFound => format!("File not found: {}", path),
+        std::io::ErrorKind::PermissionDenied => format!("Permission denied: {}", path),
+        std::io::ErrorKind::IsADirectory => format!("Is a directory: {}", path),
+        std::io::ErrorKind::NotADirectory => format!("Not a directory: {}", path),
+        _ => format!("Failed to {} '{}': {}", op, path, e),
+    }
+}
+
 /// Native implementation of file.exists(path)
-/// True for an existing file or directory, false otherwise
+/// True for an existing file or directory, false for a missing path; any
+/// other I/O error is a runtime error
 #[cfg(not(target_arch = "wasm32"))]
 pub fn native_file_exists(args: &[Value]) -> Result<Value, String> {
     let path = extract_arg!(args, 0, String, "path", "file.exists")?;
-    Ok(Value::Boolean(std::path::Path::new(path.as_str()).exists()))
+    std::path::Path::new(path.as_str())
+        .try_exists()
+        .map(Value::Boolean)
+        .map_err(|e| io_error_message(&e, "check", path.as_str()))
 }
 
 /// Native implementation of file.remove(path)
@@ -28,21 +45,28 @@ pub fn native_file_exists(args: &[Value]) -> Result<Value, String> {
 #[cfg(not(target_arch = "wasm32"))]
 pub fn native_file_remove(args: &[Value]) -> Result<Value, String> {
     let path = extract_arg!(args, 0, String, "path", "file.remove")?;
+    if std::path::Path::new(path.as_str()).is_dir() {
+        return Err(format!("Is a directory: {}", path.as_str()));
+    }
     std::fs::remove_file(path.as_str())
-        .map_err(|e| format!("Failed to remove '{}': {}", path.as_str(), e))?;
+        .map_err(|e| io_error_message(&e, "remove", path.as_str()))?;
     Ok(Value::Nil)
 }
 
 /// Native implementation of file.list(dir)
-/// Returns the entry names of a directory as an array of strings sorted by name
+/// Returns the entry names of a directory as an array of strings sorted by
+/// name; a name that is not valid UTF-8 is an error
 #[cfg(not(target_arch = "wasm32"))]
 pub fn native_file_list(args: &[Value]) -> Result<Value, String> {
     let path = extract_arg!(args, 0, String, "path", "file.list")?;
-    let list_error = |e: std::io::Error| format!("Failed to list '{}': {}", path.as_str(), e);
+    let list_error = |e: std::io::Error| io_error_message(&e, "list", path.as_str());
     let mut names = Vec::new();
     for entry in std::fs::read_dir(path.as_str()).map_err(list_error)? {
-        let entry = entry.map_err(list_error)?;
-        names.push(entry.file_name().to_string_lossy().into_owned());
+        let name = entry.map_err(list_error)?.file_name();
+        let name = name.into_string().map_err(|name| {
+            format!("Entry {:?} in '{}' is not valid UTF-8", name, path.as_str())
+        })?;
+        names.push(name);
     }
     names.sort();
     Ok(Value::new_array(
@@ -207,7 +231,7 @@ pub fn native_file_append(args: &[Value]) -> Result<Value, String> {
         .append(true)
         .open(file_path.as_ref())
         .and_then(|mut f| f.write_all(content.as_bytes()))
-        .map_err(|e| format!("Failed to append to file '{}': {}", file_path.as_ref(), e))?;
+        .map_err(|e| io_error_message(&e, "append to", file_path.as_ref()))?;
     Ok(Value::Nil)
 }
 
