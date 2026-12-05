@@ -605,4 +605,12 @@ fn exit_rolls_back_the_line() {
         vm.interpret_line("var c = 5\nprint(a, c)".to_string())
     );
     assert_eq!("1 5", vm.get_output());
+    assert_eq!(
+        InterpretResult::CompileError,
+        vm.interpret_line("print(b)".to_string())
+    );
+    assert_eq!(
+        InterpretResult::CompileError,
+        vm.interpret_line("f(1)".to_string())
+    );
 }

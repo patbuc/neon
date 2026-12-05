@@ -2132,6 +2132,13 @@ fn exit_ends_the_cli_with_the_code() {
 }
 
 #[test]
+fn exit_accepts_255() {
+    let output = run_neon_snippet("exit(255)");
+
+    assert_eq!(Some(255), output.status.code());
+}
+
+#[test]
 fn exit_defaults_to_code_0() {
     let output = run_neon_snippet("exit()");
 

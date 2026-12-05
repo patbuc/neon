@@ -1,0 +1,7 @@
+// Expected:
+// before
+
+// Expected runtime error: exit() expects 0 or 1 arguments, got 2
+
+print("before")
+exit(1, 2)
