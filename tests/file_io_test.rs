@@ -1132,22 +1132,20 @@ fn test_file_list_non_utf8_name() {
 }
 
 #[test]
-#[cfg(unix)]
-#[allow(clippy::unwrap_used)]
+#[cfg(target_os = "linux")]
 fn test_file_exists_error_is_surfaced() {
-    use std::os::unix::fs::PermissionsExt;
-    let dir = create_test_dir("exists_denied");
-    fs::write(dir.join("a.txt"), "x").unwrap();
-    fs::set_permissions(&dir, fs::Permissions::from_mode(0o000)).unwrap();
-    let probe = dir.join("a.txt");
-    let denied = fs::metadata(&probe).is_err();
-    if denied {
-        let p = probe.to_str().unwrap();
-        assert_runtime_error(
-            &format!("use \"std/file\"\nprint(file.exists(\"{p}\"))"),
-            &format!("Permission denied: {p}"),
-        );
-    }
-    fs::set_permissions(&dir, fs::Permissions::from_mode(0o755)).unwrap();
-    let _ = fs::remove_dir_all(&dir);
+    let path = "a".repeat(300);
+    let mut vm = VirtualMachine::new();
+    assert_eq!(
+        InterpretResult::RuntimeError,
+        vm.interpret(format!("use \"std/file\"\nprint(file.exists(\"{path}\"))"))
+    );
+    let message = vm
+        .get_runtime_error()
+        .map(|e| e.message.clone())
+        .unwrap_or_default();
+    assert!(
+        message.starts_with(&format!("Failed to check '{path}': ")),
+        "{message}"
+    );
 }
