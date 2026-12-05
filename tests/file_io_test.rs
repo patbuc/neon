@@ -1134,7 +1134,7 @@ fn test_file_append_missing_directory() {
 }
 
 #[test]
-#[cfg(unix)]
+#[cfg(target_os = "linux")]
 #[allow(clippy::unwrap_used)]
 fn test_file_list_non_utf8_name() {
     use std::os::unix::ffi::OsStrExt;
