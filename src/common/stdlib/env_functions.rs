@@ -15,10 +15,6 @@ pub fn native_env_get(args: &[Value]) -> Result<Value, String> {
             args[0].type_name()
         ));
     };
-    // std::env::var panics on an empty name or one containing '=' or NUL.
-    if name.is_empty() || name.contains(['=', '\0']) {
-        return Ok(Value::Nil);
-    }
 
     match std::env::var(name.as_str()) {
         Ok(value) => Ok(string!(value)),

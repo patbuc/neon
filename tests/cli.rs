@@ -2050,3 +2050,42 @@ fn env_vars_contains_a_set_variable() {
     assert!(output.status.success());
     assert_eq!("hello\n", String::from_utf8_lossy(&output.stdout));
 }
+
+#[cfg(unix)]
+#[test]
+fn env_get_errors_on_non_unicode_variable() {
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt;
+
+    let output = Command::new(env!("CARGO_BIN_EXE_neon"))
+        .args(["-e", "use \"std/env\"\nprint(env.get(\"NEON_TEST_BAD\"))\n"])
+        .env("NEON_TEST_BAD", OsStr::from_bytes(b"\xff\xfe"))
+        .output()
+        .expect("Failed to run neon binary");
+
+    assert!(!output.status.success());
+    assert!(
+        String::from_utf8_lossy(&output.stderr)
+            .contains("env.get: variable 'NEON_TEST_BAD' is not valid Unicode")
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn env_vars_skips_non_unicode_variable() {
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt;
+
+    let output = Command::new(env!("CARGO_BIN_EXE_neon"))
+        .args([
+            "-e",
+            "use \"std/env\"\nprint(env.vars().contains(\"NEON_TEST_BAD\"))\nprint(env.vars()[\"NEON_TEST_VAR\"])\n",
+        ])
+        .env("NEON_TEST_BAD", OsStr::from_bytes(b"\xff\xfe"))
+        .env("NEON_TEST_VAR", "hello")
+        .output()
+        .expect("Failed to run neon binary");
+
+    assert!(output.status.success());
+    assert_eq!("false\nhello\n", String::from_utf8_lossy(&output.stdout));
+}
