@@ -1,0 +1,8 @@
+// Expected:
+// start
+// Expected runtime error: random.choice: cannot choose from an empty array
+
+use "std/random"
+
+print("start")
+random.choice([])

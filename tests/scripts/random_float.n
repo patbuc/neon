@@ -1,0 +1,26 @@
+// Expected:
+// 0.5665615751722809
+// 0.7457817572627011
+// 0.9710027535867962
+// true
+// true
+
+use "std/random"
+
+random.seed(1)
+print(random.float())
+print(random.float())
+print(random.float())
+
+random.seed(1)
+var ok = true
+var distinct = #{}
+for i in 0..1000 {
+    val x = random.float()
+    if x < 0 || x >= 1 {
+        ok = false
+    }
+    distinct.add(x)
+}
+print(ok)
+print(distinct.size() > 990)

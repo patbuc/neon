@@ -1,0 +1,16 @@
+// Expected:
+// true
+// true
+
+use "std/random"
+
+random.seed(42)
+val first = [random.int(0, 100), random.int(0, 100), random.int(0, 100)]
+random.seed(42)
+val second = [random.int(0, 100), random.int(0, 100), random.int(0, 100)]
+print(first == second)
+random.seed(43)
+val third = [random.int(0, 1000000), random.int(0, 1000000), random.int(0, 1000000)]
+random.seed(42)
+val fourth = [random.int(0, 1000000), random.int(0, 1000000), random.int(0, 1000000)]
+print(third != fourth)

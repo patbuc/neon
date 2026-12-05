@@ -179,7 +179,8 @@ that module's chunk first; if the module or the line fails, the line's globals a
 
 Exports `NeonVM`, `interpret_once(source)`, and `format_source(source)`, each returning a `WasmResult`-shaped
 value (`{ success, output, error }`). Test the wasm bindings themselves (`tests/wasm.rs`, gated
-`#![cfg(target_arch = "wasm32")]`) with `wasm-pack test --node`.
+`#![cfg(target_arch = "wasm32")]`) with `wasm-pack test --node`. The Wasm workflow
+(`.github/workflows/wasm.yml`) runs them on every pull request, every push to `main`, and on demand.
 
 ### Debugging
 
@@ -332,8 +333,11 @@ enforces these edges in `cargo test`.
 **Standard Library** (`src/common/stdlib/`)
 
 - Native functions for built-in types
-- Builtin `std/` modules (`std/math`, `std/file`, `std/stdin`, `std/pq`, `std/deque`, `std/time`, `std/json`), registered as `std/<name>` rows in the
+- Builtin `std/` modules (`std/math`, `std/file`, `std/stdin`, `std/pq`, `std/deque`, `std/time`, `std/json`, `std/random`), registered as `std/<name>` rows in the
   method registry, with an embedded Neon source (`src/common/stdlib/neon/<name>.n`, listed in `NEON_SOURCES`), or both
+- `std/random`'s splitmix64 state is `VirtualMachine.random_state`, reached through `NativeContext::random_state` by
+  `StaticMethodWithVm` natives. It is kept across `reset()`, so a seed lasts for the VM: the program run, or every
+  REPL / `NeonVM` line
 - String/Array/Map/Set/Range methods via method registry
 - Method registry (`src/common/method_registry.rs`) maps type+method to function index
 - Runtime `Invoke` dispatch of native methods goes through the per-compile `NativeMethodTable` held on the VM,

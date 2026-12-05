@@ -38,6 +38,12 @@ pub(crate) enum NativeCallable {
         #[allow(dead_code)]
         arity: u8,
     },
+    /// Static method that needs the VM's state: random.int(lo, hi)
+    StaticMethodWithVm {
+        function: NativeFnWithVm,
+        #[allow(dead_code)]
+        arity: u8,
+    },
     /// Generator.next(): has no native function; the VM resumes the generator
     /// by pushing its saved frame.
     ResumeGenerator,
@@ -50,6 +56,7 @@ impl NativeCallable {
             NativeCallable::InstanceMethod { arity, .. } => *arity,
             NativeCallable::InstanceMethodWithVm { arity, .. } => *arity,
             NativeCallable::ConstructorWithVm { arity, .. } => *arity,
+            NativeCallable::StaticMethodWithVm { arity, .. } => *arity,
             NativeCallable::ResumeGenerator => 0,
         }
     }
@@ -60,6 +67,7 @@ impl NativeCallable {
             NativeCallable::InstanceMethodWithVm { returns, .. } => returns.as_ref(),
             NativeCallable::StaticMethod { .. }
             | NativeCallable::ConstructorWithVm { .. }
+            | NativeCallable::StaticMethodWithVm { .. }
             | NativeCallable::ResumeGenerator => None,
         }
     }
@@ -1856,6 +1864,46 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
         NativeCallable::StaticMethod {
             function: stdlib::json_functions::native_json_stringify,
             arity: VARIADIC_ARITY,
+        },
+    ),
+    (
+        "std/random",
+        "seed",
+        NativeCallable::StaticMethodWithVm {
+            function: stdlib::random_functions::native_random_seed,
+            arity: 1,
+        },
+    ),
+    (
+        "std/random",
+        "int",
+        NativeCallable::StaticMethodWithVm {
+            function: stdlib::random_functions::native_random_int,
+            arity: 2,
+        },
+    ),
+    (
+        "std/random",
+        "float",
+        NativeCallable::StaticMethodWithVm {
+            function: stdlib::random_functions::native_random_float,
+            arity: 0,
+        },
+    ),
+    (
+        "std/random",
+        "choice",
+        NativeCallable::StaticMethodWithVm {
+            function: stdlib::random_functions::native_random_choice,
+            arity: 1,
+        },
+    ),
+    (
+        "std/random",
+        "shuffle",
+        NativeCallable::StaticMethodWithVm {
+            function: stdlib::random_functions::native_random_shuffle,
+            arity: 1,
         },
     ),
     (

@@ -1,0 +1,13 @@
+// Expected:
+// 13
+// 91
+// 58
+// 64
+// 50
+
+use "std/random"
+
+random.seed(42)
+for i in 0..5 {
+    print(random.int(0, 100))
+}

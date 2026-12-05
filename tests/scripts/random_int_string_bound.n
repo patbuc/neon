@@ -1,0 +1,8 @@
+// Expected:
+// start
+// Expected runtime error: random.int: hi must be an integer, got string
+
+use "std/random"
+
+print("start")
+random.int(1, "9")

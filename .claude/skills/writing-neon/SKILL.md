@@ -109,7 +109,7 @@ file.n`; the same hook runs it after the compile check and blocks on an unformat
   Exports are reached as `utils.name` (or the `as` alias) and are
   read-only from outside the module. An unknown export, a module used as a value (`print(utils)`) and a
   wrong-arity call of an exported function are compile errors. Each module runs once, before its
-  importers. `use "std/math"` (also `std/file`, `std/stdin`, `std/pq`, `std/deque`, `std/time`, `std/json`) binds a builtin module;
+  importers. `use "std/math"` (also `std/file`, `std/stdin`, `std/pq`, `std/deque`, `std/time`, `std/json`, `std/random`) binds a builtin module;
   any other `std/` path is a compile error.
   `pub` goes before a top-level `fn`, `val`, `var`, `struct` or `enum` (one
   plain name for `val`/`var`; not `impl`).
@@ -275,6 +275,7 @@ then call `math.abs(x)`. Exports are values: `val abs = math.abs`, `xs.map(math.
 - **std/time:** `time.millis()` - monotonic milliseconds as an Int, from an arbitrary start; errors in the browser build
 - **std/json:** `json.parse(text)` - object to Map (string keys, source order), array to Array, null to nil; an integer literal that fits 64 bits is an Int, any other number a Number; invalid JSON is a runtime error; a number too large for an f64 (`1e400`) is a "number out of range" error with no line/column
   `json.stringify(value)` / `json.stringify(value, indent)` - JSON text, compact or indented by 1 to 16 spaces; nil, Boolean, Int, Number, String, Array and string-keyed Map only (anything else, NaN/infinity, or a self-containing value is a runtime error); a Number with no fraction keeps a decimal point, an Int has none
+- **std/random:** `random.seed(n)` (Int; restarts the sequence; the seed lasts for the VM, across REPL and browser lines), `random.int(lo, hi)` (Int from lo up to but excluding hi; Int bounds only, an empty range is an error), `random.float()` (from 0 up to but excluding 1), `random.choice(xs)` (error on an empty array), `random.shuffle(xs)` (in place, returns the same array); unseeded calls seed from the clock, but the browser build errors until `random.seed(n)` is called
 
 The source of truth is `src/common/method_registry.rs`; if it disagrees
 with this list, trust the registry.

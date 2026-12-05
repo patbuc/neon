@@ -1,6 +1,6 @@
 #![cfg(target_arch = "wasm32")]
 
-use neon::wasm::{format_source, interpret_once};
+use neon::wasm::{NeonVM, format_source, interpret_once};
 use wasm_bindgen_test::wasm_bindgen_test;
 
 #[derive(serde::Deserialize)]
@@ -72,6 +72,61 @@ fn interpret_once_round_trips_json() {
     assert!(result.success);
     assert_eq!(result.output.unwrap().trim(), "{\"a\":1,\"b\":[true,null]}");
     assert!(result.error.is_none());
+}
+
+#[wasm_bindgen_test]
+fn interpret_once_random_needs_a_seed() {
+    let unseeded = "use \"std/random\"\nprint(random.int(0, 10))\n";
+    let result: WasmResult =
+        serde_wasm_bindgen::from_value(interpret_once(unseeded.to_string())).unwrap();
+
+    assert!(!result.success);
+    assert!(result.error.unwrap().contains("call random.seed(n) first"));
+
+    for call in [
+        "random.choice([])",
+        "random.int(1.5, 3)",
+        "random.shuffle([])",
+    ] {
+        let unseeded = format!("use \"std/random\"\n{call}\n");
+        let result: WasmResult = serde_wasm_bindgen::from_value(interpret_once(unseeded)).unwrap();
+
+        assert!(!result.success, "{call}");
+        assert!(
+            result.error.unwrap().contains("call random.seed(n) first"),
+            "{call}"
+        );
+    }
+
+    let seeded = "use \"std/random\"\nrandom.seed(42)\nprint(random.int(0, 100))\n";
+    let result: WasmResult =
+        serde_wasm_bindgen::from_value(interpret_once(seeded.to_string())).unwrap();
+
+    assert!(result.success);
+    assert_eq!(result.output.unwrap().trim(), "13");
+    assert!(result.error.is_none());
+
+    let result: WasmResult =
+        serde_wasm_bindgen::from_value(interpret_once(unseeded.to_string())).unwrap();
+
+    assert!(!result.success);
+    assert!(result.error.unwrap().contains("call random.seed(n) first"));
+}
+
+#[wasm_bindgen_test]
+fn neon_vm_keeps_its_seed() {
+    let mut vm = NeonVM::new();
+    let seed = "use \"std/random\"\nrandom.seed(42)\n";
+    let draw = "use \"std/random\"\nprint(random.int(0, 100))\n";
+    let result: WasmResult =
+        serde_wasm_bindgen::from_value(vm.interpret(seed.to_string())).unwrap();
+    assert!(result.success);
+
+    let result: WasmResult =
+        serde_wasm_bindgen::from_value(vm.interpret(draw.to_string())).unwrap();
+
+    assert!(result.success);
+    assert_eq!(result.output.unwrap().trim(), "13");
 }
 
 #[wasm_bindgen_test]

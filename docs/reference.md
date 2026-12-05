@@ -925,7 +925,7 @@ print(math.square(5))     // 25
 - A path is relative to the importing file, and may start with `./`, `../` or
   `/`. `.n` is appended unless the path already ends in `.n`. In the REPL,
   paths resolve from the current directory. A `std/` path names one of the
-  builtin modules (`std/math`, `std/file`, `std/stdin`, `std/pq`, `std/deque`, `std/time`, `std/json`; see
+  builtin modules (`std/math`, `std/file`, `std/stdin`, `std/pq`, `std/deque`, `std/time`, `std/json`, `std/random`; see
   [Standard Library](#standard-library)); any other `std/` path is a compile error.
 - Exports are reached as `utils.name`. They are read-only from outside:
   `utils.counter = 5` and `utils.counter += 1` are compile errors. They are
@@ -1179,6 +1179,31 @@ use "std/json"
 
 print(json.parse("{\"a\": 1, \"b\": [true, null]}"))   // {a: 1, b: [true, nil]}
 print(json.stringify({"a": 1, "b": [true, nil]}))        // {"a":1,"b":[true,null]}
+```
+
+### std/random Methods
+
+A small seedable generator (splitmix64) for games and simulations; it is not cryptographically secure. Each VM has
+its own generator, and a seed lasts for the VM: the program run, or in the REPL and the browser `NeonVM`, every
+line. The same seed gives the same sequence on every platform. Without a seed the native
+build seeds itself from the system clock on first use; the browser build has no clock, so any call before
+`random.seed(n)` is a runtime error.
+
+- `random.seed(n)` - Seeds the generator with the Int `n` and restarts the sequence; returns nil.
+- `random.int(lo, hi)` - A random Int `x` with `lo <= x < hi`. Both bounds must be Ints, and `lo` must be less
+  than `hi`; anything else is a runtime error.
+- `random.float()` - A random Number `x` with `0 <= x < 1`.
+- `random.choice(xs)` - A random element of an Array. An empty array or a non-array is a runtime error.
+- `random.shuffle(xs)` - Shuffles an Array in place and returns the same array. A non-array is a runtime error.
+
+**Example:**
+```neon
+use "std/random"
+
+random.seed(42)
+print(random.int(1, 7))                       // a die roll, the same on every run
+print(random.choice(["red", "green", "blue"]))
+print(random.shuffle([1, 2, 3, 4, 5]))
 ```
 
 ### std/pq Methods

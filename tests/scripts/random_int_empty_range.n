@@ -1,0 +1,8 @@
+// Expected:
+// start
+// Expected runtime error: random.int: lo must be less than hi, got 3 and 3
+
+use "std/random"
+
+print("start")
+random.int(3, 3)

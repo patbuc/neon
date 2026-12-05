@@ -494,7 +494,8 @@ impl VirtualMachine {
     ) -> std::result::Result<Value, NativeCallError> {
         match *native {
             NativeCallable::InstanceMethodWithVm { function, .. }
-            | NativeCallable::ConstructorWithVm { function, .. } => {
+            | NativeCallable::ConstructorWithVm { function, .. }
+            | NativeCallable::StaticMethodWithVm { function, .. } => {
                 let args: Vec<Value> = self.stack[args_start..args_end].to_vec();
                 function(self, &args)
             }
@@ -2767,6 +2768,10 @@ impl VirtualMachine {
 impl NativeContext for VirtualMachine {
     fn call_value(&mut self, callee: Value, args: &[Value]) -> Result<Value, NativeCallError> {
         VirtualMachine::call_value(self, callee, args)
+    }
+
+    fn random_state(&mut self) -> &mut Option<u64> {
+        &mut self.random_state
     }
 }
 

@@ -32,6 +32,9 @@ pub(crate) type NativeFnWithVm =
 /// VM's concrete type, implemented by `VirtualMachine`.
 pub(crate) trait NativeContext {
     fn call_value(&mut self, callee: Value, args: &[Value]) -> Result<Value, NativeCallError>;
+
+    /// The `std/random` generator state of this VM, `None` until seeded.
+    fn random_state(&mut self) -> &mut Option<u64>;
 }
 
 /// `Runtime` holds an error a `call_value` callback already built.
