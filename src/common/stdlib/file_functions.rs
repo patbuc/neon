@@ -45,7 +45,10 @@ pub fn native_file_exists(args: &[Value]) -> Result<Value, String> {
 #[cfg(not(target_arch = "wasm32"))]
 pub fn native_file_remove(args: &[Value]) -> Result<Value, String> {
     let path = extract_arg!(args, 0, String, "path", "file.remove")?;
-    if std::path::Path::new(path.as_str()).is_dir() {
+    let is_dir = std::fs::symlink_metadata(path.as_str())
+        .map_err(|e| io_error_message(&e, "remove", path.as_str()))?
+        .is_dir();
+    if is_dir {
         return Err(format!("Is a directory: {}", path.as_str()));
     }
     std::fs::remove_file(path.as_str())

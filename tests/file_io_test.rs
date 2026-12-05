@@ -958,6 +958,21 @@ fn test_file_remove_directory() {
 }
 
 #[test]
+#[cfg(unix)]
+#[allow(clippy::unwrap_used)]
+fn test_file_remove_symlink_to_directory() {
+    let dir = create_test_dir("remove_symlink_target");
+    let link = std::env::temp_dir().join("neon_test_remove_symlink");
+    let _ = fs::remove_file(&link);
+    std::os::unix::fs::symlink(&dir, &link).unwrap();
+    let (_, result) = run_with_path("file.remove(\"PATH\")", &link);
+    assert_eq!(result, InterpretResult::Ok);
+    assert!(fs::symlink_metadata(&link).is_err());
+    assert!(dir.exists());
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn test_file_list_sorted_names() {
     let dir = create_test_dir("list_sorted");
     fs::write(dir.join("b.txt"), "x").unwrap();

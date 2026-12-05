@@ -1135,7 +1135,7 @@ print(math.mod(-7, 3))     // 2
 
 - `file.open(path)` - Open a file handle for `path`; returns a `File` (see [File](#file) for its methods)
 - `file.exists(path)` - `true` if `path` is an existing file or directory, `false` otherwise; any other I/O error is a runtime error
-- `file.remove(path)` - Delete the file at `path`; a missing path (`File not found: <path>`) or a directory (`Is a directory: <path>`) is a runtime error
+- `file.remove(path)` - Delete the file at `path`; a missing path (`File not found: <path>`) or a directory (`Is a directory: <path>`) is a runtime error; a symlink is removed, not its target
 - `file.list(dir)` - Array of the names (files and directories, no path prefix) in `dir`, sorted by name; a missing path (`File not found: <path>`), a non-directory (`Not a directory: <path>`) or an entry name that is not valid UTF-8 is a runtime error
 
 These three, and `File.append`, error in the browser build.
