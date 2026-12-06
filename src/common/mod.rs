@@ -169,11 +169,9 @@ pub enum MapKey {
     /// An enum variant, unit or payload, frozen so no interior-mutable
     /// value is held.
     EnumVariant(Rc<EnumKey>),
-    /// A struct instance, keyed by identity: hashed and compared by pointer.
     Instance(InstanceKey),
 }
 
-/// An instance held as a key; two keys are equal only for the same object.
 #[derive(Debug, Clone)]
 pub struct InstanceKey(Rc<RefCell<ObjInstance>>);
 
@@ -334,6 +332,12 @@ fn from_value_array(
 
 impl Display for MapKey {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        self.fmt_with_seen(f, &mut Vec::new())
+    }
+}
+
+impl MapKey {
+    fn fmt_with_seen(&self, f: &mut Formatter<'_>, seen: &mut Vec<*const ()>) -> std::fmt::Result {
         match self {
             MapKey::String(s) => write!(f, "{}", s),
             MapKey::Int(i) => write!(f, "{}", i),
@@ -345,31 +349,27 @@ impl Display for MapKey {
                     if i > 0 {
                         write!(f, ", ")?;
                     }
-                    write!(f, "{}", item)?;
+                    item.fmt_with_seen(f, seen)?;
                 }
                 write!(f, "]")
             }
-            MapKey::Instance(key) => write!(f, "{}", Value::Instance(Rc::clone(&key.0))),
+            MapKey::Instance(key) => Value::Instance(Rc::clone(&key.0)).fmt_with_seen(f, seen),
             MapKey::EnumVariant(key) => {
                 write!(f, "{}.{}", key.enum_name, key.variant_name)?;
-                write_fields(f, &key.fields)
+                if key.fields.is_empty() {
+                    return Ok(());
+                }
+                write!(f, "(")?;
+                for (i, field) in key.fields.iter().enumerate() {
+                    if i > 0 {
+                        write!(f, ", ")?;
+                    }
+                    field.fmt_with_seen(f, seen)?;
+                }
+                write!(f, ")")
             }
         }
     }
-}
-
-fn write_fields<T: Display>(f: &mut Formatter<'_>, fields: &[T]) -> std::fmt::Result {
-    if fields.is_empty() {
-        return Ok(());
-    }
-    write!(f, "(")?;
-    for (i, field) in fields.iter().enumerate() {
-        if i > 0 {
-            write!(f, ", ")?;
-        }
-        write!(f, "{}", field)?;
-    }
-    write!(f, ")")
 }
 
 /// Compares an `i64` and an `f64` by their exact numeric value (not by
@@ -1171,7 +1171,8 @@ impl Value {
                         write!(f, ", ")?;
                     }
                     first = false;
-                    write!(f, "{}: ", key)?;
+                    key.fmt_with_seen(f, seen)?;
+                    write!(f, ": ")?;
                     value.fmt_with_seen(f, seen)?;
                 }
                 write!(f, "}}")?;
@@ -1187,7 +1188,7 @@ impl Value {
                         write!(f, ", ")?;
                     }
                     first = false;
-                    write!(f, "{}", element)?;
+                    element.fmt_with_seen(f, seen)?;
                 }
                 write!(f, "}}")
             }

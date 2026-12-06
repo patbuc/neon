@@ -13,6 +13,11 @@
 // nil
 // {P(1): 1}
 // #{P(2)}
+// 1
+// nil
+// {Holder({...}): 1}
+// Holder(#{Holder(...)})
+// {[Holder({...})]: 1}
 
 struct P {
     var x
@@ -47,3 +52,30 @@ print(arr[[P(5)]])
 
 print({P(1): 1})
 print(#{P(2)})
+
+enum E {
+    W(p)
+}
+
+val ek = {E.W(a): 1}
+print(ek[E.W(a)])
+print(ek[E.W(b)])
+
+struct Holder {
+    var inner
+}
+
+val cm = {}
+val h1 = Holder(cm)
+cm[h1] = 1
+print(cm)
+
+val cs = #{}
+val h2 = Holder(cs)
+cs.add(h2)
+print(h2)
+
+val ca = {}
+val h3 = Holder(ca)
+ca[[h3]] = 1
+print(ca)
