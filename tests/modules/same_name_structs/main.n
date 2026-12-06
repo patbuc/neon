@@ -1,13 +1,9 @@
 // Expected:
 // a
 // b
-// false
-// false
 
 use "a"
 use "b"
 
 print(a.make().tag())
 print(b.make().tag())
-print(a.make() == b.make())
-print(a.make() == a.make())

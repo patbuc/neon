@@ -11,6 +11,8 @@
 // false
 // true
 // -1
+// 1
+// 1
 // 0
 
 struct P {
@@ -45,4 +47,10 @@ print(Box.Of(a) == Box.Of(a))
 print([a].contains(b))
 print([b, a].contains(a))
 print([a].indexOf(b))
-print([b, a].indexOf(a) - 1)
+print([b, a].indexOf(a))
+
+val xs = [a]
+xs.remove(b)
+print(xs.size())
+xs.remove(a)
+print(xs.size())
