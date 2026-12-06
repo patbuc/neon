@@ -1310,7 +1310,7 @@ fn test_array_tally_invalid_key_errors() {
     );
     let errors = vm.get_runtime_errors();
     assert!(
-        errors.contains("Invalid map key type: {}. Only strings, numbers, booleans, arrays, and enum variants can be used as map keys."),
+        errors.contains("Invalid map key type: {}. Only strings, numbers, booleans, arrays, enum variants, and struct instances can be used as map keys."),
         "{}",
         errors
     );
@@ -1485,7 +1485,7 @@ fn test_array_group_by_invalid_key_errors() {
     );
     let errors = vm.get_runtime_errors();
     assert!(
-        errors.contains("Invalid map key type: {}. Only strings, numbers, booleans, arrays, and enum variants can be used as map keys."),
+        errors.contains("Invalid map key type: {}. Only strings, numbers, booleans, arrays, enum variants, and struct instances can be used as map keys."),
         "{}",
         errors
     );

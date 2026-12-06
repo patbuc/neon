@@ -174,7 +174,8 @@ file.n`; the same hook runs it after the compile check and blocks on an unformat
   interpolation `"n=${n}"` or `n.toString()`.
 - Only `nil` and `false` are falsy; `0` and `""` are truthy. `&&`/`||`
   return an operand, not a boolean.
-- `==` compares arrays by value.
+- `==` compares arrays by value, and likewise maps, sets, ranges and enum variants. Struct instances compare by
+  identity (the same object): `Point(1, 2) == Point(1, 2)` is `false`.
 - `<`, `<=`, `>`, `>=` order arrays lexicographically (a prefix is less); the first differing pair must be
   numbers, strings or arrays.
 - `a ?? b` yields `a` unless `a` is nil, else `b`; only `nil` triggers the fallback
@@ -202,11 +203,11 @@ file.n`; the same hook runs it after the compile check and blocks on an unformat
 - `{}` is an empty map; `#{}` is an empty set; `#{1, 2}` is a set literal.
 - Set order is unspecified (insertion order until a `remove`, which moves the last element into the gap). Sort first
   (`s.toArray().sorted()`) when a script prints or iterates a set and needs a fixed order; `==` ignores order.
-- Map keys (and set elements) can be strings, numbers, booleans, enum variants (payload fields must be valid keys too), or arrays. An
+- Map keys (and set elements) can be strings, numbers, booleans, enum variants (payload fields must be valid keys too), arrays, or struct instances (keyed by identity: only the same object matches, whatever its fields hold). An
   array key is compared by value and frozen at insertion: `m[[1, 2]] = 3` then mutating the
   original array doesn't change the stored key, and `m.keys()`/`entries()`/for-in/`Set.toArray()`
   return a fresh array each time. Every element of an array key must itself be a valid key
-  (nested arrays are fine); a cyclic array, or any other type (`nil`, maps, sets, instances,
+  (nested arrays are fine); a cyclic array, or any other type (`nil`, maps, sets,
   functions, files, ranges, priority queues), is a runtime error.
 - Missing map keys give `nil` (`m["k"]`, `m.get("k")`), not an error.
 - Negative indices work on arrays, ranges, and strings (`a[-1]`, `s[-1]` the last character, counting

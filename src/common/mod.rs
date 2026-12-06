@@ -169,6 +169,24 @@ pub enum MapKey {
     /// An enum variant, unit or payload, frozen so no interior-mutable
     /// value is held.
     EnumVariant(Rc<EnumKey>),
+    Instance(InstanceKey),
+}
+
+#[derive(Debug, Clone)]
+pub struct InstanceKey(Rc<RefCell<ObjInstance>>);
+
+impl PartialEq for InstanceKey {
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+impl Eq for InstanceKey {}
+
+impl std::hash::Hash for InstanceKey {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        Rc::as_ptr(&self.0).hash(state);
+    }
 }
 
 /// A variant frozen as a key: its identity plus every field converted to
@@ -250,6 +268,7 @@ impl MapKey {
                 })))
             }
             Value::Array(array) => from_value_array(array, kind, seen),
+            Value::Instance(instance) => Ok(MapKey::Instance(InstanceKey(Rc::clone(instance)))),
             other => Err(invalid_key_message(kind, other)),
         }
     }
@@ -266,6 +285,7 @@ impl MapKey {
             MapKey::Number(n) => Value::Number(n.into_inner()),
             MapKey::Boolean(b) => Value::Boolean(*b),
             MapKey::Array(items) => Value::new_array(items.iter().map(MapKey::to_value).collect()),
+            MapKey::Instance(key) => Value::Instance(Rc::clone(&key.0)),
             MapKey::EnumVariant(key) => Value::EnumVariant(Rc::new(ObjEnumVariant {
                 enum_name: Rc::clone(&key.enum_name),
                 variant_name: Rc::clone(&key.variant_name),
@@ -280,8 +300,8 @@ impl MapKey {
 
 fn invalid_key_message(kind: &str, value: &Value) -> String {
     format!(
-        "Invalid {kind} type: {value}. Only strings, numbers, booleans, arrays, and enum variants \
-         can be used as {kind}s."
+        "Invalid {kind} type: {value}. Only strings, numbers, booleans, arrays, enum variants, \
+         and struct instances can be used as {kind}s."
     )
 }
 
@@ -312,6 +332,12 @@ fn from_value_array(
 
 impl Display for MapKey {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        self.fmt_with_seen(f, &mut Vec::new())
+    }
+}
+
+impl MapKey {
+    fn fmt_with_seen(&self, f: &mut Formatter<'_>, seen: &mut Vec<*const ()>) -> std::fmt::Result {
         match self {
             MapKey::String(s) => write!(f, "{}", s),
             MapKey::Int(i) => write!(f, "{}", i),
@@ -323,30 +349,27 @@ impl Display for MapKey {
                     if i > 0 {
                         write!(f, ", ")?;
                     }
-                    write!(f, "{}", item)?;
+                    item.fmt_with_seen(f, seen)?;
                 }
                 write!(f, "]")
             }
+            MapKey::Instance(key) => Value::Instance(Rc::clone(&key.0)).fmt_with_seen(f, seen),
             MapKey::EnumVariant(key) => {
                 write!(f, "{}.{}", key.enum_name, key.variant_name)?;
-                write_fields(f, &key.fields)
+                if key.fields.is_empty() {
+                    return Ok(());
+                }
+                write!(f, "(")?;
+                for (i, field) in key.fields.iter().enumerate() {
+                    if i > 0 {
+                        write!(f, ", ")?;
+                    }
+                    field.fmt_with_seen(f, seen)?;
+                }
+                write!(f, ")")
             }
         }
     }
-}
-
-fn write_fields<T: Display>(f: &mut Formatter<'_>, fields: &[T]) -> std::fmt::Result {
-    if fields.is_empty() {
-        return Ok(());
-    }
-    write!(f, "(")?;
-    for (i, field) in fields.iter().enumerate() {
-        if i > 0 {
-            write!(f, ", ")?;
-        }
-        write!(f, "{}", field)?;
-    }
-    write!(f, ")")
 }
 
 /// Compares an `i64` and an `f64` by their exact numeric value (not by
@@ -1148,7 +1171,8 @@ impl Value {
                         write!(f, ", ")?;
                     }
                     first = false;
-                    write!(f, "{}: ", key)?;
+                    key.fmt_with_seen(f, seen)?;
+                    write!(f, ": ")?;
                     value.fmt_with_seen(f, seen)?;
                 }
                 write!(f, "}}")?;
@@ -1164,7 +1188,7 @@ impl Value {
                         write!(f, ", ")?;
                     }
                     first = false;
-                    write!(f, "{}", element)?;
+                    element.fmt_with_seen(f, seen)?;
                 }
                 write!(f, "}}")
             }
@@ -1222,16 +1246,7 @@ impl Value {
                         .zip(b.fields.iter())
                         .all(|(x, y)| x.eq_with_seen(y, seen))
             }
-            (Value::Instance(a), Value::Instance(b)) => guarded_eq(a, b, seen, |seen| {
-                let ia = a.borrow();
-                let ib = b.borrow();
-                *ia.r#struct == *ib.r#struct
-                    && ia
-                        .fields
-                        .iter()
-                        .zip(ib.fields.iter())
-                        .all(|(v, w)| v.eq_with_seen(w, seen))
-            }),
+            (Value::Instance(a), Value::Instance(b)) => Rc::ptr_eq(a, b),
             (Value::Array(a), Value::Array(b)) => guarded_eq(a, b, seen, |seen| {
                 let va = a.borrow();
                 let vb = b.borrow();
