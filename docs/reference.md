@@ -24,7 +24,7 @@ The language, its standard library, the REPL, and the benchmarks. For building a
 **Collections:**
 - **Arrays** - Ordered, mutable, indexed collections (e.g., `[1, 2, 3]`)
 - **Maps** - Key-value dictionaries (e.g., `{"name": "Alice", "age": 30}`). A key can be a string,
-  number, boolean, enum variant, or array.
+  number, boolean, enum variant, array, or struct instance.
 - **Sets** - Unique value collections (e.g., `#{1, 2, 3}`)
 
 **Other Types:**
@@ -650,7 +650,7 @@ for integer floor division.
 
 Struct instances compare by identity: `==` is true only for the same object, so two instances built with equal
 fields are unequal, and `contains`, `indexOf` and `remove` match the same instance only. Arrays, maps, sets,
-ranges and enum variants compare structurally; arrays, maps and enum variants compare the instances they
+ranges and enum variants compare structurally; arrays, maps, sets and enum variants compare the instances they
 hold by identity.
 
 Ints and floats compare by exact numeric value (`1 == 1.0` is `true`), and an int is the same map key or
@@ -1498,7 +1498,9 @@ print(r.map(fn(x) { return x * 2 }))  // [2, 4, 6]
 - `.every(fn)` - Whether `fn(key, value)` is truthy for every entry; stops at the first that isn't
 - `[key]` - Direct index access to get/set values
 
-A key can be a string, number, boolean, enum variant, or array (same rule for set elements). An
+A key can be a string, number, boolean, enum variant, array, or struct instance (same rule for set elements). An
+instance is keyed by identity: only the same object matches, a distinct instance with equal fields misses,
+changing a field doesn't affect lookup, and `keys()` returns the original object. An
 enum variant with payload fields is a valid key only if each field is itself a valid key. An
 array key is copied into a frozen value when it's inserted — comparisons go by content, and
 mutating the original array afterwards doesn't change the stored key. Every element of an array

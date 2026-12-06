@@ -1,0 +1,49 @@
+// Expected:
+// 1
+// nil
+// 2
+// 5
+// true
+// 1
+// true
+// false
+// 1
+// 1
+// 7
+// nil
+// {P(1): 1}
+// #{P(2)}
+
+struct P {
+    var x
+}
+
+val a = P(1)
+val b = P(1)
+val m = {a: 1}
+print(m[a])
+print(m[b])
+
+a.x = 2
+print(m[a] + 1)
+
+val k = m.keys()[0]
+k.x = 5
+print(a.x)
+print(k == a)
+
+val s = #{a}
+s.add(a)
+print(s.size())
+print(s.contains(a))
+print(s.contains(b))
+
+val arr = {[a]: 1}
+print(arr[[a]])
+print(arr.size())
+arr[[b]] = 7
+print(arr[[b]])
+print(arr[[P(5)]])
+
+print({P(1): 1})
+print(#{P(2)})

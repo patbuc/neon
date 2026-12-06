@@ -169,6 +169,26 @@ pub enum MapKey {
     /// An enum variant, unit or payload, frozen so no interior-mutable
     /// value is held.
     EnumVariant(Rc<EnumKey>),
+    /// A struct instance, keyed by identity: hashed and compared by pointer.
+    Instance(InstanceKey),
+}
+
+/// An instance held as a key; two keys are equal only for the same object.
+#[derive(Debug, Clone)]
+pub struct InstanceKey(Rc<RefCell<ObjInstance>>);
+
+impl PartialEq for InstanceKey {
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+impl Eq for InstanceKey {}
+
+impl std::hash::Hash for InstanceKey {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        Rc::as_ptr(&self.0).hash(state);
+    }
 }
 
 /// A variant frozen as a key: its identity plus every field converted to
@@ -250,6 +270,7 @@ impl MapKey {
                 })))
             }
             Value::Array(array) => from_value_array(array, kind, seen),
+            Value::Instance(instance) => Ok(MapKey::Instance(InstanceKey(Rc::clone(instance)))),
             other => Err(invalid_key_message(kind, other)),
         }
     }
@@ -266,6 +287,7 @@ impl MapKey {
             MapKey::Number(n) => Value::Number(n.into_inner()),
             MapKey::Boolean(b) => Value::Boolean(*b),
             MapKey::Array(items) => Value::new_array(items.iter().map(MapKey::to_value).collect()),
+            MapKey::Instance(key) => Value::Instance(Rc::clone(&key.0)),
             MapKey::EnumVariant(key) => Value::EnumVariant(Rc::new(ObjEnumVariant {
                 enum_name: Rc::clone(&key.enum_name),
                 variant_name: Rc::clone(&key.variant_name),
@@ -280,8 +302,8 @@ impl MapKey {
 
 fn invalid_key_message(kind: &str, value: &Value) -> String {
     format!(
-        "Invalid {kind} type: {value}. Only strings, numbers, booleans, arrays, and enum variants \
-         can be used as {kind}s."
+        "Invalid {kind} type: {value}. Only strings, numbers, booleans, arrays, enum variants, \
+         and struct instances can be used as {kind}s."
     )
 }
 
@@ -327,6 +349,7 @@ impl Display for MapKey {
                 }
                 write!(f, "]")
             }
+            MapKey::Instance(key) => write!(f, "{}", Value::Instance(Rc::clone(&key.0))),
             MapKey::EnumVariant(key) => {
                 write!(f, "{}.{}", key.enum_name, key.variant_name)?;
                 write_fields(f, &key.fields)

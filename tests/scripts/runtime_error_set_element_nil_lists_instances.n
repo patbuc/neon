@@ -1,0 +1,8 @@
+// Expected:
+// before
+
+// Expected runtime error: Invalid set element type: nil. Only strings, numbers, booleans, arrays, enum variants, and struct instances can be used as set elements.
+
+print("before")
+val s = #{}
+s.add(nil)
