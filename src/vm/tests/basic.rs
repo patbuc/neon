@@ -1453,7 +1453,7 @@ fn self_referencing_instance_equals_itself() {
 }
 
 #[test]
-fn structurally_cyclic_distinct_instances_are_equal() {
+fn distinct_self_referencing_instances_are_unequal() {
     let program = r#"
         struct Node {
             var next
@@ -1468,7 +1468,7 @@ fn structurally_cyclic_distinct_instances_are_equal() {
     let mut vm = VirtualMachine::new();
     let result = vm.interpret(program.to_string());
     assert_eq!(InterpretResult::Ok, result);
-    assert_eq!("true", vm.get_output());
+    assert_eq!("false", vm.get_output());
 }
 
 #[test]

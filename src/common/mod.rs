@@ -1222,16 +1222,7 @@ impl Value {
                         .zip(b.fields.iter())
                         .all(|(x, y)| x.eq_with_seen(y, seen))
             }
-            (Value::Instance(a), Value::Instance(b)) => guarded_eq(a, b, seen, |seen| {
-                let ia = a.borrow();
-                let ib = b.borrow();
-                *ia.r#struct == *ib.r#struct
-                    && ia
-                        .fields
-                        .iter()
-                        .zip(ib.fields.iter())
-                        .all(|(v, w)| v.eq_with_seen(w, seen))
-            }),
+            (Value::Instance(a), Value::Instance(b)) => Rc::ptr_eq(a, b),
             (Value::Array(a), Value::Array(b)) => guarded_eq(a, b, seen, |seen| {
                 let va = a.borrow();
                 let vb = b.borrow();

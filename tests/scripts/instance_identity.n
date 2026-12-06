@@ -1,0 +1,48 @@
+// Expected:
+// false
+// true
+// true
+// true
+// false
+// true
+// false
+// false
+// true
+// false
+// true
+// -1
+// 0
+
+struct P {
+    val x
+}
+
+struct Node {
+    var next
+}
+
+enum Box {
+    Of(v)
+}
+
+val a = P(1)
+val b = P(1)
+print(a == b)
+print(a != b)
+print(a == a)
+
+val n = Node(nil)
+n.next = n
+print(n == n)
+val m = Node(nil)
+m.next = m
+print(n == m)
+
+print([a] == [a])
+print([a] == [b])
+print(Box.Of(a) == Box.Of(b))
+print(Box.Of(a) == Box.Of(a))
+print([a].contains(b))
+print([b, a].contains(a))
+print([a].indexOf(b))
+print([b, a].indexOf(a) - 1)

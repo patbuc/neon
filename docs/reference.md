@@ -648,6 +648,10 @@ for integer floor division.
 - `>` Greater than
 - `>=` Greater than or equal
 
+Struct instances compare by identity: `==` is true only for the same object, so two instances built with equal
+fields are unequal, and `contains`, `indexOf` and `remove` match the same instance only. Arrays, maps, sets,
+ranges and enum variants compare structurally; they compare the instances they hold by identity.
+
 Ints and floats compare by exact numeric value (`1 == 1.0` is `true`), and an int is the same map key or
 set element as an equal integral float.
 

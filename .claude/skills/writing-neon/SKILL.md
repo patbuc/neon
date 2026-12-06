@@ -174,7 +174,8 @@ file.n`; the same hook runs it after the compile check and blocks on an unformat
   interpolation `"n=${n}"` or `n.toString()`.
 - Only `nil` and `false` are falsy; `0` and `""` are truthy. `&&`/`||`
   return an operand, not a boolean.
-- `==` compares arrays by value.
+- `==` compares arrays by value, and likewise maps, sets, ranges and enum variants. Struct instances compare by
+  identity (the same object): `Point(1, 2) == Point(1, 2)` is `false`.
 - `<`, `<=`, `>`, `>=` order arrays lexicographically (a prefix is less); the first differing pair must be
   numbers, strings or arrays.
 - `a ?? b` yields `a` unless `a` is nil, else `b`; only `nil` triggers the fallback
