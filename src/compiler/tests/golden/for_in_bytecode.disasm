@@ -1,0 +1,20 @@
+=== <main>  ===
+0000      2 Constant 00 '10'
+0003      | Constant 01 '20'
+0006      | Constant 02 '30'
+0009      | CreateArray (elements: 3)
+000c      | GetIterator (pairs: false)
+000e      | IteratorDone 00
+0011      | PopJumpIfFalse 0011 -> 0028
+0016      | IteratorNext 00
+0019      3 Constant 03 '<native fn print>'
+001c      | GetLocal 02
+001f      | Call (args: 1)
+0021      2 Pop
+0022      | Pop
+0023      | Loop 0023 -> 000e
+0028      | Pop
+0029      | Pop
+002a      5 Nil
+002b      | Return
+=== </main> ===

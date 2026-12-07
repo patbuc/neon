@@ -1,0 +1,43 @@
+=== <main>  ===
+0000      2 Constant 00 '<uninitialized>'
+0003      3 Constant 01 '<uninitialized>'
+0006      2 Nil
+0007      | SetLocal 00
+000a      | Pop
+000b      3 Constant 02 '0'
+000e      | SetLocal 01
+0011      | Pop
+0012      4 GetLocal 01
+0015      | Constant 03 '3'
+0018      | Less
+0019      | PopJumpIfFalse 0019 -> 0047
+001e      5 GetLocal 01
+0021      | Constant 04 '1'
+0024      | Add
+0025      | SetLocal 01
+0028      | Pop
+0029      7 GetLocal 01
+002c      | Constant 05 '10'
+002f      | Multiply
+0030      8 Closure 06 '<fn anonymous>'
+      |                     local 02
+0037      | SetLocal 00
+003a      | Pop
+003b      9 CloseUpvalue
+003c      | Jump 003c -> 0047
+0041      6 CloseUpvalue
+0042      4 Loop 0042 -> 0012
+0047     12 Constant 07 '<native fn print>'
+004a      | GetLocal 00
+004d      | Call (args: 0)
+004f      | Call (args: 1)
+0051     11 Pop
+0052     13 Nil
+0053      | Return
+=== </main> ===
+=== <function_anonymous>  ===
+0000      8 GetUpvalue 00
+0003      | Return
+0004      | Nil
+0005      | Return
+=== </function_anonymous> ===

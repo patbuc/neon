@@ -1,0 +1,24 @@
+=== <main>  ===
+0000      2 Nil
+0001      | Closure 00 '<fn f>'
+0005      | SetLocal 00
+0008      | Pop
+0009      7 GetLocal 00
+000c      | Call (args: 0)
+000e      6 Pop
+000f      8 Nil
+0010      | Return
+=== </main> ===
+=== <function_f>  ===
+0000      3 True
+0001      | PopJumpIfFalse 0001 -> 000a
+0006      | Constant 00 '1'
+0009      | Return
+000a      4 Constant 01 '<native fn print>'
+000d      | Constant 00 '1'
+0010      | Call (args: 1)
+0012      3 Pop
+0013      5 Constant 00 '1'
+0016      6 Nil
+0017      | Return
+=== </function_f> ===

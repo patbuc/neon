@@ -52,6 +52,10 @@ must fail, each naming its expected failure in a `// Must fail with: <text>` lin
 which tests that the harness rejects a mismatch. Module cases
 use the same directive format and stay formatted.
 
+Codegen goldens (full disassemblies) live in `src/compiler/tests/golden/<name>.disasm` and are checked by
+`assert_golden(name, &actual)`. Refresh them with `UPDATE_GOLDEN=1 cargo test` and review the diff; a missing file
+fails naming the variable.
+
 ### Benchmarks
 
 Neon vs. Python benchmarks live in `benches/` as `<name>.n` / `<name>.py` pairs implementing the same algorithm.

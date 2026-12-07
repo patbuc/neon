@@ -58,7 +58,6 @@ pub fn run(source: &str) -> String {
     vm.get_output()
 }
 
-#[allow(dead_code)]
 pub fn assert_golden(name: &str, actual: &str) {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("src/compiler/tests/golden")

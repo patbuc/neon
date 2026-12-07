@@ -1,0 +1,20 @@
+=== <main>  ===
+0000      1 Constant 00 '<uninitialized>'
+0003      2 Constant 01 '<uninitialized>'
+0006      1 Constant 02 '1'
+0009      | SetLocal 00
+000c      | Pop
+000d      2 Constant 03 '2'
+0010      | SetLocal 01
+0013      | Pop
+0014      3 GetLocal 00
+0017      | GetLocal 01
+001a      | Less
+001b      | PopJumpIfFalse 001b -> 0029
+0020      | Constant 04 '<native fn print>'
+0023      | Constant 02 '1'
+0026      | Call (args: 1)
+0028      | Pop
+0029      4 Nil
+002a      | Return
+=== </main> ===

@@ -1,0 +1,32 @@
+=== <main>  ===
+0000      2 Constant 00 '<uninitialized>'
+0003      | Constant 01 '0'
+0006      | SetLocal 00
+0009      | Pop
+000a      3 GetLocal 00
+000d      | Constant 02 '10'
+0010      | Less
+0011      | PopJumpIfFalse 0011 -> 0051
+0016      4 GetLocal 00
+0019      | Constant 03 '1'
+001c      | Add
+001d      | SetLocal 00
+0020      | Pop
+0021      5 GetLocal 00
+0024      | Constant 04 '2'
+0027      | Equal
+0028      | PopJumpIfFalse 0028 -> 0032
+002d      | Jump 002d -> 004c
+0032      6 GetLocal 00
+0035      | Constant 05 '5'
+0038      | Equal
+0039      | PopJumpIfFalse 0039 -> 0043
+003e      | Jump 003e -> 0051
+0043      7 Constant 06 '<native fn print>'
+0046      | GetLocal 00
+0049      | Call (args: 1)
+004b      6 Pop
+004c      3 Loop 004c -> 000a
+0051      9 Nil
+0052      | Return
+=== </main> ===
