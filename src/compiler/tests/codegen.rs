@@ -1,4 +1,4 @@
-use super::helpers::{assert_compile_error, compile, disassemble, run};
+use super::helpers::{assert_compile_error, assert_golden, compile, disassemble, run};
 use crate::common::chunk::Instr;
 use crate::common::opcodes::OpCode;
 use crate::common::{Chunk, Value};
@@ -643,29 +643,7 @@ fn test_two_operand_condition_bytecode() {
     let program = "val a = 1\nval b = 2\nif a < b { print(1) }\n";
     let chunk = compile(program).unwrap();
 
-    let expected = r#"=== <main>  ===
-0000      1 Constant 00 '<uninitialized>'
-0003      2 Constant 01 '<uninitialized>'
-0006      1 Constant 02 '1'
-0009      | SetLocal 00
-000c      | Pop
-000d      2 Constant 03 '2'
-0010      | SetLocal 01
-0013      | Pop
-0014      3 GetLocal 00
-0017      | GetLocal 01
-001a      | Less
-001b      | PopJumpIfFalse 001b -> 0029
-0020      | Constant 04 '<native fn print>'
-0023      | Constant 02 '1'
-0026      | Call (args: 1)
-0028      | Pop
-0029      4 Nil
-002a      | Return
-=== </main> ===
-"#;
-
-    assert_eq!(disassemble(&chunk), expected);
+    assert_golden("two_operand_condition_bytecode", &disassemble(&chunk));
 }
 
 #[test]
@@ -817,41 +795,7 @@ fn test_while_break_continue_bytecode() {
     "#;
     let chunk = compile(program).unwrap();
 
-    let expected = r#"=== <main>  ===
-0000      2 Constant 00 '<uninitialized>'
-0003      | Constant 01 '0'
-0006      | SetLocal 00
-0009      | Pop
-000a      3 GetLocal 00
-000d      | Constant 02 '10'
-0010      | Less
-0011      | PopJumpIfFalse 0011 -> 0051
-0016      4 GetLocal 00
-0019      | Constant 03 '1'
-001c      | Add
-001d      | SetLocal 00
-0020      | Pop
-0021      5 GetLocal 00
-0024      | Constant 04 '2'
-0027      | Equal
-0028      | PopJumpIfFalse 0028 -> 0032
-002d      | Jump 002d -> 004c
-0032      6 GetLocal 00
-0035      | Constant 05 '5'
-0038      | Equal
-0039      | PopJumpIfFalse 0039 -> 0043
-003e      | Jump 003e -> 0051
-0043      7 Constant 06 '<native fn print>'
-0046      | GetLocal 00
-0049      | Call (args: 1)
-004b      6 Pop
-004c      3 Loop 004c -> 000a
-0051      9 Nil
-0052      | Return
-=== </main> ===
-"#;
-
-    assert_eq!(disassemble(&chunk), expected);
+    assert_golden("while_break_continue_bytecode", &disassemble(&chunk));
 
     assert_eq!(run(program), "1\n3\n4");
 }
@@ -865,29 +809,7 @@ fn test_for_in_bytecode() {
     "#;
     let chunk = compile(program).unwrap();
 
-    let expected = r#"=== <main>  ===
-0000      2 Constant 00 '10'
-0003      | Constant 01 '20'
-0006      | Constant 02 '30'
-0009      | CreateArray (elements: 3)
-000c      | GetIterator (pairs: false)
-000e      | IteratorDone 00
-0011      | PopJumpIfFalse 0011 -> 0028
-0016      | IteratorNext 00
-0019      3 Constant 03 '<native fn print>'
-001c      | GetLocal 02
-001f      | Call (args: 1)
-0021      2 Pop
-0022      | Pop
-0023      | Loop 0023 -> 000e
-0028      | Pop
-0029      | Pop
-002a      5 Nil
-002b      | Return
-=== </main> ===
-"#;
-
-    assert_eq!(disassemble(&chunk), expected);
+    assert_golden("for_in_bytecode", &disassemble(&chunk));
 
     assert_eq!(run(program), "10\n20\n30");
 }
@@ -909,52 +831,10 @@ fn test_closure_capturing_block_local_with_break_bytecode() {
     "#;
     let chunk = compile(program).unwrap();
 
-    let expected = r#"=== <main>  ===
-0000      2 Constant 00 '<uninitialized>'
-0003      3 Constant 01 '<uninitialized>'
-0006      2 Nil
-0007      | SetLocal 00
-000a      | Pop
-000b      3 Constant 02 '0'
-000e      | SetLocal 01
-0011      | Pop
-0012      4 GetLocal 01
-0015      | Constant 03 '3'
-0018      | Less
-0019      | PopJumpIfFalse 0019 -> 0047
-001e      5 GetLocal 01
-0021      | Constant 04 '1'
-0024      | Add
-0025      | SetLocal 01
-0028      | Pop
-0029      7 GetLocal 01
-002c      | Constant 05 '10'
-002f      | Multiply
-0030      8 Closure 06 '<fn anonymous>'
-      |                     local 02
-0037      | SetLocal 00
-003a      | Pop
-003b      9 CloseUpvalue
-003c      | Jump 003c -> 0047
-0041      6 CloseUpvalue
-0042      4 Loop 0042 -> 0012
-0047     12 Constant 07 '<native fn print>'
-004a      | GetLocal 00
-004d      | Call (args: 0)
-004f      | Call (args: 1)
-0051     11 Pop
-0052     13 Nil
-0053      | Return
-=== </main> ===
-=== <function_anonymous>  ===
-0000      8 GetUpvalue 00
-0003      | Return
-0004      | Nil
-0005      | Return
-=== </function_anonymous> ===
-"#;
-
-    assert_eq!(disassemble(&chunk), expected);
+    assert_golden(
+        "closure_capturing_block_local_with_break_bytecode",
+        &disassemble(&chunk),
+    );
 
     assert_eq!(run(program), "10");
 }
@@ -993,23 +873,7 @@ fn test_if_break_skips_jump() {
     "#;
     let chunk = compile(program).unwrap();
 
-    let expected = r#"=== <main>  ===
-0000      2 True
-0001      | PopJumpIfFalse 0001 -> 001f
-0006      3 True
-0007      | PopJumpIfFalse 0007 -> 0011
-000c      | Jump 000c -> 001f
-0011      4 Constant 00 '<native fn print>'
-0014      | Constant 01 '1'
-0017      | Call (args: 1)
-0019      3 Pop
-001a      2 Loop 001a -> 0000
-001f      6 Nil
-0020      | Return
-=== </main> ===
-"#;
-
-    assert_eq!(disassemble(&chunk), expected);
+    assert_golden("if_break_skips_jump", &disassemble(&chunk));
 }
 
 #[test]
@@ -1022,23 +886,7 @@ fn test_if_continue_skips_jump() {
     "#;
     let chunk = compile(program).unwrap();
 
-    let expected = r#"=== <main>  ===
-0000      2 True
-0001      | PopJumpIfFalse 0001 -> 001f
-0006      3 True
-0007      | PopJumpIfFalse 0007 -> 0011
-000c      | Jump 000c -> 001a
-0011      4 Constant 00 '<native fn print>'
-0014      | Constant 01 '1'
-0017      | Call (args: 1)
-0019      3 Pop
-001a      2 Loop 001a -> 0000
-001f      6 Nil
-0020      | Return
-=== </main> ===
-"#;
-
-    assert_eq!(disassemble(&chunk), expected);
+    assert_golden("if_continue_skips_jump", &disassemble(&chunk));
 }
 
 #[test]
@@ -1053,33 +901,7 @@ fn test_if_return_skips_jump() {
     "#;
     let chunk = compile(program).unwrap();
 
-    let expected = r#"=== <main>  ===
-0000      2 Nil
-0001      | Closure 00 '<fn f>'
-0005      | SetLocal 00
-0008      | Pop
-0009      7 GetLocal 00
-000c      | Call (args: 0)
-000e      6 Pop
-000f      8 Nil
-0010      | Return
-=== </main> ===
-=== <function_f>  ===
-0000      3 True
-0001      | PopJumpIfFalse 0001 -> 000a
-0006      | Constant 00 '1'
-0009      | Return
-000a      4 Constant 01 '<native fn print>'
-000d      | Constant 00 '1'
-0010      | Call (args: 1)
-0012      3 Pop
-0013      5 Constant 00 '1'
-0016      6 Nil
-0017      | Return
-=== </function_f> ===
-"#;
-
-    assert_eq!(disassemble(&chunk), expected);
+    assert_golden("if_return_skips_jump", &disassemble(&chunk));
 }
 
 #[test]
@@ -1091,19 +913,7 @@ fn test_if_without_else_skips_jump() {
     "#;
     let chunk = compile(program).unwrap();
 
-    let expected = r#"=== <main>  ===
-0000      2 True
-0001      | PopJumpIfFalse 0001 -> 000f
-0006      3 Constant 00 '<native fn print>'
-0009      | Constant 01 '1'
-000c      | Call (args: 1)
-000e      2 Pop
-000f      5 Nil
-0010      | Return
-=== </main> ===
-"#;
-
-    assert_eq!(disassemble(&chunk), expected);
+    assert_golden("if_without_else_skips_jump", &disassemble(&chunk));
 }
 
 #[test]
@@ -1117,24 +927,7 @@ fn test_if_else_fallthrough_emits_jump() {
     "#;
     let chunk = compile(program).unwrap();
 
-    let expected = r#"=== <main>  ===
-0000      2 True
-0001      | PopJumpIfFalse 0001 -> 0014
-0006      3 Constant 00 '<native fn print>'
-0009      | Constant 01 '1'
-000c      | Call (args: 1)
-000e      2 Pop
-000f      | Jump 000f -> 001d
-0014      5 Constant 02 '<native fn print>'
-0017      | Constant 03 '2'
-001a      | Call (args: 1)
-001c      4 Pop
-001d      7 Nil
-001e      | Return
-=== </main> ===
-"#;
-
-    assert_eq!(disassemble(&chunk), expected);
+    assert_golden("if_else_fallthrough_emits_jump", &disassemble(&chunk));
 }
 
 #[test]
@@ -1150,27 +943,7 @@ fn test_if_block_ending_in_break_skips_jump() {
     "#;
     let chunk = compile(program).unwrap();
 
-    let expected = r#"=== <main>  ===
-0000      2 True
-0001      | PopJumpIfFalse 0001 -> 0028
-0006      3 True
-0007      | PopJumpIfFalse 0007 -> 001a
-000c      4 Constant 00 '<native fn print>'
-000f      | Constant 01 '1'
-0012      | Call (args: 1)
-0014      3 Pop
-0015      5 Jump 0015 -> 0028
-001a      7 Constant 02 '<native fn print>'
-001d      | Constant 03 '2'
-0020      | Call (args: 1)
-0022      6 Pop
-0023      2 Loop 0023 -> 0000
-0028      9 Nil
-0029      | Return
-=== </main> ===
-"#;
-
-    assert_eq!(disassemble(&chunk), expected);
+    assert_golden("if_block_ending_in_break_skips_jump", &disassemble(&chunk));
 }
 
 #[test]
@@ -1182,23 +955,7 @@ fn test_if_break_with_else_skips_jump() {
     "#;
     let chunk = compile(program).unwrap();
 
-    let expected = r#"=== <main>  ===
-0000      2 True
-0001      | PopJumpIfFalse 0001 -> 001f
-0006      3 True
-0007      | PopJumpIfFalse 0007 -> 0011
-000c      | Jump 000c -> 001f
-0011      | Constant 00 '<native fn print>'
-0014      | Constant 01 '2'
-0017      | Call (args: 1)
-0019      | Pop
-001a      2 Loop 001a -> 0000
-001f      5 Nil
-0020      | Return
-=== </main> ===
-"#;
-
-    assert_eq!(disassemble(&chunk), expected);
+    assert_golden("if_break_with_else_skips_jump", &disassemble(&chunk));
 }
 
 #[test]
@@ -1210,26 +967,7 @@ fn test_if_nested_exit_emits_jump() {
     "#;
     let chunk = compile(program).unwrap();
 
-    let expected = r#"=== <main>  ===
-0000      2 True
-0001      | PopJumpIfFalse 0001 -> 002a
-0006      3 True
-0007      | PopJumpIfFalse 0007 -> 001c
-000c      | True
-000d      | PopJumpIfFalse 000d -> 0017
-0012      | Jump 0012 -> 002a
-0017      | Jump 0017 -> 0025
-001c      | Constant 00 '<native fn print>'
-001f      | Constant 01 '2'
-0022      | Call (args: 1)
-0024      | Pop
-0025      2 Loop 0025 -> 0000
-002a      5 Nil
-002b      | Return
-=== </main> ===
-"#;
-
-    assert_eq!(disassemble(&chunk), expected);
+    assert_golden("if_nested_exit_emits_jump", &disassemble(&chunk));
 }
 
 #[test]
@@ -1253,30 +991,10 @@ fn test_val_and_var_locals_skip_self_copy_setlocal() {
     let program = "fn f() {\n    val a = 1\n    var b = 2\n    return a + b\n}\nf()\n";
     let chunk = compile(program).unwrap();
 
-    let expected = r#"=== <main>  ===
-0000      1 Nil
-0001      | Closure 00 '<fn f>'
-0005      | SetLocal 00
-0008      | Pop
-0009      6 GetLocal 00
-000c      | Call (args: 0)
-000e      5 Pop
-000f      7 Nil
-0010      | Return
-=== </main> ===
-=== <function_f>  ===
-0000      2 Constant 00 '1'
-0003      3 Constant 01 '2'
-0006      4 GetLocal 00
-0009      | GetLocal 01
-000c      | Add
-000d      | Return
-000e      5 Nil
-000f      | Return
-=== </function_f> ===
-"#;
-
-    assert_eq!(disassemble(&chunk), expected);
+    assert_golden(
+        "val_and_var_locals_skip_self_copy_setlocal",
+        &disassemble(&chunk),
+    );
 }
 
 #[test]

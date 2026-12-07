@@ -1,1 +1,2 @@
 *.n linguist-detectable=false
+*.disasm text eol=lf

@@ -1,0 +1,10 @@
+=== <main>  ===
+0000      2 True
+0001      | PopJumpIfFalse 0001 -> 000f
+0006      3 Constant 00 '<native fn print>'
+0009      | Constant 01 '1'
+000c      | Call (args: 1)
+000e      2 Pop
+000f      5 Nil
+0010      | Return
+=== </main> ===

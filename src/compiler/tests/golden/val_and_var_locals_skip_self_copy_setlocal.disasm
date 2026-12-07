@@ -1,0 +1,21 @@
+=== <main>  ===
+0000      1 Nil
+0001      | Closure 00 '<fn f>'
+0005      | SetLocal 00
+0008      | Pop
+0009      6 GetLocal 00
+000c      | Call (args: 0)
+000e      5 Pop
+000f      7 Nil
+0010      | Return
+=== </main> ===
+=== <function_f>  ===
+0000      2 Constant 00 '1'
+0003      3 Constant 01 '2'
+0006      4 GetLocal 00
+0009      | GetLocal 01
+000c      | Add
+000d      | Return
+000e      5 Nil
+000f      | Return
+=== </function_f> ===
