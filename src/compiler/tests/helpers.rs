@@ -93,7 +93,7 @@ pub fn check_golden(path: &std::path::Path, actual: &str, update: bool) -> Resul
         Ok(())
     } else {
         Err(format!(
-            "golden mismatch for {}\n--- expected ---\n{expected}\n--- actual ---\n{actual}",
+            "golden mismatch for {}; run with UPDATE_GOLDEN=1 to refresh it\n--- expected ---\n{expected}\n--- actual ---\n{actual}",
             path.display()
         ))
     }

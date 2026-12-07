@@ -27,6 +27,7 @@ fn fails_showing_expected_and_actual() {
     std::fs::remove_dir_all(&dir).unwrap();
     let message = result.unwrap_err();
     assert!(message.contains("EXPECTED_TEXT") && message.contains("ACTUAL_TEXT"));
+    assert!(message.contains("UPDATE_GOLDEN=1"));
 }
 
 #[test]
@@ -55,9 +56,18 @@ fn only_one_requests_update() {
 #[test]
 fn rewrites_golden_file_when_updating() {
     let dir = temp_dir("update");
-    let path = dir.join("nested/a.disasm");
-    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("a.disasm");
     std::fs::write(&path, "old\n").unwrap();
+    assert_eq!(check_golden(&path, "new\n", true), Ok(()));
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), "new\n");
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn creates_missing_directories_when_updating() {
+    let dir = temp_dir("update-nested");
+    let path = dir.join("nested/deeper/a.disasm");
     assert_eq!(check_golden(&path, "new\n", true), Ok(()));
     assert_eq!(std::fs::read_to_string(&path).unwrap(), "new\n");
     std::fs::remove_dir_all(&dir).unwrap();
