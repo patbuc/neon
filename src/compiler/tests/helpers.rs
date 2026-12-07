@@ -57,3 +57,36 @@ pub fn run(source: &str) -> String {
     assert_eq!(vm.run_chunk(chunk), InterpretResult::Ok, "for:\n{source}");
     vm.get_output()
 }
+
+#[allow(dead_code)]
+pub fn assert_golden(name: &str, actual: &str) {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("src/compiler/tests/golden")
+        .join(format!("{name}.disasm"));
+    check_golden(
+        &path,
+        actual,
+        std::env::var_os("UPDATE_GOLDEN").is_some_and(|v| v == "1"),
+    );
+}
+
+pub fn check_golden(path: &std::path::Path, actual: &str, update: bool) {
+    if update {
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir).expect("create golden dir");
+        }
+        std::fs::write(path, actual).expect("write golden file");
+        return;
+    }
+    let expected = std::fs::read_to_string(path).unwrap_or_else(|_| {
+        panic!(
+            "missing golden file {}; run with UPDATE_GOLDEN=1 to create it",
+            path.display()
+        )
+    });
+    assert!(
+        expected == actual,
+        "golden mismatch for {}\n--- expected ---\n{expected}\n--- actual ---\n{actual}",
+        path.display()
+    );
+}

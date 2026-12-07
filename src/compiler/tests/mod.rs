@@ -3,6 +3,7 @@ mod codegen;
 mod error_kinds;
 mod formatter;
 mod formatter_source_map;
+mod golden;
 mod helpers;
 mod module_graph;
 mod modules;
