@@ -1,4 +1,4 @@
-use super::helpers::check_golden;
+use super::helpers::{check_golden, wants_update};
 use std::path::PathBuf;
 
 fn temp_dir(tag: &str) -> PathBuf {
@@ -13,7 +13,7 @@ fn passes_when_matching() {
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("a.disasm");
     std::fs::write(&path, "Return\n").unwrap();
-    check_golden(&path, "Return\n", false);
+    assert_eq!(check_golden(&path, "Return\n", false), Ok(()));
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -23,25 +23,42 @@ fn fails_showing_expected_and_actual() {
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("a.disasm");
     std::fs::write(&path, "EXPECTED_TEXT").unwrap();
-    let result = std::panic::catch_unwind(|| check_golden(&path, "ACTUAL_TEXT", false));
+    let result = check_golden(&path, "ACTUAL_TEXT", false);
     std::fs::remove_dir_all(&dir).unwrap();
-    let message = *result.unwrap_err().downcast::<String>().unwrap();
+    let message = result.unwrap_err();
     assert!(message.contains("EXPECTED_TEXT") && message.contains("ACTUAL_TEXT"));
 }
 
 #[test]
 fn fails_naming_update_golden_when_missing() {
     let path = temp_dir("missing").join("a.disasm");
-    let result = std::panic::catch_unwind(|| check_golden(&path, "x", false));
-    let message = *result.unwrap_err().downcast::<String>().unwrap();
+    let message = check_golden(&path, "x", false).unwrap_err();
     assert!(message.contains("UPDATE_GOLDEN=1"));
+}
+
+#[test]
+fn unreadable_golden_shows_real_error() {
+    let dir = temp_dir("unreadable");
+    std::fs::create_dir_all(&dir).unwrap();
+    let message = check_golden(&dir, "x", false).unwrap_err();
+    std::fs::remove_dir_all(&dir).unwrap();
+    assert!(message.contains("cannot read") && !message.contains("UPDATE_GOLDEN=1"));
+}
+
+#[test]
+fn only_one_requests_update() {
+    assert!(wants_update(Some("1".into())));
+    assert!(!wants_update(Some("0".into())));
+    assert!(!wants_update(None));
 }
 
 #[test]
 fn rewrites_golden_file_when_updating() {
     let dir = temp_dir("update");
     let path = dir.join("nested/a.disasm");
-    check_golden(&path, "new\n", true);
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(&path, "old\n").unwrap();
+    assert_eq!(check_golden(&path, "new\n", true), Ok(()));
     assert_eq!(std::fs::read_to_string(&path).unwrap(), "new\n");
     std::fs::remove_dir_all(&dir).unwrap();
 }
