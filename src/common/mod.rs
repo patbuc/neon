@@ -77,6 +77,10 @@ pub struct Chunk {
     /// statement starts.
     #[cfg(debug_assertions)]
     pub(crate) stack_heights: Vec<Option<u32>>,
+    /// The opcodes each decoded instruction was decoded from: one, or
+    /// several for a fused instruction.
+    #[cfg(feature = "opcode-stats")]
+    pub(crate) instr_opcodes: Vec<Vec<opcodes::OpCode>>,
     /// Field, method, and type names interned during semantic analysis,
     /// indexed by symbol id. Shared by every chunk of one compile.
     pub symbols: Rc<[Rc<str>]>,

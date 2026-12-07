@@ -554,6 +554,8 @@ impl Chunk {
         // Byte offset of each jump's target, patched to an instruction index below.
         let mut jumps = Vec::new();
         let mut index_of = vec![u32::MAX; bytes.len() + 1];
+        #[cfg(feature = "opcode-stats")]
+        let mut op_codes = Vec::new();
 
         let mut pos = 0;
         while pos < bytes.len() {
@@ -734,6 +736,8 @@ impl Chunk {
                 jumps.push((code.len(), target, byte));
             }
             code.push(instr);
+            #[cfg(feature = "opcode-stats")]
+            op_codes.push(op_code);
             pos += width;
         }
         if pos == bytes.len() {
@@ -812,6 +816,14 @@ impl Chunk {
                 }
             }
             self.stack_heights = stack_heights;
+        }
+        #[cfg(feature = "opcode-stats")]
+        {
+            let mut instr_opcodes = vec![Vec::new(); code.len()];
+            for (old, op_code) in op_codes.into_iter().enumerate() {
+                instr_opcodes[new_index[old] as usize].push(op_code);
+            }
+            self.instr_opcodes = instr_opcodes;
         }
         self.code = code;
         self.instr_lines = instr_lines;
