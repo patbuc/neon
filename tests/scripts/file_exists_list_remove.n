@@ -1,0 +1,28 @@
+// Expected:
+// false
+// true
+// true
+// File not found: surely/missing/path
+// File not found: surely/missing/path
+// File not found: surely/missing/path
+
+use "std/file"
+
+print(file.exists("surely/missing/path"))
+print(file.exists("."))
+print(file.list(".").size() >= 0)
+try {
+    file.list("surely/missing/path")
+} catch (e) {
+    print(e.message)
+}
+try {
+    file.remove("surely/missing/path")
+} catch (e) {
+    print(e.message)
+}
+try {
+    file.open("surely/missing/path").readLines()
+} catch (e) {
+    print(e.message)
+}

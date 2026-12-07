@@ -1,0 +1,6 @@
+// Expected:
+// true
+
+use "std/env"
+
+print(env.vars().size() > 0)

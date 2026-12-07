@@ -1,0 +1,11 @@
+// Expected:
+// nil
+// [3, 2, 1]
+// 3-2-1
+// 7
+
+val xs = [1, 2, 3]
+print(xs.reverse())
+print(xs)
+print(xs.join("-"))
+print([7].join("-"))
