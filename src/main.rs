@@ -463,6 +463,7 @@ fn test_command(args: &[String]) {
             let test_start = Instant::now();
             let result = vm.run_test(index);
             let ms = test_start.elapsed().as_millis();
+            let output = vm.take_test_output();
             total += 1;
             match result {
                 InterpretResult::Ok => println!("  ok    {} ({} ms)", name, ms),
@@ -470,6 +471,7 @@ fn test_command(args: &[String]) {
                     failed += 1;
                     println!("  FAIL  {} ({} ms)", name, ms);
                     println!("        exit({}) called", code);
+                    print_test_output(&output);
                 }
                 _ => {
                     failed += 1;
@@ -477,6 +479,7 @@ fn test_command(args: &[String]) {
                     if let Some(error) = vm.get_runtime_error() {
                         print_indented(&error.report(), 8);
                     }
+                    print_test_output(&output);
                 }
             }
         }
@@ -499,6 +502,14 @@ fn test_command(args: &[String]) {
     }
     if failed > 0 || had_top_level_failure {
         exit(1);
+    }
+}
+
+#[allow(clippy::print_stdout)]
+fn print_test_output(output: &str) {
+    if !output.is_empty() {
+        println!("        --- output ---");
+        print_indented(output, 8);
     }
 }
 

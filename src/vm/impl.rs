@@ -37,6 +37,8 @@ impl VirtualMachine {
             chunk: Rc::new(Chunk::new("")),
             stack: Vec::new(),
             builtin: common::stdlib::create_builtin_objects(args),
+            test_output: String::new(),
+            holding_test_output: false,
             #[cfg(any(test, debug_assertions, target_arch = "wasm32"))]
             string_buffer: String::new(),
             structured_errors: Vec::new(),
@@ -198,6 +200,8 @@ impl VirtualMachine {
         self.push(Value::Closure(Rc::clone(&closure)));
         self.push_frame(closure, self.test_base as isize);
 
+        self.test_output.clear();
+        self.holding_test_output = true;
         let result = self.run_script(1);
         if let Some(error) = &mut self.runtime_error {
             error.frames.pop();
@@ -206,7 +210,13 @@ impl VirtualMachine {
         self.discard_frames();
         self.handlers.clear();
         self.stack.truncate(self.test_base);
+        self.holding_test_output = false;
         result
+    }
+
+    /// Returns what the last `run_test` printed.
+    pub fn take_test_output(&mut self) -> String {
+        std::mem::take(&mut self.test_output)
     }
 
     /// Runs each module chunk, then `entry`, as the script frame over the

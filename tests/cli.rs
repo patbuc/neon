@@ -2681,6 +2681,99 @@ fn test_command_io_error_wins_over_failed_test() {
     assert_eq!(Some(74), output.status.code());
 }
 
+const FAIL_WITH_OUTPUT: &str =
+    "test \"loud\" {\n  print(\"hello\")\n  print(1, 2)\n  assert(false)\n}\n";
+
+#[test]
+fn test_command_drops_the_output_of_a_passing_test() {
+    let output = neon_test(
+        &[("a.n", "test \"quiet\" {\n  print(\"hidden\")\n}\n")],
+        &["a.n"],
+    );
+    let stdout = stdout_of(&output);
+    assert!(stdout.contains("  ok    quiet ("), "{stdout}");
+    assert!(!stdout.contains("hidden"), "{stdout}");
+}
+
+#[test]
+fn test_command_shows_a_failing_tests_output_after_its_error() {
+    let output = neon_test(&[("a.n", FAIL_WITH_OUTPUT)], &["a.n"]);
+    let stdout = stdout_of(&output);
+    let error = stdout.find("assertion failed").expect(&stdout);
+    let marker = stdout
+        .find("\n        --- output ---\n        hello\n        1 2\n")
+        .expect(&stdout);
+    assert!(error < marker, "{stdout}");
+}
+
+#[test]
+fn test_command_omits_the_output_line_for_a_failing_test_that_printed_nothing() {
+    let output = neon_test(&[("a.n", PASS_AND_FAIL)], &["a.n"]);
+    let stdout = stdout_of(&output);
+    assert!(stdout.contains("FAIL  breaks ("), "{stdout}");
+    assert!(!stdout.contains("--- output ---"), "{stdout}");
+}
+
+#[test]
+fn test_command_shows_the_output_of_a_test_that_exits() {
+    let source = "test \"leave\" {\n  print(\"before\")\n  exit(3)\n}\n";
+    let output = neon_test(&[("a.n", source)], &["a.n"]);
+    let stdout = stdout_of(&output);
+    assert!(
+        stdout.contains("exit(3) called\n        --- output ---\n        before\n"),
+        "{stdout}"
+    );
+}
+
+#[test]
+fn test_command_keeps_write_output_without_a_newline() {
+    let source = "test \"w\" {\n  write(\"a\")\n  write(\"b\")\n  assert(false)\n}\n";
+    let output = neon_test(&[("a.n", source)], &["a.n"]);
+    let stdout = stdout_of(&output);
+    assert!(
+        stdout.contains("--- output ---\n        ab\n\n1 tests"),
+        "{stdout}"
+    );
+}
+
+#[test]
+fn test_command_prints_top_level_output_as_it_happens() {
+    let output = neon_test(&[("a.n", "print(\"top\")\ntest \"t\" {\n}\n")], &["a.n"]);
+    let stdout = stdout_of(&output);
+    assert!(stdout.starts_with("top\na.n\n"), "{stdout}");
+}
+
+#[test]
+fn test_command_sends_eprint_output_to_stderr_as_it_happens() {
+    let output = neon_test(
+        &[(
+            "a.n",
+            "test \"t\" {\n  eprint(\"warn\")\n  assert(false)\n}\n",
+        )],
+        &["a.n"],
+    );
+    let stdout = stdout_of(&output);
+    assert!(!stdout.contains("warn"), "{stdout}");
+    assert_eq!("warn\n", String::from_utf8_lossy(&output.stderr));
+}
+
+#[test]
+fn print_stays_unbuffered_on_a_normal_run() {
+    let dir = unique_temp_dir("print_normal");
+    let path = dir.join("a.n");
+    fs::write(
+        &path,
+        "print(\"plain\")\ntest \"t\" {\n  print(\"never\")\n}\n",
+    )
+    .expect("Failed to write file");
+    let output = Command::new(env!("CARGO_BIN_EXE_neon"))
+        .arg(&path)
+        .output()
+        .expect("Failed to run neon binary");
+    fs::remove_dir_all(&dir).ok();
+    assert_eq!("plain\n", stdout_of(&output));
+}
+
 #[test]
 fn help_lists_test_command() {
     let output = Command::new(env!("CARGO_BIN_EXE_neon"))

@@ -47,6 +47,11 @@ pub struct VirtualMachine {
     /// runs at: just above the entry's globals.
     tests: Vec<(String, Rc<ObjClosure>)>,
     test_base: usize,
+    /// What `print` and `write` produced while `run_test` ran a test.
+    test_output: String,
+    /// True only while `run_test` runs; `print` and `write` then write
+    /// nothing to stdout.
+    holding_test_output: bool,
     /// Absolute stack index of the running frame's local 0.
     frame_base: usize,
     chunk: Rc<Chunk>,
