@@ -1,0 +1,40 @@
+// Expected:
+// assertion failed: xs.isEmpty()
+// assertion failed: add(1, 2) == 4
+// assertion failed: ok && flag
+// assertion failed: [1, 2].contains(3)
+
+fn add(a, b) {
+    a + b
+}
+
+val xs = [1]
+val ok = true
+val flag = false
+
+try {
+    assert(xs.isEmpty())
+} catch (e) {
+    print(e.message)
+}
+
+try {
+    assert(add(1, 2) == 4)
+} catch (e) {
+    print(e.message)
+}
+
+try {
+    assert(
+        ok &&
+            flag,
+    )
+} catch (e) {
+    print(e.message)
+}
+
+try {
+    assert([1, 2].contains(3))
+} catch (e) {
+    print(e.message)
+}

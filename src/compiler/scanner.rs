@@ -108,6 +108,10 @@ impl Scanner {
         }
     }
 
+    pub(in crate::compiler) fn text(&self, start: usize, end: usize) -> String {
+        self.source[start..end].iter().collect()
+    }
+
     pub(in crate::compiler) fn interpolation_depth(&self) -> usize {
         self.interpolations.len()
     }

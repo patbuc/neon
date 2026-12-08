@@ -28,6 +28,7 @@ pub struct Module {
     pub native_only: bool,
     pub(crate) eof_location: SourceLocation,
     pub(crate) end_locations: HashMap<NodeId, SourceLocation>,
+    pub(crate) assert_sources: HashMap<NodeId, String>,
 }
 
 pub struct ModuleGraph {
@@ -108,6 +109,7 @@ fn load(
     let ast = parser.parse().map_err(|errors| attach_file(errors, file))?;
     let eof_location = parser.eof_location();
     let end_locations = parser.end_locations().clone();
+    let assert_sources = parser.assert_sources().clone();
     let mut dependencies = Vec::new();
     let mut imports = HashMap::new();
     for stmt in &ast {
@@ -147,6 +149,7 @@ fn load(
                         native_only: true,
                         eof_location: SourceLocation::default(),
                         end_locations: HashMap::new(),
+                        assert_sources: HashMap::new(),
                     });
                 }
                 imports.insert(*id, builtin.clone());
@@ -208,6 +211,7 @@ fn load(
         native_only: false,
         eof_location,
         end_locations,
+        assert_sources,
     });
     Ok(())
 }

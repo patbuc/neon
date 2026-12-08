@@ -140,6 +140,8 @@ pub struct CodeGenerator<'a> {
     decl_slots: HashMap<DeclId, u32>,
     /// Closing-brace location of each `fn`/lambda body, by `NodeId`.
     end_locations: &'a HashMap<NodeId, SourceLocation>,
+    /// Source text of the sole argument of each `assert(...)` call, by `NodeId`.
+    assert_sources: &'a HashMap<NodeId, String>,
     /// Built once from `resolutions` and `Rc::clone`d into every chunk, so
     /// every chunk of this compile shares one allocation.
     symbols: Rc<[Rc<str>]>,
@@ -151,11 +153,13 @@ impl<'a> CodeGenerator<'a> {
     pub fn new(
         resolutions: &'a Resolutions,
         end_locations: &'a HashMap<NodeId, SourceLocation>,
+        assert_sources: &'a HashMap<NodeId, String>,
     ) -> Self {
         let symbols = resolutions.symbol_names();
         CodeGenerator {
             functions: vec![FunctionCompiler::new("main", symbols.clone(), None)],
             end_locations,
+            assert_sources,
             errors: Vec::new(),
             resolutions,
             decl_slots: HashMap::new(),
@@ -1698,7 +1702,14 @@ impl<'a> CodeGenerator<'a> {
             self.generate_regular_call_expr(id, callee, arguments, call_op, location);
             return;
         };
-        self.generate_native_call_expr(index, arguments, call_op, location);
+        let message = self
+            .assert_sources
+            .get(&id)
+            .filter(|_| {
+                crate::common::method_registry::get_native_method_index("", "assert") == Some(index)
+            })
+            .map(|text| format!("assertion failed: {text}"));
+        self.generate_native_call_expr(index, arguments, message.as_deref(), call_op, location);
     }
 
     fn generate_regular_call_expr(
@@ -1814,17 +1825,22 @@ impl<'a> CodeGenerator<'a> {
         &mut self,
         index: usize,
         arguments: &[Expr],
+        message: Option<&str>,
         call_op: OpCode,
         location: SourceLocation,
     ) {
         let label = crate::common::method_registry::native_label(index);
-        self.push_native_callable_by_index(label, index, arguments.len() as u8, location);
+        let count = arguments.len() + usize::from(message.is_some());
+        self.push_native_callable_by_index(label, index, count as u8, location);
 
         for arg in arguments {
             self.generate_expr(arg);
         }
+        if let Some(message) = message {
+            self.emit_constant(string!(message), location);
+        }
 
-        self.emit_call(call_op, arguments.len() as u8, location);
+        self.emit_call(call_op, count as u8, location);
     }
 
     fn generate_method_call_expr(
@@ -1880,7 +1896,9 @@ impl<'a> CodeGenerator<'a> {
             return;
         }
         match self.resolutions.native(id) {
-            Some(index) => self.generate_native_call_expr(index, arguments, OpCode::Call, location),
+            Some(index) => {
+                self.generate_native_call_expr(index, arguments, None, OpCode::Call, location)
+            }
             None => self.generate_instance_method_call_expr(
                 object, method, arguments, false, invoke_op, location,
             ),

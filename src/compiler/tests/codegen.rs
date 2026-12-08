@@ -531,7 +531,11 @@ fn test_zero_and_negative_zero_stay_distinct() {
     let ast = parser.parse().unwrap();
     let mut analyzer = SemanticAnalyzer::new();
     let resolutions = analyzer.analyze(&ast).unwrap();
-    let mut codegen = CodeGenerator::new(&resolutions, parser.end_locations());
+    let mut codegen = CodeGenerator::new(
+        &resolutions,
+        parser.end_locations(),
+        parser.assert_sources(),
+    );
 
     let positive_zero = codegen.add_constant(Value::Number(0.0));
     let negative_zero = codegen.add_constant(Value::Number(-0.0));
