@@ -1783,10 +1783,12 @@ impl VirtualMachine {
     pub(in crate::vm) fn op_set_local(&mut self, index: u16) -> OpResult {
         let (index, absolute_index) = self.read_local_slot(index);
         let value = self.peek(0).copy_or_clone();
-        let Some(slot) = self.stack.get_mut(absolute_index) else {
-            return Err(self.runtime_error(format!("Invalid local slot {}", index)));
-        };
-        std::mem::replace(slot, value).discard();
+        debug_assert!(
+            absolute_index < self.stack.len(),
+            "SetLocal slot {} is past the stack top",
+            index
+        );
+        std::mem::replace(&mut self.stack[absolute_index], value).discard();
         Ok(())
     }
 
@@ -1796,10 +1798,12 @@ impl VirtualMachine {
     pub(in crate::vm) fn op_store_local(&mut self, index: u16) -> OpResult {
         let (index, absolute_index) = self.read_local_slot(index);
         let value = self.pop();
-        let Some(slot) = self.stack.get_mut(absolute_index) else {
-            return Err(self.runtime_error(format!("Invalid local slot {}", index)));
-        };
-        std::mem::replace(slot, value).discard();
+        debug_assert!(
+            absolute_index < self.stack.len(),
+            "StoreLocal slot {} is past the stack top",
+            index
+        );
+        std::mem::replace(&mut self.stack[absolute_index], value).discard();
         Ok(())
     }
 
@@ -1942,10 +1946,13 @@ impl VirtualMachine {
     #[inline(always)]
     pub(in crate::vm) fn op_get_local(&mut self, index: u16) -> OpResult {
         let (index, absolute_index) = self.read_local_slot(index);
-        let Some(value) = self.stack.get(absolute_index) else {
-            return Err(self.runtime_error(format!("Invalid local slot {}", index)));
-        };
-        self.push(value.copy_or_clone());
+        debug_assert!(
+            absolute_index < self.stack.len(),
+            "GetLocal slot {} is past the stack top",
+            index
+        );
+        let value = self.stack[absolute_index].copy_or_clone();
+        self.push(value);
         Ok(())
     }
 
@@ -1968,14 +1975,11 @@ impl VirtualMachine {
         let script_frame = &self.call_frames[0];
         let absolute_index = (script_frame.slot_start + 1 + index as isize) as usize;
 
-        // Make sure we don't go out of bounds
-        if absolute_index >= self.stack.len() {
-            return Err(self.runtime_error(format!(
-                "Global variable index {} out of bounds (stack size: {})",
-                absolute_index,
-                self.stack.len()
-            )));
-        }
+        debug_assert!(
+            absolute_index < self.stack.len(),
+            "GetGlobal slot {} is past the stack top",
+            index
+        );
 
         let value = &self.stack[absolute_index];
         if let Some(message) = Self::uninitialized_error(value) {
@@ -1994,13 +1998,11 @@ impl VirtualMachine {
         let script_frame = &self.call_frames[0];
         let absolute_index = (script_frame.slot_start + 1 + index as isize) as usize;
 
-        if absolute_index >= self.stack.len() {
-            return Err(self.runtime_error(format!(
-                "Global variable index {} out of bounds (stack size: {})",
-                absolute_index,
-                self.stack.len()
-            )));
-        }
+        debug_assert!(
+            absolute_index < self.stack.len(),
+            "SetGlobal slot {} is past the stack top",
+            index
+        );
 
         if let Some(message) = Self::uninitialized_error(&self.stack[absolute_index]) {
             return Err(self.runtime_error(message));
@@ -2138,9 +2140,11 @@ impl VirtualMachine {
     pub(in crate::vm) fn op_get_local_field(&mut self, index: u16, symbol: u16) -> OpResult {
         let index = index as usize;
         let absolute_index = self.frame_base + index;
-        if absolute_index >= self.stack.len() {
-            return Err(self.runtime_error(format!("Invalid local slot {}", index)));
-        }
+        debug_assert!(
+            absolute_index < self.stack.len(),
+            "GetLocalField slot {} is past the stack top",
+            index
+        );
 
         let value = match &self.stack[absolute_index] {
             Value::Instance(instance_ref) => match instance_ref.borrow().field(symbol) {
@@ -2170,9 +2174,11 @@ impl VirtualMachine {
     pub(in crate::vm) fn op_store_local_field(&mut self, index: u16, symbol: u16) -> OpResult {
         let index = index as usize;
         let absolute_index = self.frame_base + index;
-        if absolute_index >= self.stack.len() {
-            return Err(self.runtime_error(format!("Invalid local slot {}", index)));
-        }
+        debug_assert!(
+            absolute_index < self.stack.len(),
+            "StoreLocalField slot {} is past the stack top",
+            index
+        );
 
         let value = self.pop();
         match &self.stack[absolute_index] {

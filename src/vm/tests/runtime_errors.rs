@@ -108,50 +108,65 @@ fn nothing_after_a_runtime_error_executes() {
     assert!(!vm.get_output().contains("after"));
 }
 
+#[cfg(debug_assertions)]
 #[test]
-fn get_local_out_of_range_slot_halts() {
+#[should_panic(expected = "GetLocal slot 0 is past the stack top")]
+fn get_local_out_of_range_slot_panics() {
     // Stack is empty, so slot 0 is exactly one past the last valid slot.
     let mut chunk = Chunk::new("get_local_oob");
     chunk.write_indexed(OpCode::GetLocal, 0, 0, 0);
 
-    let mut vm = VirtualMachine::new();
-    let result = vm.run_chunk(chunk);
-    assert_eq!(InterpretResult::RuntimeError, result);
+    VirtualMachine::new().run_chunk(chunk);
 }
 
+#[cfg(debug_assertions)]
 #[test]
-fn set_local_out_of_range_slot_halts() {
+#[should_panic(expected = "SetLocal slot 1 is past the stack top")]
+fn set_local_out_of_range_slot_panics() {
     // One value on the stack, so slot 1 is exactly one past the last valid slot.
     let mut chunk = Chunk::new("set_local_oob");
     chunk.write_constant(number!(42.0), 0, 0);
     chunk.write_indexed(OpCode::SetLocal, 1, 0, 0);
 
-    let mut vm = VirtualMachine::new();
-    let result = vm.run_chunk(chunk);
-    assert_eq!(InterpretResult::RuntimeError, result);
+    VirtualMachine::new().run_chunk(chunk);
 }
 
+#[cfg(debug_assertions)]
 #[test]
-fn get_global_unknown_slot_halts() {
+#[should_panic(expected = "GetGlobal slot 0 is past the stack top")]
+fn get_global_unknown_slot_panics() {
     // Stack is empty, so slot 0 is exactly one past the last valid slot.
     let mut chunk = Chunk::new("get_global_unknown");
     chunk.write_indexed(OpCode::GetGlobal, 0, 0, 0);
 
-    let mut vm = VirtualMachine::new();
-    let result = vm.run_chunk(chunk);
-    assert_eq!(InterpretResult::RuntimeError, result);
+    VirtualMachine::new().run_chunk(chunk);
 }
 
+#[cfg(debug_assertions)]
 #[test]
-fn set_global_out_of_range_slot_halts() {
+#[should_panic(expected = "SetGlobal slot 1 is past the stack top")]
+fn set_global_out_of_range_slot_panics() {
     // One value on the stack, so slot 1 is exactly one past the last valid slot.
     let mut chunk = Chunk::new("set_global_oob");
     chunk.write_constant(number!(42.0), 0, 0);
     chunk.write_indexed(OpCode::SetGlobal, 1, 0, 0);
 
+    VirtualMachine::new().run_chunk(chunk);
+}
+
+#[test]
+fn global_val_function_called_before_its_declaration() {
+    let program = "fn g() { return f() }\nprint(g())\nval f = fn() { return 1 }\n";
+
     let mut vm = VirtualMachine::new();
-    let result = vm.run_chunk(chunk);
+    let result = vm.interpret(program.to_string());
     assert_eq!(InterpretResult::RuntimeError, result);
+    let errors = vm.get_runtime_errors();
+    assert!(
+        errors.contains("variable 'f' used before initialization"),
+        "{}",
+        errors
+    );
 }
 
 #[test]
