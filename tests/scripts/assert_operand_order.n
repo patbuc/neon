@@ -1,0 +1,32 @@
+// Expected:
+// left
+// right
+// message
+// message (left: left, right: right)
+// left
+// right
+// assertion failed: tick("left") == tick("right") (left: left, right: right)
+// left
+// left
+// message
+// ok
+
+fn tick(name) {
+    print(name)
+    name
+}
+
+try {
+    assert(tick("left") == tick("right"), tick("message"))
+} catch (e) {
+    print(e.message)
+}
+
+try {
+    assert(tick("left") == tick("right"))
+} catch (e) {
+    print(e.message)
+}
+
+assert(tick("left") == tick("left"), tick("message"))
+print("ok")

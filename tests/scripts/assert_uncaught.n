@@ -1,6 +1,6 @@
 // Expected:
 // before
-// Expected runtime error: assertion failed: 1 > 2
+// Expected runtime error: assertion failed: 1 > 2 (left: 1, right: 2)
 
 print("before")
 assert(1 > 2)

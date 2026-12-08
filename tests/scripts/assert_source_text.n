@@ -1,11 +1,11 @@
 // Expected:
 // assertion failed: xs.isEmpty()
-// assertion failed: add(1, 2) == 4
+// assertion failed: add(1, 2) == 4 (left: 3, right: 4)
 // assertion failed: ok && flag
 // assertion failed: [1, 2].contains(3)
-// assertion failed: 1 > 2
-// assertion failed: 1 > 2
-// assertion failed: "a // b" == "c"
+// assertion failed: 1 > 2 (left: 1, right: 2)
+// assertion failed: 1 > 2 (left: 1, right: 2)
+// assertion failed: "a // b" == "c" (left: a // b, right: c)
 
 fn add(a, b) {
     a + b

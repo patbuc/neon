@@ -75,7 +75,7 @@ test "bad" {
     let (vm, results) = run_all(&case);
     assert_eq!(InterpretResult::RuntimeError, results[0].1);
     let error = vm.get_runtime_error().expect("error");
-    assert_eq!("one is not two", error.message);
+    assert_eq!("one is not two (left: 1, right: 2)", error.message);
     assert_eq!(Some((3, 11)), error.location);
 }
 

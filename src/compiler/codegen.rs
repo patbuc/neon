@@ -1,7 +1,7 @@
 use crate::common::errors::{
     CompilationError, CompilationErrorKind, CompilationPhase, CompilationResult,
 };
-use crate::common::method_registry::BUILTIN_TYPE_NAMES;
+use crate::common::method_registry::{ASSERT_COMPARE, BUILTIN_TYPE_NAMES};
 
 /// Code generator for the multi-pass compiler
 /// Generates bytecode from AST using the semantic pass's resolutions
@@ -16,6 +16,13 @@ use crate::compiler::resolutions::{Capture, DeclId, EnumVariantAccess, Res, Reso
 use crate::{int, number, string};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
+
+/// The message a comparison `assert` fails with: the user's argument or the
+/// recorded source text.
+enum AssertMessage<'e> {
+    Expr(&'e Expr),
+    Text(&'e str),
+}
 
 struct Local {
     depth: u32,
@@ -1709,7 +1716,81 @@ impl<'a> CodeGenerator<'a> {
             .assert_sources
             .get(&id)
             .map(|text| format!("assertion failed: {text}"));
+        let assert_message = match (arguments.get(1), message.as_deref()) {
+            (Some(user), _) => Some(AssertMessage::Expr(user)),
+            (None, Some(text)) => Some(AssertMessage::Text(text)),
+            (None, None) => None,
+        };
+        if let (Some(comparison), Some(assert_message), Some(compare_index)) = (
+            self.assert_comparison(index, arguments),
+            assert_message,
+            crate::common::method_registry::get_native_method_index("", ASSERT_COMPARE),
+        ) {
+            self.generate_assert_comparison(
+                compare_index,
+                comparison,
+                assert_message,
+                call_op,
+                location,
+            );
+            return;
+        }
         self.generate_native_call_expr(index, arguments, message.as_deref(), call_op, location);
+    }
+
+    /// The comparison `assert(a < b)` / `assert(a < b, message)` tests, looking
+    /// through parentheses; `None` for any other call.
+    fn assert_comparison<'e>(
+        &self,
+        index: usize,
+        arguments: &'e [Expr],
+    ) -> Option<(&'e Expr, &'e BinaryOp, &'e Expr, SourceLocation)> {
+        let is_assert =
+            crate::common::method_registry::get_native_method_index("", "assert") == Some(index);
+        let mut condition = arguments
+            .first()
+            .filter(|_| is_assert && arguments.len() <= 2)?;
+        while let Expr::Grouping { expr, .. } = condition {
+            condition = expr;
+        }
+        match condition {
+            Expr::Binary {
+                left,
+                operator:
+                    operator @ (BinaryOp::Equal
+                    | BinaryOp::NotEqual
+                    | BinaryOp::Greater
+                    | BinaryOp::GreaterEqual
+                    | BinaryOp::Less
+                    | BinaryOp::LessEqual),
+                right,
+                location,
+            } => Some((left, operator, right, *location)),
+            _ => None,
+        }
+    }
+
+    /// Emits `$assertCompare(left, right, left op right, message)`, evaluating
+    /// each operand once; `Dup2` keeps them for the failure message.
+    fn generate_assert_comparison(
+        &mut self,
+        index: usize,
+        (left, operator, right, comparison_location): (&Expr, &BinaryOp, &Expr, SourceLocation),
+        message: AssertMessage,
+        call_op: OpCode,
+        location: SourceLocation,
+    ) {
+        let label = crate::common::method_registry::native_label(index);
+        self.push_native_callable_by_index(label, index, 4, location);
+        self.generate_expr(left);
+        self.generate_expr(right);
+        self.emit_op_code(OpCode::Dup2, location);
+        self.emit_binary_op(operator, comparison_location);
+        match message {
+            AssertMessage::Expr(message) => self.generate_expr(message),
+            AssertMessage::Text(text) => self.emit_constant(string!(text), location),
+        }
+        self.emit_call(call_op, 4, location);
     }
 
     fn generate_regular_call_expr(

@@ -1,0 +1,22 @@
+// Expected:
+// assert() expects 1 or 2 arguments, got 3
+// assert() expects 1 or 2 arguments, got 3
+// assert() expects 1 or 2 arguments, got 4
+
+try {
+    assert(1 == 2, "m", 3)
+} catch (e) {
+    print(e.message)
+}
+
+try {
+    assert(1 == 1, "m", 3)
+} catch (e) {
+    print(e.message)
+}
+
+try {
+    assert(1 < 2, "m", 3, 4)
+} catch (e) {
+    print(e.message)
+}
