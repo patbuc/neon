@@ -1700,6 +1700,7 @@ impl<'a> CodeGenerator<'a> {
         }
     }
 
+    #[allow(clippy::expect_used)]
     fn generate_call_expr(
         &mut self,
         id: NodeId,
@@ -1716,16 +1717,15 @@ impl<'a> CodeGenerator<'a> {
             .assert_sources
             .get(&id)
             .map(|text| format!("assertion failed: {text}"));
-        let assert_message = match (arguments.get(1), message.as_deref()) {
-            (Some(user), _) => Some(AssertMessage::Expr(user)),
-            (None, Some(text)) => Some(AssertMessage::Text(text)),
-            (None, None) => None,
-        };
-        if let (Some(comparison), Some(assert_message), Some(compare_index)) = (
-            self.assert_comparison(index, arguments),
-            assert_message,
-            crate::common::method_registry::get_native_method_index("", ASSERT_COMPARE),
-        ) {
+        if let Some(comparison) = self.assert_comparison(index, arguments) {
+            let assert_message = match (arguments.get(1), message.as_deref()) {
+                (Some(user), _) => AssertMessage::Expr(user),
+                (None, Some(text)) => AssertMessage::Text(text),
+                (None, None) => unreachable!("the parser records the source of every assert(x)"),
+            };
+            let compare_index =
+                crate::common::method_registry::get_native_method_index("", ASSERT_COMPARE)
+                    .expect("the registry holds the assert comparison native");
             self.generate_assert_comparison(
                 compare_index,
                 comparison,
@@ -1745,15 +1745,11 @@ impl<'a> CodeGenerator<'a> {
         index: usize,
         arguments: &'e [Expr],
     ) -> Option<(&'e Expr, &'e BinaryOp, &'e Expr, SourceLocation)> {
-        let is_assert =
-            crate::common::method_registry::get_native_method_index("", "assert") == Some(index);
-        let mut condition = arguments
-            .first()
-            .filter(|_| is_assert && arguments.len() <= 2)?;
+        let mut condition = arguments.first().filter(|_| arguments.len() <= 2)?;
         while let Expr::Grouping { expr, .. } = condition {
             condition = expr;
         }
-        match condition {
+        let comparison = match condition {
             Expr::Binary {
                 left,
                 operator:
@@ -1765,9 +1761,12 @@ impl<'a> CodeGenerator<'a> {
                     | BinaryOp::LessEqual),
                 right,
                 location,
-            } => Some((left, operator, right, *location)),
-            _ => None,
-        }
+            } => (&**left, operator, &**right, *location),
+            _ => return None,
+        };
+        let is_assert =
+            crate::common::method_registry::get_native_method_index("", "assert") == Some(index);
+        is_assert.then_some(comparison)
     }
 
     /// Emits `$assertCompare(left, right, left op right, message)`, evaluating
