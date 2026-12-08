@@ -1,0 +1,4 @@
+// Expected:
+// Error: assertThrows() expects a function, got number
+
+print(assertThrows { assertThrows(1) })

@@ -1,0 +1,16 @@
+// Expected:
+// Error: Generator is finished.
+
+fn gen() {
+    yield 1
+    throw "boom"
+}
+
+val g = gen()
+g.next()
+assertThrows { g.next() }
+try {
+    g.next()
+} catch (e) {
+    print(e)
+}

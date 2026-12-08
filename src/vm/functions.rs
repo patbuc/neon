@@ -2778,6 +2778,19 @@ impl NativeContext for VirtualMachine {
         VirtualMachine::call_value(self, callee, args)
     }
 
+    fn call_value_catching(&mut self, callee: Value) -> Result<Option<Value>, NativeCallError> {
+        let frame_depth = self.call_frames.len();
+        let stack_height = self.stack.len();
+        match VirtualMachine::call_value(self, callee, &[]) {
+            Ok(_) => Ok(None),
+            Err(NativeCallError::Runtime(error)) if self.exit_code.is_none() => {
+                self.unwind_to(frame_depth, stack_height);
+                Ok(Some(Self::caught_value(error)))
+            }
+            Err(error) => Err(error),
+        }
+    }
+
     fn random_state(&mut self) -> &mut Option<u64> {
         &mut self.random_state
     }

@@ -1,3 +1,4 @@
+use crate::common::constants::VARIADIC_ARITY;
 use crate::common::{NativeCallError, NativeContext, Value};
 use crate::{extract_arg, is_false_like};
 
@@ -102,6 +103,40 @@ pub fn native_system_assert(args: &[Value]) -> Result<Value, String> {
     }
 
     Ok(Value::Nil)
+}
+
+/// Native implementation of assertThrows(f): calls the zero-argument function
+/// `f` and returns what it threw, or errors if it returned.
+pub fn native_system_assert_throws(
+    vm: &mut dyn NativeContext,
+    args: &[Value],
+) -> Result<Value, NativeCallError> {
+    let [f] = args else {
+        return Err(format!("assertThrows() expects 1 argument, got {}", args.len()).into());
+    };
+    let arity = match f {
+        Value::Closure(closure) => closure.function.arity,
+        Value::NativeFunction(native) if native.arity == VARIADIC_ARITY => 0,
+        Value::NativeFunction(native) => native.arity,
+        other => {
+            return Err(format!(
+                "assertThrows() expects a function, got {}",
+                other.type_name()
+            )
+            .into());
+        }
+    };
+    if arity > 0 {
+        return Err(format!(
+            "assertThrows() expects a function with no parameters, got one with {}",
+            arity
+        )
+        .into());
+    }
+    match vm.call_value_catching(f.clone())? {
+        Some(caught) => Ok(caught),
+        None => Err("assertion failed: expected an error".to_string().into()),
+    }
 }
 
 /// Native behind a comparison `assert`. Called as `(left, right, cond, message)`; a

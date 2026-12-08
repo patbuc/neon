@@ -1,0 +1,12 @@
+// Expected:
+// 1
+
+var g = nil
+assertThrows {
+    var x = 1
+    g = fn() {
+        return x
+    }
+    throw "e"
+}
+print(g())
