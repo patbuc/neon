@@ -303,3 +303,20 @@ fn reports_an_error_for_a_test_index_out_of_range() {
     assert_eq!("No test at index 1", error.message);
     assert_eq!(InterpretResult::Ok, vm.run_test(0));
 }
+
+#[test]
+fn stops_holding_output_back_when_a_test_returns() {
+    let case = Case::new(
+        "hold_back",
+        "test \"ok\" { print(\"a\") }\ntest \"bad\" { print(\"b\")\n assert(false) }\n",
+    );
+    let mut vm = VirtualMachine::new();
+    case.load(&mut vm).expect("load failed");
+    for (index, text) in [(0, "a\n"), (1, "b\n")] {
+        vm.run_test(index);
+        assert!(!vm.holding_test_output);
+        assert_eq!(text, vm.take_test_output());
+    }
+    vm.run_test(2);
+    assert!(!vm.holding_test_output);
+}

@@ -66,10 +66,8 @@ pub(in crate::vm) enum Comparison {
 }
 
 /// Registry index for the print() function (always at index 0)
-#[cfg(any(test, debug_assertions, target_arch = "wasm32"))]
 const PRINT_METHOD_INDEX: u32 = 0;
 
-#[cfg(any(test, debug_assertions, target_arch = "wasm32"))]
 const WRITE_METHOD_INDEX: u32 = 2;
 
 /// Symbol ids for builtin types, matching `BUILTIN_TYPE_NAMES`'s order
@@ -612,22 +610,23 @@ impl VirtualMachine {
         let args_start = stack_len - arg_count;
         let args_end = stack_len;
 
-        #[cfg(any(test, debug_assertions, target_arch = "wasm32"))]
-        {
-            if callable.method_index == PRINT_METHOD_INDEX
-                || callable.method_index == WRITE_METHOD_INDEX
-            {
-                let args = &self.stack[args_start..args_end];
-                if !args.is_empty() {
-                    use crate::common::stdlib::system_functions::format_print_args;
-                    use std::fmt::Write;
-                    write!(self.string_buffer, "{}", format_print_args(args)).ok();
-                    if callable.method_index == PRINT_METHOD_INDEX {
-                        self.string_buffer.push('\n');
-                    }
-                }
+        let is_print = callable.method_index == PRINT_METHOD_INDEX;
+        let is_output = is_print || callable.method_index == WRITE_METHOD_INDEX;
+        let buffers_output = cfg!(any(test, debug_assertions, target_arch = "wasm32"));
+        if is_output && args_start < args_end && (buffers_output || self.holding_test_output) {
+            use crate::common::stdlib::system_functions::format_print_args;
+            let mut text = format_print_args(&self.stack[args_start..args_end]);
+            if is_print {
+                text.push('\n');
+            }
+            #[cfg(any(test, debug_assertions, target_arch = "wasm32"))]
+            self.string_buffer.push_str(&text);
+            if self.holding_test_output {
+                self.test_output.push_str(&text);
+                return Ok(Value::Nil);
             }
         }
+
         self.run_native_callable(native_callable, args_start, args_end)
     }
 

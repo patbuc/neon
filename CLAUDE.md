@@ -181,7 +181,9 @@ VM. Codegen compiles each `test` body to a function named `test <name>`, kept in
 chunk's `Chunk.tests` (not bound to any name; a normal run never calls them). `VirtualMachine::load_tests` runs the
 imports and top level once and returns the names (given a filter, only the tests whose name contains it, and a file with
 none is not run); `run_test(index)` then runs one over the globals left behind, and after a failure drops the frames,
-handlers and open upvalues so the next test starts clean. A test fails on a runtime error or `exit`. A top-level failure
+handlers and open upvalues so the next test starts clean. While it runs, `run_test` holds back `print`/`write`
+(`VirtualMachine.holding_test_output`, captured in `call_native_function`); `take_test_output` returns the text and
+`test_command` prints it only for a failure. A test fails on a runtime error or `exit`. A top-level failure
 prints the file and error and runs no tests. Exit codes: 74 (unreadable file) over 66 (missing path, before anything
 runs) over 65 (compile error) over 1 (a failure); 64 for no paths or a `--filter` without a value.
 
