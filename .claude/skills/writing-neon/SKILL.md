@@ -113,6 +113,10 @@ file.n`; the same hook runs it after the compile check and blocks on an unformat
   any other `std/` path is a compile error.
   `pub` goes before a top-level `fn`, `val`, `var`, `struct` or `enum` (one
   plain name for `val`/`var`; not `impl`).
+- `test "name" { ... }` is a top-level declaration; `test` is a reserved word. The name must be a string
+  literal. The body is checked like a parameterless function body (`yield` directly in it is E0060), but a
+  normal run never executes it, it binds no name, and duplicate names are allowed. Inside a function or
+  block it is E0064, and `pub test` is an error. Nothing runs tests yet.
 
 **Control flow**
 - Conditions are paren-free: `if x {`, `while x {`. Parentheses around a
