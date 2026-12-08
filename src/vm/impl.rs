@@ -196,7 +196,6 @@ impl VirtualMachine {
         self.close_upvalues_above(self.test_base);
         self.discard_frames();
         self.handlers.clear();
-        self.native_call_depth = 0;
         self.stack.truncate(self.test_base);
         result
     }
