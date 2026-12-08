@@ -130,17 +130,26 @@ impl VirtualMachine {
     /// Runs the file's imports and top level once, like `interpret_file`,
     /// and returns the names of its `test` declarations in order, ready for
     /// `run_test`. A compile error, runtime error or `exit` in the top
-    /// level comes back as `Err`, and no test is loaded.
+    /// level comes back as `Err`, and no test is loaded. With a `filter`,
+    /// only the tests whose name contains it are loaded, and a file with
+    /// none is compiled but not run.
     pub fn load_tests(
         &mut self,
         path: &Path,
         source: String,
+        filter: Option<&str>,
     ) -> Result<Vec<String>, InterpretResult> {
         let Some(mut compiled) = self.compile(source, EntryLocation::File(path.to_path_buf()))
         else {
             return Err(InterpretResult::CompileError);
         };
-        let tests = std::mem::take(&mut compiled.entry.tests);
+        let mut tests = std::mem::take(&mut compiled.entry.tests);
+        if let Some(filter) = filter {
+            tests.retain(|(name, _)| name.contains(filter));
+            if tests.is_empty() {
+                return Ok(Vec::new());
+            }
+        }
         let global_count = compiled.env.slot_count as usize;
         let result = self.run_program(
             compiled.modules,

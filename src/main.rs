@@ -377,14 +377,30 @@ fn fmt_command(args: &[String]) {
 }
 
 #[allow(clippy::print_stdout, clippy::print_stderr)]
-fn test_command(paths: &[String]) {
+fn test_command(args: &[String]) {
+    let mut filter: Option<&str> = None;
+    let mut paths: Vec<String> = Vec::new();
+    let mut rest = args.iter();
+    while let Some(arg) = rest.next() {
+        if arg == "--filter" {
+            match rest.next() {
+                Some(text) => filter = Some(text),
+                None => {
+                    eprintln!("Usage: neon test [--filter <text>] <paths...>");
+                    exit(64);
+                }
+            }
+        } else {
+            paths.push(arg.clone());
+        }
+    }
     if paths.is_empty() {
-        eprintln!("Usage: neon test <paths...>");
+        eprintln!("Usage: neon test [--filter <text>] <paths...>");
         exit(64);
     }
 
     let mut missing = false;
-    for path in paths {
+    for path in &paths {
         if !Path::new(path).exists() {
             eprintln!("Path not found: {}", path);
             missing = true;
@@ -396,7 +412,7 @@ fn test_command(paths: &[String]) {
 
     let mut had_io_error = false;
     let mut files = Vec::new();
-    for path in paths {
+    for path in &paths {
         if Path::new(path).is_dir() {
             collect_n_files(Path::new(path), &mut files, &mut had_io_error);
         } else {
@@ -416,7 +432,7 @@ fn test_command(paths: &[String]) {
             continue;
         };
         let mut vm = VirtualMachine::new();
-        let names = match vm.load_tests(Path::new(file), source) {
+        let names = match vm.load_tests(Path::new(file), source, filter) {
             Ok(names) => names,
             Err(InterpretResult::CompileError) => {
                 eprintln!("{}", vm.get_formatted_errors(file));
