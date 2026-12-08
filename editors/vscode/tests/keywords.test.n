@@ -31,6 +31,8 @@
   impl Point {
 //^^^^ storage.type.neon
 //     ^^^^^ entity.name.type.neon
+  test "adds" {
+//^^^^ storage.type.neon
   enum Color {
 //^^^^ storage.type.neon
 //     ^^^^^ entity.name.type.neon

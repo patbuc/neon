@@ -672,6 +672,8 @@ impl Parser {
             self.enum_declaration()
         } else if self.match_token(TokenType::Impl) {
             self.impl_declaration()
+        } else if self.match_token(TokenType::Test) {
+            self.test_declaration()
         } else if self.match_token(TokenType::Use) {
             self.import_declaration()
         } else if self.match_token(TokenType::Pub) {
@@ -1160,6 +1162,30 @@ impl Parser {
             type_name,
             type_id,
             methods,
+            location,
+        })
+    }
+
+    fn test_declaration(&mut self) -> Option<Stmt> {
+        if !self.consume(TokenType::String, "Expect a string literal after 'test'.") {
+            return None;
+        }
+        let name = self.previous_token.token.clone();
+        let raw = self.previous_token.raw.clone();
+        let location = self.current_location();
+        if !self.consume(TokenType::LeftBrace, "Expect '{' before test body.") {
+            return None;
+        }
+
+        let body = self.parse_block_body()?;
+        self.consume_statement_end("Expecting '\\n' or '\\0' at end of block.");
+
+        let id = self.next_id();
+        Some(Stmt::Test {
+            name,
+            raw,
+            body,
+            id,
             location,
         })
     }

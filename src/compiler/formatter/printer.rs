@@ -531,6 +531,18 @@ impl<'a> Printer<'a> {
                     .collect();
                 self.print_named_braces("enum ", name, location, &names);
             }
+            Stmt::Test {
+                raw,
+                body,
+                location,
+                ..
+            } => {
+                self.write("test \"");
+                self.write_raw(raw);
+                self.write("\" ");
+                let (open, close) = self.map.braces_after(location);
+                self.print_stmts_braced(open, close, body);
+            }
             Stmt::Impl {
                 module_name,
                 type_name,

@@ -18,6 +18,14 @@ fn check(input: &str, expected: &str) {
 }
 
 #[test]
+fn test_test_declaration_formats_like_a_function_body() {
+    check(
+        "test   \"adds\"{\nprint(1)\n  if true {\nprint(2)\n}\n}\n",
+        "test \"adds\" {\n    print(1)\n    if true {\n        print(2)\n    }\n}\n",
+    );
+}
+
+#[test]
 fn test_empty_input_formats_to_empty_string() {
     assert_eq!(format("").unwrap(), "");
 }

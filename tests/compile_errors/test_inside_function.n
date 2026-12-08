@@ -1,0 +1,8 @@
+// Expected compile error: 6:10 E0064 'test' declarations are only allowed at the top level
+
+fn wrapper() {
+    val x = 1
+    print(x)
+    test "inner" {
+    }
+}

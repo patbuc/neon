@@ -61,6 +61,7 @@ mod resolutions {
             Stmt::Struct { name, id, .. } => idx.decls.push((name, *id)),
             Stmt::Enum { name, id, .. } => idx.decls.push((name, *id)),
             Stmt::Impl { methods, .. } => index_stmts(methods, idx),
+            Stmt::Test { body, .. } => index_stmts(body, idx),
             Stmt::Expression { expr, .. } => index_expr(expr, idx),
             Stmt::Block { statements, .. } => index_stmts(statements, idx),
             Stmt::If {

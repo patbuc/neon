@@ -1365,6 +1365,19 @@ impl SemanticAnalyzer {
                     }
                 }
             }
+            Stmt::Test {
+                body, id, location, ..
+            } => {
+                if self.symbol_table.current_depth() != 0 {
+                    self.push_error(CompilationError::new(
+                        CompilationPhase::Semantic,
+                        CompilationErrorKind::TestNotTopLevel,
+                        "'test' declarations are only allowed at the top level".to_string(),
+                        *location,
+                    ));
+                }
+                self.resolve_function_body(*id, &[], body, *location, None, false);
+            }
             Stmt::Expression { expr, .. } => {
                 self.resolve_expr(expr);
             }
@@ -4072,6 +4085,7 @@ fn stmt_references_it(stmt: &Stmt) -> bool {
         | Stmt::Import { .. } => false,
         Stmt::Export { declaration, .. } => stmt_references_it(declaration),
         Stmt::Impl { methods, .. } => methods.iter().any(stmt_references_it),
+        Stmt::Test { body, .. } => block_references_it(body),
         Stmt::Expression { expr, .. } => expr_references_it(expr),
         Stmt::Block { statements, .. } => block_references_it(statements),
         Stmt::If {

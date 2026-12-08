@@ -33,6 +33,7 @@ const KEYWORD_FAMILY = {
   Struct: 'storage.type.neon',
   Enum: 'storage.type.neon',
   Impl: 'storage.type.neon',
+  Test: 'storage.type.neon',
   Val: 'storage.type.neon',
   Var: 'storage.type.neon',
   True: 'constant.language.neon',

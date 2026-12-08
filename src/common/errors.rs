@@ -94,6 +94,7 @@ compilation_error_kinds! {
     DuplicateArgument => "E0061",
     NamedArgumentNotStruct => "E0062",
     ForeignSyntax => "E0063",
+    TestNotTopLevel => "E0064",
 }
 
 #[derive(Debug, Clone, PartialEq)]

@@ -41,6 +41,7 @@ pub(in crate::compiler) const KEYWORDS: &[(&str, TokenType)] = &[
     ("pub", TokenType::Pub),
     ("return", TokenType::Return),
     ("struct", TokenType::Struct),
+    ("test", TokenType::Test),
     ("throw", TokenType::Throw),
     ("true", TokenType::True),
     ("try", TokenType::Try),

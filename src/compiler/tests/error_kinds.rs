@@ -281,6 +281,10 @@ fn sources_for(kind: CompilationErrorKind) -> Vec<(String, Option<&'static str>)
             ("let x = 1\n".to_string(), Some("Neon has no 'let'")),
             ("val x = 1;\n".to_string(), Some("Neon has no ';'")),
         ],
+        CompilationErrorKind::TestNotTopLevel => vec![(
+            "fn f() {\n    test \"t\" { }\n}\nf()\n".to_string(),
+            Some("only allowed at the top level"),
+        )],
         CompilationErrorKind::YieldOutsideFunction => vec![(
             "yield 1\n".to_string(),
             Some("'yield' outside a function"),

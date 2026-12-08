@@ -1,0 +1,4 @@
+// Expected compile error: 3:5 E0005 pub must precede a fn, val, var, struct or enum
+
+pub test "t" {
+}

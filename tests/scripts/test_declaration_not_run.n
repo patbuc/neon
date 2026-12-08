@@ -1,0 +1,12 @@
+// Expected:
+// before
+// after
+
+print("before")
+
+test "never runs" {
+    print("in test")
+    assert(false)
+}
+
+print("after")
