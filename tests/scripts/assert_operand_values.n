@@ -16,6 +16,7 @@
 // assertion failed: false
 // assertion failed: xs.isEmpty()
 // 3
+// nil
 
 fn check(f) {
     try {
@@ -59,3 +60,4 @@ fn next() {
 assert(next() == 1, "unused")
 assert(next() < 3)
 print(calls + 1)
+print(assert(1 == 1))

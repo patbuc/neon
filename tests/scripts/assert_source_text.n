@@ -3,7 +3,7 @@
 // assertion failed: add(1, 2) == 4 (left: 3, right: 4)
 // assertion failed: ok && flag
 // assertion failed: [1, 2].contains(3)
-// assertion failed: 1 > 2 (left: 1, right: 2)
+// assertion failed: ( 1 > 2 ) (left: 1, right: 2)
 // assertion failed: 1 > 2 (left: 1, right: 2)
 // assertion failed: "a // b" == "c" (left: a // b, right: c)
 
@@ -43,9 +43,9 @@ try {
 }
 
 try {
-    assert(
-        1 > 2, // why
-    )
+    assert((
+        1 > 2 // why
+    ))
 } catch (e) {
     print(e.message)
 }

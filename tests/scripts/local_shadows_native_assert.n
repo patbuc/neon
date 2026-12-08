@@ -1,8 +1,10 @@
 // Expected:
 // mine 1
+// mine false
 
 fn assert(x) {
     print("mine", x)
 }
 
 assert(1)
+assert(1 == 2)
