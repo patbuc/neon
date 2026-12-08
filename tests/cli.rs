@@ -2323,3 +2323,197 @@ fn log_level_set_in_an_imported_module_applies_to_the_entry() {
     assert!(output.status.success());
     assert_program_stderr("", &String::from_utf8_lossy(&output.stderr));
 }
+
+#[allow(clippy::expect_used)]
+fn neon_test(files: &[(&str, &str)], args: &[&str]) -> (std::process::Output, std::path::PathBuf) {
+    let dir = unique_temp_dir("test_cmd");
+    for (name, body) in files {
+        let path = dir.join(name);
+        fs::create_dir_all(path.parent().expect("file has a parent")).expect("Failed to mkdir");
+        fs::write(path, body).expect("Failed to write file");
+    }
+    let output = Command::new(env!("CARGO_BIN_EXE_neon"))
+        .current_dir(&dir)
+        .arg("test")
+        .args(args)
+        .output()
+        .expect("Failed to run neon binary");
+    (output, dir)
+}
+
+fn stdout_of(output: &std::process::Output) -> String {
+    String::from_utf8_lossy(&output.stdout).into_owned()
+}
+
+const PASS_AND_FAIL: &str =
+    "test \"adds\" {\n  assert(1 + 1 == 2)\n}\n\ntest \"breaks\" {\n  assert(false)\n}\n";
+
+#[test]
+fn test_command_prints_ok_line_per_passing_test() {
+    let (output, _) = neon_test(
+        &[("a.n", "test \"one\" {\n}\ntest \"two\" {\n}\n")],
+        &["a.n"],
+    );
+    let stdout = stdout_of(&output);
+    assert!(stdout.starts_with("a.n\n  ok    one ("), "{stdout}");
+    assert!(stdout.contains("\n  ok    two ("), "{stdout}");
+}
+
+#[test]
+fn test_command_prints_fail_with_error_and_location() {
+    let (output, _) = neon_test(&[("a.n", PASS_AND_FAIL)], &["a.n"]);
+    let stdout = stdout_of(&output);
+    assert!(stdout.contains("  FAIL  breaks ("), "{stdout}");
+    assert!(stdout.contains("\n        [a.n:6:"), "{stdout}");
+    assert!(
+        stdout.contains("\n          at test breaks (a.n:6)"),
+        "{stdout}"
+    );
+}
+
+#[test]
+fn test_command_starts_each_file_with_fresh_globals() {
+    let body = "var n = 0\ntest \"t\" {\n  n = n + 1\n  assert(n == 1)\n}\n";
+    let (output, _) = neon_test(&[("a.n", body), ("b.n", body)], &["a.n", "b.n"]);
+    assert_eq!(Some(0), output.status.code(), "{}", stdout_of(&output));
+}
+
+#[test]
+fn test_command_runs_every_file_in_a_directory_in_name_order() {
+    let (output, _) = neon_test(
+        &[
+            ("d/b.n", "test \"tb\" {\n}\n"),
+            ("d/a.n", "test \"ta\" {\n}\n"),
+        ],
+        &["d"],
+    );
+    let stdout = stdout_of(&output);
+    let a = stdout.find("d/a.n\n  ok    ta").expect(&stdout);
+    let b = stdout.find("d/b.n\n  ok    tb").expect(&stdout);
+    assert!(a < b, "{stdout}");
+}
+
+#[test]
+fn test_command_prints_nothing_for_a_file_without_tests() {
+    let (output, _) = neon_test(
+        &[("a.n", "print(1)\n"), ("b.n", "test \"t\" {\n}\n")],
+        &["a.n", "b.n"],
+    );
+    let stdout = stdout_of(&output);
+    assert!(stdout.starts_with("1\nb.n\n"), "{stdout}");
+    assert!(!stdout.contains("a.n"), "{stdout}");
+}
+
+#[test]
+fn test_command_prints_summary_counts() {
+    let (output, _) = neon_test(&[("a.n", PASS_AND_FAIL)], &["a.n"]);
+    let stdout = stdout_of(&output);
+    assert!(
+        stdout.contains("\n\n2 tests: 1 passed, 1 failed ("),
+        "{stdout}"
+    );
+}
+
+#[test]
+fn test_command_prints_durations_in_milliseconds() {
+    let (output, _) = neon_test(&[("a.n", PASS_AND_FAIL)], &["a.n"]);
+    let stdout = stdout_of(&output);
+    let durations = stdout
+        .lines()
+        .filter(|line| {
+            let digits = line.rsplit_once('(').map(|(_, rest)| rest);
+            digits.is_some_and(|rest| {
+                rest.strip_suffix(" ms)")
+                    .is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
+            })
+        })
+        .count();
+    assert_eq!(3, durations, "{stdout}");
+}
+
+#[test]
+fn test_command_exits_zero_when_all_pass() {
+    let (output, _) = neon_test(&[("a.n", "test \"t\" {\n}\n")], &["a.n"]);
+    assert_eq!(Some(0), output.status.code());
+}
+
+#[test]
+fn test_command_exits_zero_with_no_tests() {
+    let (output, _) = neon_test(&[("a.n", "print(1)\n")], &["a.n"]);
+    assert_eq!(Some(0), output.status.code());
+    assert!(stdout_of(&output).contains("0 tests"));
+}
+
+#[test]
+fn test_command_exits_one_when_a_test_fails() {
+    let (output, _) = neon_test(&[("a.n", PASS_AND_FAIL)], &["a.n"]);
+    assert_eq!(Some(1), output.status.code());
+}
+
+#[test]
+fn test_command_reports_exit_call_as_failure_and_runs_the_rest() {
+    let body = "test \"quits\" {\n  exit(3)\n}\ntest \"after\" {\n}\n";
+    let (output, _) = neon_test(&[("a.n", body)], &["a.n"]);
+    let stdout = stdout_of(&output);
+    assert!(stdout.contains("  FAIL  quits ("), "{stdout}");
+    assert!(stdout.contains("\n        exit(3) called\n"), "{stdout}");
+    assert!(stdout.contains("  ok    after ("), "{stdout}");
+    assert_eq!(Some(1), output.status.code());
+}
+
+#[test]
+fn test_command_skips_tests_when_the_top_level_fails() {
+    let body = "var a = [1][5]\ntest \"t\" {\n}\n";
+    let (output, _) = neon_test(&[("a.n", body)], &["a.n"]);
+    let stdout = stdout_of(&output);
+    assert!(stdout.starts_with("a.n\n  "), "{stdout}");
+    assert!(!stdout.contains("ok"), "{stdout}");
+    assert!(stdout.contains("0 tests"), "{stdout}");
+    assert_eq!(Some(1), output.status.code());
+}
+
+#[test]
+fn test_command_exits_65_on_compile_error_and_runs_other_files() {
+    let (output, _) = neon_test(
+        &[("a.n", "var = \n"), ("b.n", "test \"t\" {\n}\n")],
+        &["a.n", "b.n"],
+    );
+    assert_eq!(Some(65), output.status.code());
+    assert!(stdout_of(&output).contains("  ok    t ("));
+    assert!(!String::from_utf8_lossy(&output.stderr).is_empty());
+}
+
+#[test]
+fn test_command_compile_error_wins_over_failed_test() {
+    let (output, _) = neon_test(
+        &[("a.n", "var = \n"), ("b.n", PASS_AND_FAIL)],
+        &["a.n", "b.n"],
+    );
+    assert_eq!(Some(65), output.status.code());
+}
+
+#[test]
+fn test_command_exits_66_and_runs_nothing_for_a_missing_path() {
+    let (output, _) = neon_test(
+        &[("a.n", "var = \n"), ("b.n", "test \"t\" {\n}\n")],
+        &["b.n", "a.n", "nope.n"],
+    );
+    assert_eq!(Some(66), output.status.code());
+    assert_eq!("", stdout_of(&output));
+}
+
+#[test]
+fn test_command_without_paths_prints_usage_and_exits_64() {
+    let (output, _) = neon_test(&[], &[]);
+    assert_eq!(Some(64), output.status.code());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("Usage: neon test"));
+}
+
+#[test]
+fn help_lists_test_command() {
+    let output = Command::new(env!("CARGO_BIN_EXE_neon"))
+        .arg("--help")
+        .output()
+        .expect("Failed to run neon binary");
+    assert!(stdout_of(&output).contains("neon test"));
+}
