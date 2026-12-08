@@ -169,24 +169,10 @@ impl VirtualMachine {
     pub fn run_test(&mut self, index: usize) -> InterpretResult {
         let closure = Rc::clone(&self.tests[index].1);
         self.runtime_error = None;
-        self.stack.truncate(self.test_base);
 
         // Globals are read relative to the bottom frame, so the test runs
         // above an empty script frame whose trace entry is dropped below.
-        let script = Rc::new(ObjFunction {
-            name: "<script>".to_string(),
-            arity: 0,
-            chunk: Rc::new(Chunk::new("")),
-            is_generator: false,
-            ignores_extra_args: false,
-        });
-        self.push_frame(
-            Rc::new(ObjClosure {
-                function: script,
-                upvalues: Vec::new(),
-            }),
-            -1,
-        );
+        self.push_frame(Self::script_closure(Chunk::new("")), -1);
         self.push(Value::Closure(Rc::clone(&closure)));
         self.push_frame(closure, self.test_base as isize);
 
@@ -222,20 +208,23 @@ impl VirtualMachine {
         self.run_script_chunk(entry)
     }
 
+    fn script_closure(chunk: Chunk) -> Rc<ObjClosure> {
+        Rc::new(ObjClosure {
+            function: Rc::new(ObjFunction {
+                name: "<script>".to_string(),
+                arity: 0,
+                chunk: Rc::new(chunk),
+                is_generator: false,
+                ignores_extra_args: false,
+            }),
+            upvalues: Vec::new(),
+        })
+    }
+
     /// Makes `chunk` the running script frame and runs it to completion.
     fn run_script_chunk(&mut self, mut chunk: Chunk) -> InterpretResult {
         chunk.decode();
-        let script_function = Rc::new(ObjFunction {
-            name: "<script>".to_string(),
-            arity: 0,
-            chunk: Rc::new(chunk),
-            is_generator: false,
-            ignores_extra_args: false,
-        });
-        let script_closure = Rc::new(ObjClosure {
-            function: script_function,
-            upvalues: Vec::new(),
-        });
+        let script_closure = Self::script_closure(chunk);
 
         // Use -1 for slot_start since the script has no function object on the stack
         self.push_frame(script_closure, -1);

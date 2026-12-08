@@ -215,3 +215,57 @@ test "a" { print("a") }
     assert_eq!(Err(InterpretResult::RuntimeError), case.load(&mut vm));
     assert_eq!("", vm.get_output());
 }
+
+#[test]
+fn keeps_a_closure_over_a_failed_tests_local_working() {
+    let case = Case::new(
+        "closed_upvalue",
+        r#"
+var f = nil
+test "a" {
+    val x = 41
+    f = fn() { return x + 1 }
+    assert(false)
+}
+test "b" {
+    val y = "other"
+    print(f())
+}
+"#,
+    );
+    let (vm, results) = run_all(&case);
+    assert_eq!(InterpretResult::Ok, results[1].1);
+    assert_eq!("42", vm.get_output());
+}
+
+#[test]
+fn drops_the_handlers_of_a_test_that_exits() {
+    let case = Case::new(
+        "handlers",
+        r#"
+test "a" {
+    try { exit(1) } catch (e) { print("caught a") }
+}
+test "b" { throw "boom" }
+"#,
+    );
+    let (vm, results) = run_all(&case);
+    assert_eq!(InterpretResult::Exit(1), results[0].1);
+    assert_eq!(InterpretResult::RuntimeError, results[1].1);
+    assert_eq!("", vm.get_output());
+    assert!(vm.get_runtime_error().is_some());
+}
+
+#[test]
+fn fails_to_load_a_file_with_a_compile_error() {
+    let case = Case::new("compile_error", "test \"a\" { print(missing) }\n");
+    let mut vm = VirtualMachine::new();
+    assert_eq!(Err(InterpretResult::CompileError), case.load(&mut vm));
+}
+
+#[test]
+fn fails_to_load_a_file_whose_top_level_exits() {
+    let case = Case::new("top_exit", "exit(2)\ntest \"a\" { print(\"a\") }\n");
+    let mut vm = VirtualMachine::new();
+    assert_eq!(Err(InterpretResult::Exit(2)), case.load(&mut vm));
+}
