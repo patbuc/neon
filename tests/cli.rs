@@ -2547,6 +2547,18 @@ fn test_command_filter_runs_only_matching_tests() {
 }
 
 #[test]
+fn test_command_filter_runs_the_matched_body_over_top_level_state() {
+    let source =
+        "var x = 1\ntest \"first\" {\n  assert(false)\n}\ntest \"second\" {\n  assert(x == 1)\n}\n";
+    let output = neon_test(&[("a.n", source)], &["--filter", "second", "a.n"]);
+    let stdout = stdout_of(&output);
+    assert!(stdout.contains("  ok    second ("), "{stdout}");
+    assert!(!stdout.contains("first"), "{stdout}");
+    assert!(stdout.contains("1 tests: 1 passed, 0 failed"), "{stdout}");
+    assert_eq!(Some(0), output.status.code(), "{stdout}");
+}
+
+#[test]
 fn test_command_filter_is_case_sensitive() {
     let output = neon_test(&[("a.n", FILTER_FILE)], &["--filter", "other", "a.n"]);
     let stdout = stdout_of(&output);
