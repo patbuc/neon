@@ -87,6 +87,9 @@ pub struct Chunk {
     /// The source file this chunk was compiled from, when it came from one.
     /// Shared by every chunk of one compilation unit.
     pub file: Option<Rc<str>>,
+    /// The unit's `test` declarations as zero-argument functions, by test
+    /// name, in declaration order.
+    pub(crate) tests: Vec<(String, Value)>,
 }
 
 #[derive(Debug, PartialEq)]

@@ -21,6 +21,7 @@ impl Chunk {
             instr_opcodes: Vec::new(),
             symbols: Rc::from(Vec::new()),
             file: None,
+            tests: Vec::new(),
         }
     }
 }

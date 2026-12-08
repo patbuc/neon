@@ -264,6 +264,13 @@ impl<'a> CodeGenerator<'a> {
             }
         }
 
+        for stmt in statements {
+            if let Stmt::Test { name, body, id, .. } = stmt {
+                let function = self.compile_function(*id, &format!("test {}", name), body);
+                self.functions[0].chunk.tests.push((name.clone(), function));
+            }
+        }
+
         // Field defaults only see module globals, so they are closures with
         // no upvalues, attached to their struct at compile time.
         for (r#struct, fields) in structs {

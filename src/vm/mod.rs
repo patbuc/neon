@@ -1,6 +1,6 @@
 use crate::common::method_registry::{BUILTIN_TYPE_NAMES, NativeMethodTable};
 use crate::common::runtime_error::RuntimeError;
-use crate::common::{CallFrame, Chunk, MethodEntry, ObjStruct, Upvalue, Value};
+use crate::common::{CallFrame, Chunk, MethodEntry, ObjClosure, ObjStruct, Upvalue, Value};
 use crate::compiler::global_env::GlobalEnv;
 use std::cell::RefCell;
 #[cfg(feature = "opcode-stats")]
@@ -43,6 +43,10 @@ pub struct VirtualMachine {
     /// The running (top) frame's instruction pointer and chunk; its
     /// `CallFrame.ip` is only kept current for the frames below it.
     ip: usize,
+    /// The tests `load_tests` found, by name, and the stack height each one
+    /// runs at: just above the entry's globals.
+    tests: Vec<(String, Rc<ObjClosure>)>,
+    test_base: usize,
     /// Absolute stack index of the running frame's local 0.
     frame_base: usize,
     chunk: Rc<Chunk>,

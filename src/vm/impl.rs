@@ -31,6 +31,8 @@ impl VirtualMachine {
         VirtualMachine {
             call_frames: Vec::new(),
             ip: 0,
+            tests: Vec::new(),
+            test_base: 0,
             frame_base: 0,
             chunk: Rc::new(Chunk::new("")),
             stack: Vec::new(),
@@ -122,6 +124,81 @@ impl VirtualMachine {
         #[cfg(not(target_arch = "wasm32"))]
         info!("Run time: {}ms", start.elapsed().as_millis());
 
+        result
+    }
+
+    /// Runs the file's imports and top level once, like `interpret_file`,
+    /// and returns the names of its `test` declarations in order, ready for
+    /// `run_test`. A compile error, runtime error or `exit` in the top
+    /// level comes back as `Err`, and no test is loaded.
+    pub fn load_tests(
+        &mut self,
+        path: &Path,
+        source: String,
+    ) -> Result<Vec<String>, InterpretResult> {
+        let Some(mut compiled) = self.compile(source, EntryLocation::File(path.to_path_buf()))
+        else {
+            return Err(InterpretResult::CompileError);
+        };
+        let tests = std::mem::take(&mut compiled.entry.tests);
+        let global_count = compiled.env.slot_count as usize;
+        let result = self.run_program(
+            compiled.modules,
+            compiled.module_slot_counts,
+            compiled.entry,
+        );
+        if result != InterpretResult::Ok {
+            return Err(result);
+        }
+        self.stack.truncate(global_count);
+        self.test_base = global_count;
+        let mut names = Vec::new();
+        for (name, function) in tests {
+            let Value::Function(function) = function else {
+                unreachable!("codegen stores each test as a function")
+            };
+            names.push(name.clone());
+            self.tests.push((name, ObjClosure::new(function)));
+        }
+        Ok(names)
+    }
+
+    /// Runs test `index` from `load_tests` over the globals the top level
+    /// and earlier tests left. A failure leaves the VM ready for the next
+    /// test; its error is in `get_runtime_error`, or is `Exit(code)`.
+    pub fn run_test(&mut self, index: usize) -> InterpretResult {
+        let closure = Rc::clone(&self.tests[index].1);
+        self.runtime_error = None;
+        self.stack.truncate(self.test_base);
+
+        // Globals are read relative to the bottom frame, so the test runs
+        // above an empty script frame whose trace entry is dropped below.
+        let script = Rc::new(ObjFunction {
+            name: "<script>".to_string(),
+            arity: 0,
+            chunk: Rc::new(Chunk::new("")),
+            is_generator: false,
+            ignores_extra_args: false,
+        });
+        self.push_frame(
+            Rc::new(ObjClosure {
+                function: script,
+                upvalues: Vec::new(),
+            }),
+            -1,
+        );
+        self.push(Value::Closure(Rc::clone(&closure)));
+        self.push_frame(closure, self.test_base as isize);
+
+        let result = self.run_script(1);
+        if let Some(error) = &mut self.runtime_error {
+            error.frames.pop();
+        }
+        self.close_upvalues_above(self.test_base);
+        self.discard_frames();
+        self.handlers.clear();
+        self.native_call_depth = 0;
+        self.stack.truncate(self.test_base);
         result
     }
 
@@ -939,6 +1016,7 @@ impl VirtualMachine {
     fn reset(&mut self) {
         self.discard_frames();
         self.stack.clear();
+        self.tests.clear();
         self.runtime_error = None;
         self.exit_code = None;
         self.open_upvalues.clear();
