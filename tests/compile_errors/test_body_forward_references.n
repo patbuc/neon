@@ -1,9 +1,8 @@
-// Expected:
-// 3
-
+// Expected compile error: 5:11 E0013 Undefined variable 'missing'
 test "forward" {
     val p = Point(helper(1), 2)
     print(p.x + p.y + limit)
+    print(missing)
 }
 
 fn helper(n) {
@@ -16,4 +15,3 @@ struct Point {
 }
 
 val limit = 3
-print(3)

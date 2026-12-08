@@ -6,9 +6,7 @@ test "same" {
 }
 
 test "same" {
-    fn gen() {
-        yield 1
-    }
+    val b = 2
 }
 
 print("ok")

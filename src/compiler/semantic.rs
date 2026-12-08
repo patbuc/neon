@@ -1376,9 +1376,9 @@ impl SemanticAnalyzer {
                         *location,
                     ));
                 }
-                self.no_yield_frame = Some(self.function_frames.len());
+                let outer = self.no_yield_frame.replace(self.function_frames.len());
                 self.resolve_function_body(*id, &[], body, *location, None, false);
-                self.no_yield_frame = None;
+                self.no_yield_frame = outer;
             }
             Stmt::Expression { expr, .. } => {
                 self.resolve_expr(expr);

@@ -1,0 +1,7 @@
+// Expected compile error: 4:10 E0064 'test' declarations are only allowed at the top level
+// Expected compile error: 6:5 E0060 'yield' outside a function
+test "outer" {
+    test "inner" {
+    }
+    yield 1
+}
