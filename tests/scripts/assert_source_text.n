@@ -3,6 +3,9 @@
 // assertion failed: add(1, 2) == 4
 // assertion failed: ok && flag
 // assertion failed: [1, 2].contains(3)
+// assertion failed: 1 > 2
+// assertion failed: 1 > 2
+// assertion failed: "a // b" == "c"
 
 fn add(a, b) {
     a + b
@@ -35,6 +38,30 @@ try {
 
 try {
     assert([1, 2].contains(3))
+} catch (e) {
+    print(e.message)
+}
+
+try {
+    assert(
+        1 > 2, // why
+    )
+} catch (e) {
+    print(e.message)
+}
+
+try {
+    assert(
+        1 >
+            // inner
+            2,
+    )
+} catch (e) {
+    print(e.message)
+}
+
+try {
+    assert("a // b" == "c")
 } catch (e) {
     print(e.message)
 }

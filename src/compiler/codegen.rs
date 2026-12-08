@@ -1705,9 +1705,6 @@ impl<'a> CodeGenerator<'a> {
         let message = self
             .assert_sources
             .get(&id)
-            .filter(|_| {
-                crate::common::method_registry::get_native_method_index("", "assert") == Some(index)
-            })
             .map(|text| format!("assertion failed: {text}"));
         self.generate_native_call_expr(index, arguments, message.as_deref(), call_op, location);
     }

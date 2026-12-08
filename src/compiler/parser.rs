@@ -2094,7 +2094,7 @@ impl Parser {
             && named.is_empty()
         {
             let (start, end) = self.first_argument_span;
-            let text = self.scanner.text(start, end);
+            let text = self.scanner.text_without_comments(start, end);
             self.assert_sources
                 .insert(id, text.split_whitespace().collect::<Vec<_>>().join(" "));
         }
