@@ -1,0 +1,63 @@
+// Expected:
+// assertion failed: 1 == 2 (left: 1, right: 2)
+// assertion failed: 1 != 1 (left: 1, right: 1)
+// assertion failed: 2 < 1 (left: 2, right: 1)
+// assertion failed: 2 <= 1 (left: 2, right: 1)
+// assertion failed: 1 > 2 (left: 1, right: 2)
+// assertion failed: 1 >= 2 (left: 1, right: 2)
+// assertion failed: "a" == "b" (left: a, right: b)
+// assertion failed: x == 1 (left: nil, right: 1)
+// assertion failed: [1, 2] == [1, 3] (left: [1, 2], right: [1, 3])
+// assertion failed: 0.5 > 1.5 (left: 0.5, right: 1.5)
+// assertion failed: (1 == 2) (left: 1, right: 2)
+// assertion failed: ok == false (left: true, right: false)
+// out of order (left: 5, right: 2)
+// boom
+// assertion failed: false
+// assertion failed: xs.isEmpty()
+// 3
+// nil
+
+fn check(f) {
+    try {
+        f()
+    } catch (e) {
+        print(e.message)
+    }
+}
+
+val x = nil
+val ok = true
+val no = false
+val xs = [1]
+
+check { assert(1 == 2) }
+check { assert(1 != 1) }
+check { assert(2 < 1) }
+check { assert(2 <= 1) }
+check { assert(1 > 2) }
+check { assert(1 >= 2) }
+check { assert("a" == "b") }
+check { assert(x == 1) }
+check { assert([1, 2] == [1, 3]) }
+check { assert(0.5 > 1.5) }
+check { assert((1 == 2)) }
+check { assert(ok == false) }
+
+val a = 5
+val b = 2
+check { assert(a < b, "out of order") }
+check { assert(no, "boom") }
+check { assert(false) }
+check { assert(xs.isEmpty()) }
+
+var calls = 0
+fn next() {
+    calls += 1
+    calls
+}
+
+assert(next() == 1, "unused")
+assert(next() < 3)
+print(calls + 1)
+print(assert(1 == 1))

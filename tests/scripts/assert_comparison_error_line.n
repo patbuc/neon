@@ -1,0 +1,29 @@
+// Expected:
+// 16
+// 22
+// Operands of a comparison must be two numbers, two strings or two arrays, got number and string
+
+fn check(f) {
+    try {
+        f()
+    } catch (e) {
+        print(e.line)
+    }
+}
+
+check(fn() {
+    assert(
+        1 <
+            "a",
+    )
+})
+
+check(fn() {
+    assert(1 < "a")
+})
+
+try {
+    assert(1 < "a")
+} catch (e) {
+    print(e.message)
+}

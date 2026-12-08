@@ -235,7 +235,8 @@ impl Compiler {
         let resolutions = analyzer.analyze(&module.ast)?;
 
         // Phase 3: Code generation
-        let mut codegen = CodeGenerator::new(&resolutions, &module.end_locations);
+        let mut codegen =
+            CodeGenerator::new(&resolutions, &module.end_locations, &module.assert_sources);
         codegen.seed(env);
         codegen.set_file(file);
         let chunk = codegen.generate(&module.ast, module.eof_location)?;

@@ -104,6 +104,22 @@ pub fn native_system_assert(args: &[Value]) -> Result<Value, String> {
     Ok(Value::Nil)
 }
 
+/// Native behind a comparison `assert`. Called as `(left, right, cond, message)`; a
+/// failure appends both operand values to the message.
+pub fn native_system_assert_compare(args: &[Value]) -> Result<Value, String> {
+    let [left, right, cond, _] = args else {
+        return Err(format!(
+            "assert() expects 4 arguments here, got {}",
+            args.len()
+        ));
+    };
+    let message = extract_arg!(args, 3, String, "message", "assert")?;
+    if is_false_like!(cond) {
+        return Err(format!("{message} (left: {left}, right: {right})"));
+    }
+    Ok(Value::Nil)
+}
+
 /// Converts a `sleep()` millisecond argument into a `Duration`.
 #[cfg(not(target_arch = "wasm32"))]
 fn sleep_duration(ms: f64) -> Result<std::time::Duration, String> {
@@ -186,6 +202,17 @@ mod tests {
     fn test_assert_message() {
         let args = [boolean!(false), string!("boom")];
         assert_eq!(native_system_assert(&args).unwrap_err(), "boom");
+    }
+
+    #[test]
+    fn test_assert_comparison_operands() {
+        let args = [number!(3.0), number!(4.0), boolean!(false), string!("boom")];
+        assert_eq!(
+            native_system_assert_compare(&args).unwrap_err(),
+            "boom (left: 3, right: 4)"
+        );
+        let args = [number!(3.0), number!(3.0), boolean!(true), string!("boom")];
+        assert_eq!(native_system_assert_compare(&args).unwrap(), Value::Nil);
     }
 
     #[test]

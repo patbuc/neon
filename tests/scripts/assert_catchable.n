@@ -1,9 +1,9 @@
 // Expected:
-// Error: assertion failed
-// assertion failed
-// Error: assertion failed
-// Error: boom
-// boom
+// Error: assertion failed: nil
+// assertion failed: nil
+// Error: assertion failed: false
+// Error: boom (left: 1, right: 2)
+// boom (left: 1, right: 2)
 
 try {
     assert(nil)

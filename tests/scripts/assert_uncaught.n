@@ -1,7 +1,7 @@
 // Expected:
 // before
-// Expected runtime error: assertion failed
+// Expected runtime error: assertion failed: 1 > 2 (left: 1, right: 2)
 
 print("before")
-assert(false)
+assert(1 > 2)
 print("after")

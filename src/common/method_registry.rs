@@ -73,6 +73,10 @@ impl NativeCallable {
     }
 }
 
+/// Registry name of the internal native a comparison `assert` calls; the `$`
+/// keeps source code from naming it.
+pub const ASSERT_COMPARE: &str = "$assertCompare";
+
 /// Static registry of all native methods - SINGLE SOURCE OF TRUTH.
 ///
 /// Format: (type_name, method_name, NativeCallable)
@@ -108,6 +112,14 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
         NativeCallable::StaticMethod {
             function: stdlib::system_functions::native_system_assert,
             arity: VARIADIC_ARITY,
+        },
+    ),
+    (
+        "",
+        ASSERT_COMPARE,
+        NativeCallable::StaticMethod {
+            function: stdlib::system_functions::native_system_assert_compare,
+            arity: 4,
         },
     ),
     (

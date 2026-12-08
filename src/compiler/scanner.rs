@@ -108,6 +108,21 @@ impl Scanner {
         }
     }
 
+    /// The source between `start` and `end` with every `//` comment removed.
+    pub(in crate::compiler) fn text_without_comments(&self, start: usize, end: usize) -> String {
+        let mut text = String::new();
+        let mut at = start;
+        for comment in &self.trivia.comments {
+            let comment_end = comment.offset + comment.text.chars().count();
+            if comment.offset >= at && comment_end <= end {
+                text.extend(&self.source[at..comment.offset]);
+                at = comment_end;
+            }
+        }
+        text.extend(&self.source[at..end]);
+        text
+    }
+
     pub(in crate::compiler) fn interpolation_depth(&self) -> usize {
         self.interpolations.len()
     }
@@ -130,6 +145,7 @@ impl Scanner {
             CommentKind::Trailing
         };
         self.trivia.comments.push(Comment {
+            offset: self.start,
             line: self.start_line,
             column: self.start_column,
             text,

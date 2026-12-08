@@ -1,0 +1,67 @@
+// Expected:
+// assertion failed: xs.isEmpty()
+// assertion failed: add(1, 2) == 4 (left: 3, right: 4)
+// assertion failed: ok && flag
+// assertion failed: [1, 2].contains(3)
+// assertion failed: ( 1 > 2 ) (left: 1, right: 2)
+// assertion failed: 1 > 2 (left: 1, right: 2)
+// assertion failed: "a // b" == "c" (left: a // b, right: c)
+
+fn add(a, b) {
+    a + b
+}
+
+val xs = [1]
+val ok = true
+val flag = false
+
+try {
+    assert(xs.isEmpty())
+} catch (e) {
+    print(e.message)
+}
+
+try {
+    assert(add(1, 2) == 4)
+} catch (e) {
+    print(e.message)
+}
+
+try {
+    assert(
+        ok &&
+            flag,
+    )
+} catch (e) {
+    print(e.message)
+}
+
+try {
+    assert([1, 2].contains(3))
+} catch (e) {
+    print(e.message)
+}
+
+try {
+    assert((
+        1 > 2 // why
+    ))
+} catch (e) {
+    print(e.message)
+}
+
+try {
+    assert(
+        1 >
+            // inner
+            2,
+    )
+} catch (e) {
+    print(e.message)
+}
+
+try {
+    assert("a // b" == "c")
+} catch (e) {
+    print(e.message)
+}

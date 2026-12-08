@@ -2376,7 +2376,7 @@ fn test_command_prints_fail_with_error_and_location() {
     let stdout = stdout_of(&output);
     assert!(stdout.contains("  FAIL  breaks ("), "{stdout}");
     assert!(
-        stdout.contains("\n        [a.n:6:9] assertion failed\n"),
+        stdout.contains("\n        [a.n:6:9] assertion failed: false\n"),
         "{stdout}"
     );
     assert!(

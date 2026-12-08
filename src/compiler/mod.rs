@@ -57,6 +57,7 @@ pub(crate) enum CommentKind {
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Comment {
+    pub(crate) offset: usize,
     pub(crate) line: u32,
     pub(crate) column: u32,
     /// Verbatim comment text, including the leading `//`, excluding any

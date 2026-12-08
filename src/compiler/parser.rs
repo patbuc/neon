@@ -42,6 +42,8 @@ pub struct Parser {
     /// Closing-brace location of each `fn` declaration/method and lambda
     /// body, keyed by its `NodeId`.
     end_locations: HashMap<NodeId, SourceLocation>,
+    /// Source text of the sole argument of each `assert(...)` call, by the call's `NodeId`.
+    assert_sources: HashMap<NodeId, String>,
     /// True while parsing an `if`/`while`/`for ... in` condition, where a
     /// `{` directly after it starts the statement's own body, not a
     /// trailing-block lambda.
@@ -120,6 +122,7 @@ impl Parser {
             pending_interpolation_depth: 0,
             recursion_depth: 0,
             end_locations: HashMap::new(),
+            assert_sources: HashMap::new(),
             suppress_trailing_block: false,
             in_match_pattern: false,
             open_end_depth: None,
@@ -389,7 +392,7 @@ impl Parser {
     }
 
     /// Parses call arguments. A leading `..base` is returned first, apart
-    /// from the arguments.
+    /// from the arguments, and the source span of the first argument last.
     #[allow(clippy::type_complexity)]
     fn parse_arguments(
         &mut self,
@@ -397,8 +400,10 @@ impl Parser {
         Option<(Expr, SourceLocation)>,
         Vec<Expr>,
         Vec<NamedArgument>,
+        (usize, usize),
     )> {
         let mut named = Vec::new();
+        let mut first_argument_span = (0, 0);
         let mut dots_location = None;
         let mut parsed = 0;
         let arguments = self.parse_comma_separated_list(
@@ -425,6 +430,9 @@ impl Parser {
                     return parser.expression(false);
                 }
                 let value = parser.expression(false)?;
+                if parsed == 1 {
+                    first_argument_span = (location.offset, parser.current_token.offset);
+                }
                 match value {
                     Expr::Variable { name, .. } if parser.match_token(TokenType::Colon) => {
                         parser.skip_new_lines();
@@ -452,7 +460,7 @@ impl Parser {
         )?;
         let mut arguments = arguments;
         let base = dots_location.map(|dots| (arguments.remove(0), dots));
-        Some((base, arguments, named))
+        Some((base, arguments, named, first_argument_span))
     }
 
     fn call_expr(
@@ -500,6 +508,11 @@ impl Parser {
     /// Valid after `parse()` returns.
     pub(crate) fn end_locations(&self) -> &HashMap<NodeId, SourceLocation> {
         &self.end_locations
+    }
+
+    /// Valid after `parse()` returns.
+    pub(crate) fn assert_sources(&self) -> &HashMap<NodeId, String> {
+        &self.assert_sources
     }
 
     /// Comments and blank lines dropped from the token stream. Valid
@@ -2067,19 +2080,24 @@ impl Parser {
 
     fn call(&mut self, callee: Expr) -> Option<Expr> {
         let location = self.current_location();
-        let (base, arguments, named) = self.parse_arguments()?;
+        let (base, arguments, named, (start, end)) = self.parse_arguments()?;
 
         if !self.consume(TokenType::RightParen, "Expect ')' after arguments.") {
             return None;
         }
 
+        let id = self.next_id();
+        if matches!(&callee, Expr::Variable { name, .. } if name == "assert")
+            && base.is_none()
+            && arguments.len() == 1
+            && named.is_empty()
+        {
+            let text = self.scanner.text_without_comments(start, end);
+            self.assert_sources
+                .insert(id, text.split_whitespace().collect::<Vec<_>>().join(" "));
+        }
         Some(Self::call_expr(
-            callee,
-            base,
-            arguments,
-            named,
-            self.next_id(),
-            location,
+            callee, base, arguments, named, id, location,
         ))
     }
 
@@ -2131,7 +2149,7 @@ impl Parser {
         if self.check(TokenType::LeftParen) {
             self.advance(); // consume '('
             let method_location = self.current_location();
-            let (base, arguments, named) = self.parse_arguments()?;
+            let (base, arguments, named, _) = self.parse_arguments()?;
 
             if !self.consume(TokenType::RightParen, "Expect ')' after arguments.") {
                 return None;
