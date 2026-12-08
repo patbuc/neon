@@ -1,0 +1,8 @@
+// Expected:
+// 3
+// 2.5
+// 1.5
+
+print(3.toFloat())
+print(2.5.toFloat())
+print(3.toFloat() / 2)

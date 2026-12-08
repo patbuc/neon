@@ -1,4 +1,6 @@
 use crate::common::chunk::Instr;
+#[cfg(feature = "opcode-stats")]
+use crate::common::method_registry::NATIVE_METHODS;
 use crate::common::method_registry::native_method_table;
 use crate::common::runtime_error::{RuntimeError, TRACE_EDGE_FRAMES, TraceFrame};
 use crate::common::{
@@ -55,6 +57,10 @@ impl VirtualMachine {
             opcode_pair_counts: HashMap::new(),
             #[cfg(feature = "opcode-stats")]
             last_opcode: None,
+            #[cfg(feature = "opcode-stats")]
+            executed_opcodes: [false; 256],
+            #[cfg(feature = "opcode-stats")]
+            native_call_counts: vec![0; NATIVE_METHODS.len()],
         }
     }
 
@@ -347,6 +353,10 @@ impl VirtualMachine {
                     *self.opcode_pair_counts.entry((prev, name)).or_insert(0) += 1;
                 }
                 self.last_opcode = Some(name);
+            }
+            #[cfg(feature = "opcode-stats")]
+            for &op_code in &self.chunk.instr_opcodes[self.ip] {
+                self.executed_opcodes[op_code as usize] = true;
             }
 
             match instr {
@@ -942,6 +952,8 @@ impl VirtualMachine {
             self.opcode_counts.clear();
             self.opcode_pair_counts.clear();
             self.last_opcode = None;
+            self.executed_opcodes = [false; 256];
+            self.native_call_counts.fill(0);
         }
     }
 }

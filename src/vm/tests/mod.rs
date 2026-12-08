@@ -4,3 +4,5 @@ mod call_value;
 mod opcode_stats;
 mod repl;
 mod runtime_errors;
+#[cfg(feature = "opcode-stats")]
+mod script_coverage;

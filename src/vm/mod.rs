@@ -91,6 +91,13 @@ pub struct VirtualMachine {
     /// The previously executed instruction's name, for pairing with the next one.
     #[cfg(feature = "opcode-stats")]
     last_opcode: Option<&'static str>,
+    /// Whether each opcode, by its byte, has executed, alone or inside a
+    /// fused instruction.
+    #[cfg(feature = "opcode-stats")]
+    executed_opcodes: [bool; 256],
+    /// Call count per native, by registry index.
+    #[cfg(feature = "opcode-stats")]
+    native_call_counts: Vec<u64>,
 }
 
 // Test-only methods

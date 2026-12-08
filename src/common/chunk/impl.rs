@@ -17,6 +17,8 @@ impl Chunk {
             stack_height_marks: Vec::new(),
             #[cfg(debug_assertions)]
             stack_heights: Vec::new(),
+            #[cfg(feature = "opcode-stats")]
+            instr_opcodes: Vec::new(),
             symbols: Rc::from(Vec::new()),
             file: None,
         }

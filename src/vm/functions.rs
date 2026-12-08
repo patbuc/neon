@@ -440,7 +440,11 @@ impl VirtualMachine {
                     .and_then(|natives| natives[*type_symbol as usize]),
                 TypeName::Struct(_) => None,
             };
-            if let Some(native) = native {
+            if let Some((_native_index, native)) = native {
+                #[cfg(feature = "opcode-stats")]
+                {
+                    self.native_call_counts[_native_index] += 1;
+                }
                 if let (NativeCallable::ResumeGenerator, Value::Generator(generator)) =
                     (native, receiver)
                 {
@@ -598,6 +602,11 @@ impl VirtualMachine {
         let native_callable = self
             .lookup_native_method_by_index(callable)
             .map_err(NativeCallError::Message)?;
+
+        #[cfg(feature = "opcode-stats")]
+        {
+            self.native_call_counts[callable.method_index as usize] += 1;
+        }
 
         let stack_len = self.stack.len();
         let args_start = stack_len - arg_count;

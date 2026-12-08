@@ -137,7 +137,13 @@ cargo run --release --features opcode-stats -- benches/fib.n
 Prints one line per executed instruction with its count to stderr after the script finishes, sorted by count
 descending (ties by name); stdout is unchanged. A second section follows after a blank line, one `Prev->Next <count>`
 line per executed instruction pair (consecutive instructions across calls, returns, and native callbacks), sorted the
-same way. The Features workflow (`.github/workflows/features.yml`) runs clippy and tests with this feature on every pull request,
+same way.
+
+With the feature on, `cargo test` also runs `scripts_cover_every_opcode_and_native`
+(`src/vm/tests/script_coverage.rs`): it runs every script in `tests/scripts/` and `benches/` and fails naming each
+`OpCode` that never executed (one inside a fused instruction counts) and each native in `NATIVE_METHODS` that was
+never called. A new opcode or native needs a script that reaches it; a native no script can call goes in that file's
+`UNREACHABLE_NATIVES` with a reason. The Features workflow (`.github/workflows/features.yml`) runs clippy and tests with this feature on every pull request,
 every push to `main`, and on demand.
 
 ### Versioning

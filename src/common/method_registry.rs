@@ -2106,14 +2106,19 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
 ];
 
 /// HashMap for O(1) method lookups at runtime
-static METHOD_MAP: OnceLock<HashMap<(&'static str, &'static str), &'static NativeCallable>> =
-    OnceLock::new();
+type MethodMap = HashMap<(&'static str, &'static str), (usize, &'static NativeCallable)>;
 
-/// Initialize the method lookup HashMap (called lazily on first access)
-fn init_method_map() -> HashMap<(&'static str, &'static str), &'static NativeCallable> {
+static METHOD_MAP: OnceLock<MethodMap> = OnceLock::new();
+
+/// Initialize the method lookup HashMap (called lazily on first access),
+/// keeping each method's registry index.
+fn init_method_map() -> MethodMap {
     NATIVE_METHODS
         .iter()
-        .map(|(type_name, method_name, callable)| ((*type_name, *method_name), callable))
+        .enumerate()
+        .map(|(index, (type_name, method_name, callable))| {
+            ((*type_name, *method_name), (index, callable))
+        })
         .collect()
 }
 
@@ -2122,15 +2127,23 @@ pub(crate) fn get_native_method_by_name(
     type_name: &str,
     method_name: &str,
 ) -> Option<&'static NativeCallable> {
+    indexed_native_method(type_name, method_name).map(|(_, callable)| callable)
+}
+
+fn indexed_native_method(
+    type_name: &str,
+    method_name: &str,
+) -> Option<(usize, &'static NativeCallable)> {
     METHOD_MAP
         .get_or_init(init_method_map)
         .get(&(type_name, method_name))
         .copied()
 }
 
-/// Native methods indexed by method symbol, then by builtin type symbol.
+/// Native methods indexed by method symbol, then by builtin type symbol,
+/// each with its registry index.
 pub(crate) type NativeMethodTable =
-    Vec<[Option<&'static NativeCallable>; BUILTIN_TYPE_NAMES.len()]>;
+    Vec<[Option<(usize, &'static NativeCallable)>; BUILTIN_TYPE_NAMES.len()]>;
 
 /// Resolves every interned name against every builtin type once, so runtime
 /// dispatch can index by symbol ids instead of hashing names.
@@ -2138,7 +2151,7 @@ pub(crate) fn native_method_table(symbols: &[Rc<str>]) -> NativeMethodTable {
     symbols
         .iter()
         .map(|method_name| {
-            BUILTIN_TYPE_NAMES.map(|type_name| get_native_method_by_name(type_name, method_name))
+            BUILTIN_TYPE_NAMES.map(|type_name| indexed_native_method(type_name, method_name))
         })
         .collect()
 }

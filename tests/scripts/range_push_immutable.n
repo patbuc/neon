@@ -1,0 +1,6 @@
+// Expected:
+// start
+// Expected runtime error: push() cannot be called on a range: ranges are immutable
+
+print("start")
+(1..4).push(1)
