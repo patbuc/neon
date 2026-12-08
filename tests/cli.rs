@@ -1125,6 +1125,16 @@ fn fmt_without_paths_prints_usage_and_exits_64() {
 }
 
 #[test]
+fn test_command_reports_top_level_exit_and_runs_no_tests() {
+    let body = "exit(3)\ntest \"t\" {\n}\n";
+    let (output, _) = neon_test(&[("a.n", body)], &["a.n"]);
+    let stdout = stdout_of(&output);
+    assert!(stdout.starts_with("a.n\n  exit(3) called\n"), "{stdout}");
+    assert!(!stdout.contains("ok"), "{stdout}");
+    assert_eq!(Some(1), output.status.code());
+}
+
+#[test]
 fn fmt_check_without_paths_prints_usage_and_exits_64() {
     let output = Command::new(env!("CARGO_BIN_EXE_neon"))
         .arg("fmt")
@@ -2373,9 +2383,12 @@ fn test_command_prints_fail_with_error_and_location() {
 
 #[test]
 fn test_command_starts_each_file_with_fresh_globals() {
-    let body = "var n = 0\ntest \"t\" {\n  n = n + 1\n  assert(n == 1)\n}\n";
-    let (output, _) = neon_test(&[("a.n", body), ("b.n", body)], &["a.n", "b.n"]);
-    assert_eq!(Some(0), output.status.code(), "{}", stdout_of(&output));
+    let a = "use \"std/random\"\nrandom.seed(7)\ntest \"t\" {\n}\n";
+    let b = "use \"std/random\"\nvar x = random.int(0, 1099511627776)\ntest \"u\" {\n  assert(x != 980748996055)\n}\n";
+    let (output, _) = neon_test(&[("a.n", a), ("b.n", b)], &["a.n", "b.n"]);
+    let stdout = stdout_of(&output);
+    assert!(stdout.contains("b.n\n  ok    u ("), "{stdout}");
+    assert_eq!(Some(0), output.status.code(), "{stdout}");
 }
 
 #[test]
@@ -2480,7 +2493,12 @@ fn test_command_exits_65_on_compile_error_and_runs_other_files() {
     );
     assert_eq!(Some(65), output.status.code());
     assert!(stdout_of(&output).contains("  ok    t ("));
-    assert!(!String::from_utf8_lossy(&output.stderr).is_empty());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("error[E0005]: expecting variable name."),
+        "{stderr}"
+    );
+    assert!(stderr.contains("--> a.n:1:5"), "{stderr}");
 }
 
 #[test]
