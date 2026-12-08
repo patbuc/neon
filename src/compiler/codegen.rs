@@ -66,6 +66,8 @@ struct FunctionCompiler {
     loop_contexts: Vec<LoopContext>,
     /// Number of try bodies enclosing the code being generated.
     try_depth: u32,
+    /// False for a test body, so its frame stays in failure traces.
+    tail_calls: bool,
     reported_overflows: HashSet<&'static str>,
     constant_keys: HashMap<ConstantKey, u32>,
     /// Operand-stack height, tracked by applying each emitted opcode's
@@ -90,6 +92,7 @@ impl FunctionCompiler {
             scope_depth: 0,
             loop_contexts: Vec::new(),
             try_depth: 0,
+            tail_calls: true,
             reported_overflows: HashSet::new(),
             constant_keys: HashMap::new(),
             stack_height: 0,
@@ -266,7 +269,7 @@ impl<'a> CodeGenerator<'a> {
 
         for stmt in statements {
             if let Stmt::Test { name, body, id, .. } = stmt {
-                let function = self.compile_function(*id, &format!("test {}", name), body);
+                let function = self.compile_function(*id, &format!("test {}", name), body, false);
                 self.functions[0].chunk.tests.push((name.clone(), function));
             }
         }
@@ -280,7 +283,7 @@ impl<'a> CodeGenerator<'a> {
                 };
                 let name = format!("{}.{}", r#struct.name, field.name);
                 let Value::Function(function) =
-                    self.compile_function(field.default_id, &name, &body)
+                    self.compile_function(field.default_id, &name, &body, true)
                 else {
                     unreachable!("compile_function returns a function")
                 };
@@ -817,7 +820,7 @@ impl<'a> CodeGenerator<'a> {
         body: &[Stmt],
         location: SourceLocation,
     ) {
-        let function_value = self.compile_function(id, name, body);
+        let function_value = self.compile_function(id, name, body, true);
 
         // Wrap the function in a closure.
         let const_index = self.current_chunk().add_constant(function_value);
@@ -828,12 +831,19 @@ impl<'a> CodeGenerator<'a> {
     }
 
     #[allow(clippy::expect_used)]
-    fn compile_function(&mut self, id: NodeId, name: &str, body: &[Stmt]) -> Value {
+    fn compile_function(
+        &mut self,
+        id: NodeId,
+        name: &str,
+        body: &[Stmt],
+        tail_calls: bool,
+    ) -> Value {
         self.functions.push(FunctionCompiler::new(
             &format!("function_{}", name),
             self.symbols.clone(),
             self.file.clone(),
         ));
+        self.current().tail_calls = tail_calls;
 
         // Enter function scope
         self.current().scope_depth += 1;
@@ -1164,23 +1174,31 @@ impl<'a> CodeGenerator<'a> {
                 id,
                 location,
                 ..
-            } if tail && in_function && self.current().try_depth == 0 => match callee.as_ref() {
-                Expr::GetField {
-                    object,
-                    field,
-                    optional: false,
-                    ..
-                } => self.generate_method_call_expr(
-                    *id,
-                    object,
-                    field,
-                    arguments,
-                    OpCode::TailInvoke,
-                    *location,
-                ),
-                Expr::GetField { .. } => self.generate_expr(expr),
-                _ => self.generate_call_expr(*id, callee, arguments, OpCode::TailCall, *location),
-            },
+            } if tail
+                && in_function
+                && self.current().tail_calls
+                && self.current().try_depth == 0 =>
+            {
+                match callee.as_ref() {
+                    Expr::GetField {
+                        object,
+                        field,
+                        optional: false,
+                        ..
+                    } => self.generate_method_call_expr(
+                        *id,
+                        object,
+                        field,
+                        arguments,
+                        OpCode::TailInvoke,
+                        *location,
+                    ),
+                    Expr::GetField { .. } => self.generate_expr(expr),
+                    _ => {
+                        self.generate_call_expr(*id, callee, arguments, OpCode::TailCall, *location)
+                    }
+                }
+            }
             Expr::Conditional {
                 condition,
                 then_expr,

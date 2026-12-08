@@ -203,6 +203,29 @@ fn names_the_test_in_the_trace() {
 }
 
 #[test]
+fn names_the_test_in_the_trace_when_its_body_ends_in_a_call() {
+    let case = Case::new(
+        "trace_tail",
+        "fn check(x) { assert(x == 2) }\ntest \"tail\" { check(1) }\n",
+    );
+    let (vm, _) = run_all(&case);
+    let trace = vm.get_runtime_error().expect("error").trace();
+    assert!(trace.contains("at check ("), "{}", trace);
+    assert!(trace.contains("at test tail ("), "{}", trace);
+}
+
+#[test]
+fn names_the_test_in_the_trace_when_its_body_ends_in_a_method_call() {
+    let case = Case::new(
+        "trace_tail_method",
+        "struct Box { val n }\nimpl Box { fn check(self) { assert(self.n == 2) } }\ntest \"tail\" { Box(1).check() }\n",
+    );
+    let (vm, _) = run_all(&case);
+    let trace = vm.get_runtime_error().expect("error").trace();
+    assert!(trace.contains("at test tail ("), "{}", trace);
+}
+
+#[test]
 fn skips_the_files_tests_when_its_top_level_ends_in_a_runtime_error() {
     let case = Case::new(
         "top_fails",
