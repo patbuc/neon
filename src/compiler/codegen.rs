@@ -1664,7 +1664,10 @@ impl<'a> CodeGenerator<'a> {
         location: SourceLocation,
     ) {
         self.generate_expr(right);
+        self.emit_binary_op(operator, location);
+    }
 
+    fn emit_binary_op(&mut self, operator: &BinaryOp, location: SourceLocation) {
         match operator {
             BinaryOp::Add => self.emit_op_code(OpCode::Add, location),
             BinaryOp::Subtract => self.emit_op_code(OpCode::Subtract, location),
