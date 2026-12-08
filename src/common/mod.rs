@@ -89,7 +89,7 @@ pub struct Chunk {
     pub file: Option<Rc<str>>,
     /// The unit's `test` declarations as zero-argument functions, by test
     /// name, in declaration order.
-    pub(crate) tests: Vec<(String, Value)>,
+    pub(crate) tests: Vec<(String, Rc<ObjFunction>)>,
 }
 
 #[derive(Debug, PartialEq)]
@@ -963,23 +963,6 @@ impl Value {
             field_symbols: Rc::from(field_symbols),
             fields: Vec::new(),
             unit_key: None,
-        }))
-    }
-
-    pub(crate) fn new_function(
-        name: String,
-        arity: u8,
-        is_generator: bool,
-        ignores_extra_args: bool,
-        mut chunk: Chunk,
-    ) -> Self {
-        chunk.decode();
-        Value::Function(Rc::new(ObjFunction {
-            name,
-            arity,
-            chunk: Rc::new(chunk),
-            is_generator,
-            ignores_extra_args,
         }))
     }
 

@@ -292,3 +292,14 @@ fn fails_to_load_a_file_whose_top_level_exits() {
     let mut vm = VirtualMachine::new();
     assert_eq!(Err(InterpretResult::Exit(2)), case.load(&mut vm));
 }
+
+#[test]
+fn reports_an_error_for_a_test_index_out_of_range() {
+    let case = Case::new("bad_index", "test \"t\" {\n}\n");
+    let mut vm = VirtualMachine::new();
+    case.load(&mut vm).expect("load failed");
+    assert_eq!(InterpretResult::RuntimeError, vm.run_test(1));
+    let error = vm.get_runtime_error().expect("error");
+    assert_eq!("No test at index 1", error.message);
+    assert_eq!(InterpretResult::Ok, vm.run_test(0));
+}

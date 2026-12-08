@@ -154,9 +154,6 @@ impl VirtualMachine {
         self.test_base = global_count;
         let mut names = Vec::new();
         for (name, function) in tests {
-            let Value::Function(function) = function else {
-                unreachable!("codegen stores each test as a function")
-            };
             names.push(name.clone());
             self.tests.push((name, ObjClosure::new(function)));
         }
@@ -165,10 +162,16 @@ impl VirtualMachine {
 
     /// Runs test `index` from `load_tests` over the globals the top level
     /// and earlier tests left. A failure leaves the VM ready for the next
-    /// test; its error is in `get_runtime_error`, or is `Exit(code)`.
+    /// test; its error is in `get_runtime_error`, or is `Exit(code)`. An
+    /// `index` with no loaded test is a runtime error.
     pub fn run_test(&mut self, index: usize) -> InterpretResult {
-        let closure = Rc::clone(&self.tests[index].1);
         self.runtime_error = None;
+        let Some((_, closure)) = self.tests.get(index) else {
+            let message = format!("No test at index {}", index);
+            self.runtime_error = Some(self.runtime_error(message));
+            return InterpretResult::RuntimeError;
+        };
+        let closure = Rc::clone(closure);
 
         // Globals are read relative to the bottom frame, so the test runs
         // above an empty script frame whose trace entry is dropped below.
@@ -1013,6 +1016,7 @@ impl VirtualMachine {
         self.discard_frames();
         self.stack.clear();
         self.tests.clear();
+        self.test_base = 0;
         self.runtime_error = None;
         self.exit_code = None;
         self.open_upvalues.clear();

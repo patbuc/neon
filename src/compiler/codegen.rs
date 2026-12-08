@@ -6,7 +6,7 @@ use crate::common::method_registry::BUILTIN_TYPE_NAMES;
 /// Code generator for the multi-pass compiler
 /// Generates bytecode from AST using the semantic pass's resolutions
 use crate::common::opcodes::OpCode;
-use crate::common::{Chunk, ObjClosure, ObjString, SourceLocation, Value};
+use crate::common::{Chunk, ObjClosure, ObjFunction, ObjString, SourceLocation, Value};
 use crate::compiler::ast::{
     BinaryOp, Binding, Expr, IfExprElse, MatchArm, MatchArmBody, MatchPattern, NodeId, PathStep,
     Pattern, Stmt, UnaryOp,
@@ -282,11 +282,7 @@ impl<'a> CodeGenerator<'a> {
                     continue;
                 };
                 let name = format!("{}.{}", r#struct.name, field.name);
-                let Value::Function(function) =
-                    self.compile_function(field.default_id, &name, &body, true)
-                else {
-                    unreachable!("compile_function returns a function")
-                };
+                let function = self.compile_function(field.default_id, &name, &body, true);
                 r#struct.set_default(index, ObjClosure::new(function));
             }
         }
@@ -820,7 +816,7 @@ impl<'a> CodeGenerator<'a> {
         body: &[Stmt],
         location: SourceLocation,
     ) {
-        let function_value = self.compile_function(id, name, body, true);
+        let function_value = Value::Function(self.compile_function(id, name, body, true));
 
         // Wrap the function in a closure.
         let const_index = self.current_chunk().add_constant(function_value);
@@ -837,7 +833,7 @@ impl<'a> CodeGenerator<'a> {
         name: &str,
         body: &[Stmt],
         tail_calls: bool,
-    ) -> Value {
+    ) -> Rc<ObjFunction> {
         self.functions.push(FunctionCompiler::new(
             &format!("function_{}", name),
             self.symbols.clone(),
@@ -885,13 +881,15 @@ impl<'a> CodeGenerator<'a> {
             .pop()
             .expect("this function pushed a function compiler above");
         let arity = resolutions.function(id).params.len();
-        Value::new_function(
-            name.to_string(),
-            arity as u8,
-            resolutions.function(id).is_generator,
-            resolutions.function(id).ignores_extra_args,
-            compiler.chunk,
-        )
+        let mut chunk = compiler.chunk;
+        chunk.decode();
+        Rc::new(ObjFunction {
+            name: name.to_string(),
+            arity: arity as u8,
+            chunk: Rc::new(chunk),
+            is_generator: resolutions.function(id).is_generator,
+            ignores_extra_args: resolutions.function(id).ignores_extra_args,
+        })
     }
 
     /// Stores the value on top of the stack into `id`'s target without
