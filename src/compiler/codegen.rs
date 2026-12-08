@@ -6,7 +6,7 @@ use crate::common::method_registry::BUILTIN_TYPE_NAMES;
 /// Code generator for the multi-pass compiler
 /// Generates bytecode from AST using the semantic pass's resolutions
 use crate::common::opcodes::OpCode;
-use crate::common::{Chunk, ObjClosure, ObjString, SourceLocation, Value};
+use crate::common::{Chunk, ObjClosure, ObjFunction, ObjString, SourceLocation, Value};
 use crate::compiler::ast::{
     BinaryOp, Binding, Expr, IfExprElse, MatchArm, MatchArmBody, MatchPattern, NodeId, PathStep,
     Pattern, Stmt, UnaryOp,
@@ -66,6 +66,8 @@ struct FunctionCompiler {
     loop_contexts: Vec<LoopContext>,
     /// Number of try bodies enclosing the code being generated.
     try_depth: u32,
+    /// False for a test body, so its frame stays in failure traces.
+    tail_calls: bool,
     reported_overflows: HashSet<&'static str>,
     constant_keys: HashMap<ConstantKey, u32>,
     /// Operand-stack height, tracked by applying each emitted opcode's
@@ -90,6 +92,7 @@ impl FunctionCompiler {
             scope_depth: 0,
             loop_contexts: Vec::new(),
             try_depth: 0,
+            tail_calls: true,
             reported_overflows: HashSet::new(),
             constant_keys: HashMap::new(),
             stack_height: 0,
@@ -264,6 +267,13 @@ impl<'a> CodeGenerator<'a> {
             }
         }
 
+        for stmt in statements {
+            if let Stmt::Test { name, body, id, .. } = stmt {
+                let function = self.compile_function(*id, &format!("test {}", name), body, false);
+                self.functions[0].chunk.tests.push((name.clone(), function));
+            }
+        }
+
         // Field defaults only see module globals, so they are closures with
         // no upvalues, attached to their struct at compile time.
         for (r#struct, fields) in structs {
@@ -272,11 +282,7 @@ impl<'a> CodeGenerator<'a> {
                     continue;
                 };
                 let name = format!("{}.{}", r#struct.name, field.name);
-                let Value::Function(function) =
-                    self.compile_function(field.default_id, &name, &body)
-                else {
-                    unreachable!("compile_function returns a function")
-                };
+                let function = self.compile_function(field.default_id, &name, &body, true);
                 r#struct.set_default(index, ObjClosure::new(function));
             }
         }
@@ -810,7 +816,7 @@ impl<'a> CodeGenerator<'a> {
         body: &[Stmt],
         location: SourceLocation,
     ) {
-        let function_value = self.compile_function(id, name, body);
+        let function_value = Value::Function(self.compile_function(id, name, body, true));
 
         // Wrap the function in a closure.
         let const_index = self.current_chunk().add_constant(function_value);
@@ -821,12 +827,19 @@ impl<'a> CodeGenerator<'a> {
     }
 
     #[allow(clippy::expect_used)]
-    fn compile_function(&mut self, id: NodeId, name: &str, body: &[Stmt]) -> Value {
+    fn compile_function(
+        &mut self,
+        id: NodeId,
+        name: &str,
+        body: &[Stmt],
+        tail_calls: bool,
+    ) -> Rc<ObjFunction> {
         self.functions.push(FunctionCompiler::new(
             &format!("function_{}", name),
             self.symbols.clone(),
             self.file.clone(),
         ));
+        self.current().tail_calls = tail_calls;
 
         // Enter function scope
         self.current().scope_depth += 1;
@@ -868,13 +881,15 @@ impl<'a> CodeGenerator<'a> {
             .pop()
             .expect("this function pushed a function compiler above");
         let arity = resolutions.function(id).params.len();
-        Value::new_function(
-            name.to_string(),
-            arity as u8,
-            resolutions.function(id).is_generator,
-            resolutions.function(id).ignores_extra_args,
-            compiler.chunk,
-        )
+        let mut chunk = compiler.chunk;
+        chunk.decode();
+        Rc::new(ObjFunction {
+            name: name.to_string(),
+            arity: arity as u8,
+            chunk: Rc::new(chunk),
+            is_generator: resolutions.function(id).is_generator,
+            ignores_extra_args: resolutions.function(id).ignores_extra_args,
+        })
     }
 
     /// Stores the value on top of the stack into `id`'s target without
@@ -1157,23 +1172,31 @@ impl<'a> CodeGenerator<'a> {
                 id,
                 location,
                 ..
-            } if tail && in_function && self.current().try_depth == 0 => match callee.as_ref() {
-                Expr::GetField {
-                    object,
-                    field,
-                    optional: false,
-                    ..
-                } => self.generate_method_call_expr(
-                    *id,
-                    object,
-                    field,
-                    arguments,
-                    OpCode::TailInvoke,
-                    *location,
-                ),
-                Expr::GetField { .. } => self.generate_expr(expr),
-                _ => self.generate_call_expr(*id, callee, arguments, OpCode::TailCall, *location),
-            },
+            } if tail
+                && in_function
+                && self.current().tail_calls
+                && self.current().try_depth == 0 =>
+            {
+                match callee.as_ref() {
+                    Expr::GetField {
+                        object,
+                        field,
+                        optional: false,
+                        ..
+                    } => self.generate_method_call_expr(
+                        *id,
+                        object,
+                        field,
+                        arguments,
+                        OpCode::TailInvoke,
+                        *location,
+                    ),
+                    Expr::GetField { .. } => self.generate_expr(expr),
+                    _ => {
+                        self.generate_call_expr(*id, callee, arguments, OpCode::TailCall, *location)
+                    }
+                }
+            }
             Expr::Conditional {
                 condition,
                 then_expr,

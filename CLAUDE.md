@@ -166,6 +166,7 @@ cargo run -- --semantic-tokens script.n  # Print the names the analyzer resolves
 cargo run -- fmt path...         # Format .n files in place, recursing into directories
 cargo run -- fmt --check path... # Print files that would change, exit 1 if any
 cargo run -- fmt -               # Format stdin, write to stdout
+cargo run -- test path...       # Run the `test` declarations of files and directories
 cargo run -- --version          # Print the version (also -V)
 cargo run                       # Start REPL
 ```
@@ -173,6 +174,14 @@ cargo run                       # Start REPL
 `--semantic-tokens` prints one JSON array of `{line, column, length, type, modifiers}` for the names the analyzer
 resolves in the entry, exiting 0 even when the file has semantic errors; it prints nothing and exits 65 when the
 entry does not parse or an import fails to compile.
+
+`neon test` (`test_command`, `src/main.rs`) walks directories for `*.n` in name order and gives each file a fresh
+VM. Codegen compiles each `test` body to a function named `test <name>`, kept in declaration order on the entry
+chunk's `Chunk.tests` (not bound to any name; a normal run never calls them). `VirtualMachine::load_tests` runs the
+imports and top level once and returns the names; `run_test(index)` then runs one over the globals left behind, and
+after a failure drops the frames, handlers and open upvalues so the next test starts clean. A test fails on a
+runtime error or `exit`. A top-level failure prints the file and error and runs no tests. Exit codes: 74 (unreadable
+file) over 66 (missing path, before anything runs) over 65 (compile error) over 1 (a failure); 64 for no paths.
 
 The REPL drives `VirtualMachine::interpret_line`/`interpret_line_in` (the latter takes the
 directory imports resolve from; the CLI passes the current directory) and `Compiler::compile_entry`,
@@ -285,7 +294,7 @@ enforces these edges in `cargo test`.
 - The running frame's `ip` and chunk live in `VirtualMachine.ip`/`chunk`; `CallFrame.ip` is only current for the
   frames below the top (`push_frame`/`pop_frame` save and restore it)
 - `TailCall`/`TailInvoke` reuse the running frame for a call in tail position (codegen emits them there), so tail
-  recursion isn't bounded by `MAX_FRAMES` (except in a `try` body, where codegen emits plain calls); the replaced frame vanishes from runtime-error traces
+  recursion isn't bounded by `MAX_FRAMES` (except in a `try` body or a `test` body, where codegen emits plain calls); the replaced frame vanishes from runtime-error traces
 - Separate builtin values storage (e.g., `args`)
 - `exit(code)` is not a runtime error: the native sets `VirtualMachine.exit_code` through
   `NativeContext::request_exit` and returns an error to unwind. `catch_error` never hands it to a handler, `run_script`

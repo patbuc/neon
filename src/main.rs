@@ -4,6 +4,7 @@ use std::process::exit;
 
 use std::fs::{self, File};
 use std::path::Path;
+use std::time::Instant;
 use std::{env, io};
 
 use neon::compiler::module_graph::EntryLocation;
@@ -65,6 +66,9 @@ fn main() {
             }
             "fmt" => {
                 fmt_command(&args[2..]);
+            }
+            "test" => {
+                test_command(&args[2..]);
             }
             _ => {
                 let file_path = &args[1];
@@ -372,6 +376,123 @@ fn fmt_command(args: &[String]) {
     }
 }
 
+#[allow(clippy::print_stdout, clippy::print_stderr)]
+fn test_command(paths: &[String]) {
+    if paths.is_empty() {
+        eprintln!("Usage: neon test <paths...>");
+        exit(64);
+    }
+
+    let mut missing = false;
+    for path in paths {
+        if !Path::new(path).exists() {
+            eprintln!("Path not found: {}", path);
+            missing = true;
+        }
+    }
+    if missing {
+        exit(66);
+    }
+
+    let mut had_io_error = false;
+    let mut files = Vec::new();
+    for path in paths {
+        if Path::new(path).is_dir() {
+            collect_n_files(Path::new(path), &mut files, &mut had_io_error);
+        } else {
+            files.push(path.clone());
+        }
+    }
+
+    let start = Instant::now();
+    let mut total = 0;
+    let mut failed = 0;
+    let mut had_compile_error = false;
+    let mut had_top_level_failure = false;
+
+    for file in &files {
+        let Some(source) = read_file_for_fmt(file) else {
+            had_io_error = true;
+            continue;
+        };
+        let mut vm = VirtualMachine::new();
+        let names = match vm.load_tests(Path::new(file), source) {
+            Ok(names) => names,
+            Err(InterpretResult::CompileError) => {
+                eprintln!("{}", vm.get_formatted_errors(file));
+                had_compile_error = true;
+                continue;
+            }
+            Err(InterpretResult::Exit(code)) => {
+                println!("{}", file);
+                println!("  exit({}) called", code);
+                had_top_level_failure = true;
+                continue;
+            }
+            Err(_) => {
+                println!("{}", file);
+                if let Some(error) = vm.get_runtime_error() {
+                    print_indented(&error.report(), 2);
+                }
+                had_top_level_failure = true;
+                continue;
+            }
+        };
+        if names.is_empty() {
+            continue;
+        }
+
+        println!("{}", file);
+        for (index, name) in names.iter().enumerate() {
+            let test_start = Instant::now();
+            let result = vm.run_test(index);
+            let ms = test_start.elapsed().as_millis();
+            total += 1;
+            match result {
+                InterpretResult::Ok => println!("  ok    {} ({} ms)", name, ms),
+                InterpretResult::Exit(code) => {
+                    failed += 1;
+                    println!("  FAIL  {} ({} ms)", name, ms);
+                    println!("        exit({}) called", code);
+                }
+                _ => {
+                    failed += 1;
+                    println!("  FAIL  {} ({} ms)", name, ms);
+                    if let Some(error) = vm.get_runtime_error() {
+                        print_indented(&error.report(), 8);
+                    }
+                }
+            }
+        }
+    }
+
+    println!();
+    println!(
+        "{} tests: {} passed, {} failed ({} ms)",
+        total,
+        total - failed,
+        failed,
+        start.elapsed().as_millis()
+    );
+
+    if had_io_error {
+        exit(74);
+    }
+    if had_compile_error {
+        exit(65);
+    }
+    if failed > 0 || had_top_level_failure {
+        exit(1);
+    }
+}
+
+#[allow(clippy::print_stdout)]
+fn print_indented(text: &str, indent: usize) {
+    for line in text.lines() {
+        println!("{:indent$}{}", "", line);
+    }
+}
+
 #[allow(clippy::print_stderr)]
 fn read_file_for_fmt(path: &str) -> Option<String> {
     let mut file = match File::open(path) {
@@ -482,6 +603,7 @@ fn print_help() {
     println!("  neon -e <code> [args...]  Run a snippet");
     println!("  neon - [args...]         Run a script read from stdin");
     println!("  neon fmt [--check] <paths...>  Format .n files in place");
+    println!("  neon test <paths...>     Run the test declarations in .n files");
     println!("  neon --version, -V       Print the version");
     println!("  neon help                Show this help message");
     println!();

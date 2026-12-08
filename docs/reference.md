@@ -964,10 +964,51 @@ test "add sums two ints" {
 - The body is checked like a function body with no parameters, so compile
   errors in it are reported. A `yield` directly in the body is `E0060`.
 - A normal run never executes a test, and a test binds no name. Two tests may
-  share a name.
+  share a name. `neon test` runs them.
 - A test is allowed only at the top level of a file: inside a function or block
   it is `E0064`, and `pub test` is an error.
-- Nothing runs tests yet.
+
+#### Running tests
+
+`neon test <paths...>` runs the tests in the given files. A directory is
+walked for `*.n` files in name order.
+
+```bash
+neon test tests/ math.n
+```
+
+- Each file gets a fresh VM. Its imports and top level run once, then its
+  tests run in declaration order on that VM, so a test sees the globals the
+  top level and earlier tests left. Only the entry file's tests run, not those
+  of the modules it imports.
+- A test fails on an uncaught runtime error or throw, or if it calls `exit`.
+  Reaching the end, or `return`, passes.
+- If the top level of a file fails (a runtime error or `exit`), the file name
+  and the error are printed, none of its tests run, and the run fails.
+
+```
+math.n
+  ok    add sums two ints (0 ms)
+  FAIL  add overflows (0 ms)
+        [math.n:9:5] assertion failed
+          at test add overflows (math.n:9)
+
+2 tests: 1 passed, 1 failed (1 ms)
+```
+
+Files without tests print nothing. Exit codes:
+
+| Code | Meaning |
+|------|---------|
+| 0 | every test passed |
+| 1 | a test failed, or a file's top level failed |
+| 64 | no paths given |
+| 65 | a file did not compile |
+| 66 | a path does not exist |
+| 74 | a file or directory could not be read |
+
+A missing path (66) stops the run before any test starts. Otherwise, when
+several apply, 74 wins over 65 over 1.
 
 ## Code Examples
 

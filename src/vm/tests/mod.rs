@@ -6,3 +6,4 @@ mod repl;
 mod runtime_errors;
 #[cfg(feature = "opcode-stats")]
 mod script_coverage;
+mod test_decls;

@@ -1178,9 +1178,11 @@ impl Parser {
         }
 
         let body = self.parse_block_body()?;
+        let end_location = self.current_location();
         self.consume_statement_end("Expecting '\\n' or '\\0' at end of block.");
 
         let id = self.next_id();
+        self.end_locations.insert(id, end_location);
         Some(Stmt::Test {
             name,
             raw,
