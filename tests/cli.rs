@@ -2689,3 +2689,12 @@ fn help_lists_test_command() {
         .expect("Failed to run neon binary");
     assert!(stdout_of(&output).contains("neon test"));
 }
+
+#[test]
+fn help_lists_test_filter() {
+    let output = Command::new(env!("CARGO_BIN_EXE_neon"))
+        .arg("--help")
+        .output()
+        .expect("Failed to run neon binary");
+    assert!(stdout_of(&output).contains("--filter"));
+}

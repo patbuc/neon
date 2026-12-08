@@ -167,6 +167,7 @@ cargo run -- fmt path...         # Format .n files in place, recursing into dire
 cargo run -- fmt --check path... # Print files that would change, exit 1 if any
 cargo run -- fmt -               # Format stdin, write to stdout
 cargo run -- test path...       # Run the `test` declarations of files and directories
+cargo run -- test --filter <text> path...  # Run only the tests whose name contains the text
 cargo run -- --version          # Print the version (also -V)
 cargo run                       # Start REPL
 ```
@@ -182,7 +183,7 @@ imports and top level once and returns the names (given a filter, only the tests
 with none is not run); `run_test(index)` then runs one over the globals left behind, and
 after a failure drops the frames, handlers and open upvalues so the next test starts clean. A test fails on a
 runtime error or `exit`. A top-level failure prints the file and error and runs no tests. Exit codes: 74 (unreadable
-file) over 66 (missing path, before anything runs) over 65 (compile error) over 1 (a failure); 64 for no paths.
+file) over 66 (missing path, before anything runs) over 65 (compile error) over 1 (a failure); 64 for no paths or a `--filter` without a value.
 
 The REPL drives `VirtualMachine::interpret_line`/`interpret_line_in` (the latter takes the
 directory imports resolve from; the CLI passes the current directory) and `Compiler::compile_entry`,
