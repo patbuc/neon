@@ -172,7 +172,17 @@ impl VirtualMachine {
 
         // Globals are read relative to the bottom frame, so the test runs
         // above an empty script frame whose trace entry is dropped below.
-        self.push_frame(Self::script_closure(Chunk::new("")), -1);
+        let script_closure = Rc::new(ObjClosure {
+            function: Rc::new(ObjFunction {
+                name: "<script>".to_string(),
+                arity: 0,
+                chunk: Rc::new(Chunk::new("")),
+                is_generator: false,
+                ignores_extra_args: false,
+            }),
+            upvalues: Vec::new(),
+        });
+        self.push_frame(script_closure, -1);
         self.push(Value::Closure(Rc::clone(&closure)));
         self.push_frame(closure, self.test_base as isize);
 
@@ -208,23 +218,20 @@ impl VirtualMachine {
         self.run_script_chunk(entry)
     }
 
-    fn script_closure(chunk: Chunk) -> Rc<ObjClosure> {
-        Rc::new(ObjClosure {
-            function: Rc::new(ObjFunction {
-                name: "<script>".to_string(),
-                arity: 0,
-                chunk: Rc::new(chunk),
-                is_generator: false,
-                ignores_extra_args: false,
-            }),
-            upvalues: Vec::new(),
-        })
-    }
-
     /// Makes `chunk` the running script frame and runs it to completion.
     fn run_script_chunk(&mut self, mut chunk: Chunk) -> InterpretResult {
         chunk.decode();
-        let script_closure = Self::script_closure(chunk);
+        let script_function = Rc::new(ObjFunction {
+            name: "<script>".to_string(),
+            arity: 0,
+            chunk: Rc::new(chunk),
+            is_generator: false,
+            ignores_extra_args: false,
+        });
+        let script_closure = Rc::new(ObjClosure {
+            function: script_function,
+            upvalues: Vec::new(),
+        });
 
         // Use -1 for slot_start since the script has no function object on the stack
         self.push_frame(script_closure, -1);

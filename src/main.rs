@@ -332,7 +332,7 @@ fn fmt_command(args: &[String]) {
                 }
             }
         } else {
-            match read_source_file(file) {
+            match read_file_for_fmt(file) {
                 Some(source) => source,
                 None => {
                     had_io_error = true;
@@ -411,7 +411,7 @@ fn test_command(paths: &[String]) {
     let mut had_top_level_failure = false;
 
     for file in &files {
-        let Some(source) = read_source_file(file) else {
+        let Some(source) = read_file_for_fmt(file) else {
             had_io_error = true;
             continue;
         };
@@ -494,7 +494,7 @@ fn print_indented(text: &str, indent: usize) {
 }
 
 #[allow(clippy::print_stderr)]
-fn read_source_file(path: &str) -> Option<String> {
+fn read_file_for_fmt(path: &str) -> Option<String> {
     let mut file = match File::open(path) {
         Ok(file) => file,
         Err(err) => {
