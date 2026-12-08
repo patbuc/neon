@@ -179,11 +179,11 @@ entry does not parse or an import fails to compile.
 `neon test` (`test_command`, `src/main.rs`) walks directories for `*.n` in name order and gives each file a fresh
 VM. Codegen compiles each `test` body to a function named `test <name>`, kept in declaration order on the entry
 chunk's `Chunk.tests` (not bound to any name; a normal run never calls them). `VirtualMachine::load_tests` runs the
-imports and top level once and returns the names (given a filter, only the tests whose name contains it, and a file
-with none is not run); `run_test(index)` then runs one over the globals left behind, and
-after a failure drops the frames, handlers and open upvalues so the next test starts clean. A test fails on a
-runtime error or `exit`. A top-level failure prints the file and error and runs no tests. Exit codes: 74 (unreadable
-file) over 66 (missing path, before anything runs) over 65 (compile error) over 1 (a failure); 64 for no paths or a `--filter` without a value.
+imports and top level once and returns the names (given a filter, only the tests whose name contains it, and a file with
+none is not run); `run_test(index)` then runs one over the globals left behind, and after a failure drops the frames,
+handlers and open upvalues so the next test starts clean. A test fails on a runtime error or `exit`. A top-level failure
+prints the file and error and runs no tests. Exit codes: 74 (unreadable file) over 66 (missing path, before anything
+runs) over 65 (compile error) over 1 (a failure); 64 for no paths or a `--filter` without a value.
 
 The REPL drives `VirtualMachine::interpret_line`/`interpret_line_in` (the latter takes the
 directory imports resolve from; the CLI passes the current directory) and `Compiler::compile_entry`,
