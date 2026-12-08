@@ -68,6 +68,7 @@ pub(crate) enum TokenType {
     Fn,
     If,
     Impl,
+    Test,
     Use,
     Pub,
     Match,

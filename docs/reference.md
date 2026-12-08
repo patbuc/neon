@@ -946,6 +946,29 @@ print(math.square(5))     // 25
 exports a struct, an enum and a variable, and imports a module under an alias.
 Run it with `cargo run -- examples/modules/main.n`.
 
+### Tests
+
+A top-level `test "name" { ... }` declares a test:
+
+```neon
+fn add(a, b) {
+    return a + b
+}
+
+test "add sums two ints" {
+    assert(add(1, 2) == 3)
+}
+```
+
+- `test` is a reserved word. The name must be a string literal.
+- The body is checked like a function body with no parameters, so compile
+  errors in it are reported. A `yield` directly in the body is `E0060`.
+- A normal run never executes a test, and a test binds no name. Two tests may
+  share a name.
+- A test is allowed only at the top level of a file: inside a function or block
+  it is `E0064`, and `pub test` is an error.
+- Nothing runs tests yet.
+
 ## Code Examples
 
 ### Working with Arrays

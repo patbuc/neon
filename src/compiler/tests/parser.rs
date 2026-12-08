@@ -793,6 +793,41 @@ fn test_parse_impl_on_qualified_name() {
 }
 
 #[test]
+fn test_parse_test_declaration() {
+    let stmts = Parser::new("test \"adds\" {\n    print(1)\n}\n")
+        .parse()
+        .unwrap();
+    assert_eq!(stmts.len(), 1);
+    match &stmts[0] {
+        Stmt::Test { name, body, .. } => {
+            assert_eq!(name, "adds");
+            assert_eq!(body.len(), 1);
+        }
+        _ => panic!("Expected Test statement"),
+    }
+}
+
+#[test]
+fn test_parse_test_name_must_be_string_literal() {
+    assert!(Parser::new("test foo { }\n").parse().is_err());
+    assert!(
+        Parser::new("val n = \"a\"\ntest \"x${n}\" { }\n")
+            .parse()
+            .is_err()
+    );
+}
+
+#[test]
+fn test_parse_pub_test_is_rejected() {
+    assert!(Parser::new("pub test \"t\" { }\n").parse().is_err());
+}
+
+#[test]
+fn test_parse_test_is_not_an_identifier() {
+    assert!(Parser::new("val test = 1\n").parse().is_err());
+}
+
+#[test]
 fn test_parse_while_loop() {
     let program = r#"
         var i = 0

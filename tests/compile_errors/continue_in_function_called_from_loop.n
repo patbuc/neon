@@ -1,9 +1,9 @@
 // Expected compile error: 4:13 E0026 Cannot use 'continue' outside of a loop
 
-        fn test() {
+        fn check() {
             continue
         }
         while (true) {
-            test()
+            check()
         }
         

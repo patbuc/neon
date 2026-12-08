@@ -1,0 +1,6 @@
+// Expected compile error: 4:10 E0064 'test' declarations are only allowed at the top level
+
+if true {
+    test "inner" {
+    }
+}

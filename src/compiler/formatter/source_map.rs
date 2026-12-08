@@ -304,7 +304,8 @@ impl SourceMap {
             }
             Stmt::Struct { location, .. }
             | Stmt::Enum { location, .. }
-            | Stmt::Impl { location, .. } => self.braces_after(location).1,
+            | Stmt::Impl { location, .. }
+            | Stmt::Test { location, .. } => self.braces_after(location).1,
             Stmt::Expression { expr, .. } => self.last_token(expr),
             Stmt::Block { location, .. } => self.partner(self.at(location)),
             Stmt::If {
@@ -345,6 +346,7 @@ fn stmt_location(stmt: &Stmt) -> &SourceLocation {
         | Stmt::Struct { location, .. }
         | Stmt::Enum { location, .. }
         | Stmt::Impl { location, .. }
+        | Stmt::Test { location, .. }
         | Stmt::Expression { location, .. }
         | Stmt::Block { location, .. }
         | Stmt::If { location, .. }

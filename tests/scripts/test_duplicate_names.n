@@ -1,0 +1,12 @@
+// Expected:
+// ok
+
+test "same" {
+    val a = 1
+}
+
+test "same" {
+    val b = 2
+}
+
+print("ok")

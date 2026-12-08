@@ -1,9 +1,9 @@
 // Expected compile error: 4:13 E0026 Cannot use 'break' outside of a loop
 
-        fn test() {
+        fn check() {
             break
         }
         while (true) {
-            test()
+            check()
         }
         

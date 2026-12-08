@@ -1,0 +1,4 @@
+// Expected compile error: 3:6 E0005 Expect a string literal after 'test'.
+
+test name {
+}

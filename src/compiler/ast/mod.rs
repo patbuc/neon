@@ -552,6 +552,15 @@ pub enum Stmt {
         methods: Vec<Stmt>,
         location: SourceLocation,
     },
+    /// `test "name" { body }`: a top-level function body with no parameters
+    /// that binds no name. `raw` is the name as written.
+    Test {
+        name: String,
+        raw: String,
+        body: Vec<Stmt>,
+        id: NodeId,
+        location: SourceLocation,
+    },
     Expression {
         expr: Expr,
         location: SourceLocation,

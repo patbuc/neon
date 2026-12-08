@@ -1,0 +1,17 @@
+// Expected compile error: 5:11 E0013 Undefined variable 'missing'
+test "forward" {
+    val p = Point(helper(1), 2)
+    print(p.x + p.y + limit)
+    print(missing)
+}
+
+fn helper(n) {
+    n + 1
+}
+
+struct Point {
+    val x
+    val y
+}
+
+val limit = 3

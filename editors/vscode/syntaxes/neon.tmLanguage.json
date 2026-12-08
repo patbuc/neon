@@ -58,7 +58,7 @@
     },
     "keywords-storage": {
       "patterns": [
-        { "match": "\\b(fn|struct|enum|impl|val|var)\\b", "name": "storage.type.neon" },
+        { "match": "\\b(fn|struct|enum|impl|test|val|var)\\b", "name": "storage.type.neon" },
         { "match": "\\b(pub)\\b", "name": "storage.modifier.neon" },
         { "include": "#keywords-import" }
       ]
@@ -95,7 +95,7 @@
         { "include": "#comments" },
         { "include": "#self" },
         {
-          "match": "(?<=[(,])\\s*(?!(?:break|catch|continue|else|enum|false|fn|for|if|impl|in|match|nil|pub|return|struct|throw|true|try|use|val|var|while|yield)\\b)([A-Za-z_][A-Za-z0-9_]*)\\b",
+          "match": "(?<=[(,])\\s*(?!(?:break|catch|continue|else|enum|false|fn|for|if|impl|in|match|nil|pub|return|struct|test|throw|true|try|use|val|var|while|yield)\\b)([A-Za-z_][A-Za-z0-9_]*)\\b",
           "captures": { "1": { "name": "variable.parameter.neon" } }
         },
         { "include": "#parens" },
@@ -159,30 +159,30 @@
       "patterns": [
         { "match": "\\b([A-Z][A-Za-z0-9_]*)(?=\\s*\\()", "name": "entity.name.type.neon" },
         {
-          "match": "\\b(?!(?:break|catch|continue|else|enum|false|fn|for|if|impl|in|match|nil|pub|return|struct|throw|true|try|use|val|var|while|yield)\\b)([a-z_][A-Za-z0-9_]*)(?=\\s*\\()",
+          "match": "\\b(?!(?:break|catch|continue|else|enum|false|fn|for|if|impl|in|match|nil|pub|return|struct|test|throw|true|try|use|val|var|while|yield)\\b)([a-z_][A-Za-z0-9_]*)(?=\\s*\\()",
           "name": "entity.name.function.neon"
         },
         {
-          "match": "\\b(?!(?:break|catch|continue|else|enum|false|fn|for|if|impl|in|match|nil|pub|return|struct|throw|true|try|use|val|var|while|yield)\\b)([a-z_][A-Za-z0-9_]*)(?=\\s*\\{\\s*(?:(?:[A-Za-z_][A-Za-z0-9_]*|\\(\\s*[A-Za-z_][A-Za-z0-9_]*(?:\\s*,\\s*[A-Za-z_][A-Za-z0-9_]*)*\\s*\\))(?:\\s*,\\s*(?:[A-Za-z_][A-Za-z0-9_]*|\\(\\s*[A-Za-z_][A-Za-z0-9_]*(?:\\s*,\\s*[A-Za-z_][A-Za-z0-9_]*)*\\s*\\)))*\\s*->|[^}]*\\bit\\b))",
+          "match": "\\b(?!(?:break|catch|continue|else|enum|false|fn|for|if|impl|in|match|nil|pub|return|struct|test|throw|true|try|use|val|var|while|yield)\\b)([a-z_][A-Za-z0-9_]*)(?=\\s*\\{\\s*(?:(?:[A-Za-z_][A-Za-z0-9_]*|\\(\\s*[A-Za-z_][A-Za-z0-9_]*(?:\\s*,\\s*[A-Za-z_][A-Za-z0-9_]*)*\\s*\\))(?:\\s*,\\s*(?:[A-Za-z_][A-Za-z0-9_]*|\\(\\s*[A-Za-z_][A-Za-z0-9_]*(?:\\s*,\\s*[A-Za-z_][A-Za-z0-9_]*)*\\s*\\)))*\\s*->|[^}]*\\bit\\b))",
           "name": "entity.name.function.neon"
         }
       ]
     },
     "named-argument": {
-      "match": "\\b(?!(?:break|catch|continue|else|enum|false|fn|for|if|impl|in|match|nil|pub|return|struct|throw|true|try|use|val|var|while|yield)\\b)([a-z_][A-Za-z0-9_]*)(?=:\\s)",
+      "match": "\\b(?!(?:break|catch|continue|else|enum|false|fn|for|if|impl|in|match|nil|pub|return|struct|test|throw|true|try|use|val|var|while|yield)\\b)([a-z_][A-Za-z0-9_]*)(?=:\\s)",
       "name": "variable.parameter.neon"
     },
     "block-parameters": {
       "patterns": [
         {
-          "match": "\\b(?!(?:break|catch|continue|else|enum|false|fn|for|if|impl|in|match|nil|pub|return|struct|throw|true|try|use|val|var|while|yield)\\b)([A-Za-z_][A-Za-z0-9_]*)(?=(?:\\s*,\\s*(?:[A-Za-z_][A-Za-z0-9_]*|\\(\\s*[A-Za-z_][A-Za-z0-9_]*(?:\\s*,\\s*[A-Za-z_][A-Za-z0-9_]*)*\\s*\\)))*\\s*->)",
+          "match": "\\b(?!(?:break|catch|continue|else|enum|false|fn|for|if|impl|in|match|nil|pub|return|struct|test|throw|true|try|use|val|var|while|yield)\\b)([A-Za-z_][A-Za-z0-9_]*)(?=(?:\\s*,\\s*(?:[A-Za-z_][A-Za-z0-9_]*|\\(\\s*[A-Za-z_][A-Za-z0-9_]*(?:\\s*,\\s*[A-Za-z_][A-Za-z0-9_]*)*\\s*\\)))*\\s*->)",
           "name": "variable.parameter.neon"
         },
         {
           "begin": "(?<=[{,])\\s*\\((?=\\s*[A-Za-z_][A-Za-z0-9_]*(?:\\s*,\\s*[A-Za-z_][A-Za-z0-9_]*)*\\s*\\)(?:\\s*,\\s*(?:[A-Za-z_][A-Za-z0-9_]*|\\(\\s*[A-Za-z_][A-Za-z0-9_]*(?:\\s*,\\s*[A-Za-z_][A-Za-z0-9_]*)*\\s*\\)))*\\s*->)",
           "end": "\\)",
           "patterns": [
-            { "match": "\\b(?!(?:break|catch|continue|else|enum|false|fn|for|if|impl|in|match|nil|pub|return|struct|throw|true|try|use|val|var|while|yield)\\b)[A-Za-z_][A-Za-z0-9_]*", "name": "variable.parameter.neon" },
+            { "match": "\\b(?!(?:break|catch|continue|else|enum|false|fn|for|if|impl|in|match|nil|pub|return|struct|test|throw|true|try|use|val|var|while|yield)\\b)[A-Za-z_][A-Za-z0-9_]*", "name": "variable.parameter.neon" },
             { "include": "#punctuation" }
           ]
         }
@@ -218,7 +218,7 @@
       }
     },
     "member-access": {
-      "match": "(?:(\\?\\.)|(?<!\\.)(\\.))(?!\\.)\\s*(?!(?:break|catch|continue|else|enum|false|fn|for|if|impl|in|match|nil|pub|return|struct|throw|true|try|use|val|var|while|yield)\\b)([a-z_][A-Za-z0-9_]*)\\b(?!\\s*\\()(?!\\s*\\{\\s*(?:(?:[A-Za-z_][A-Za-z0-9_]*|\\(\\s*[A-Za-z_][A-Za-z0-9_]*(?:\\s*,\\s*[A-Za-z_][A-Za-z0-9_]*)*\\s*\\))(?:\\s*,\\s*(?:[A-Za-z_][A-Za-z0-9_]*|\\(\\s*[A-Za-z_][A-Za-z0-9_]*(?:\\s*,\\s*[A-Za-z_][A-Za-z0-9_]*)*\\s*\\)))*\\s*->|[^}]*\\bit\\b))",
+      "match": "(?:(\\?\\.)|(?<!\\.)(\\.))(?!\\.)\\s*(?!(?:break|catch|continue|else|enum|false|fn|for|if|impl|in|match|nil|pub|return|struct|test|throw|true|try|use|val|var|while|yield)\\b)([a-z_][A-Za-z0-9_]*)\\b(?!\\s*\\()(?!\\s*\\{\\s*(?:(?:[A-Za-z_][A-Za-z0-9_]*|\\(\\s*[A-Za-z_][A-Za-z0-9_]*(?:\\s*,\\s*[A-Za-z_][A-Za-z0-9_]*)*\\s*\\))(?:\\s*,\\s*(?:[A-Za-z_][A-Za-z0-9_]*|\\(\\s*[A-Za-z_][A-Za-z0-9_]*(?:\\s*,\\s*[A-Za-z_][A-Za-z0-9_]*)*\\s*\\)))*\\s*->|[^}]*\\bit\\b))",
       "captures": {
         "1": { "name": "keyword.operator.optional-chaining.neon" },
         "2": { "name": "punctuation.accessor.neon" },

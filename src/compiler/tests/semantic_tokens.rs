@@ -494,3 +494,27 @@ fn types_catch_binding() {
         );
     }
 }
+
+#[test]
+fn types_names_in_test_bodies() {
+    let source = "test \"adds\" {\n    val a = 1\n    fn inner(p) { p + a }\n    print(inner(helper(a)))\n    print(Pt(1))\n}\nfn helper(x) { x }\nstruct Pt {\n    val x\n}\n";
+
+    let found = tokens(source);
+
+    for expected in [
+        "2:9 1 variable [declaration, readonly]",
+        "3:8 5 function [declaration]",
+        "3:14 1 parameter [declaration]",
+        "4:11 5 function []",
+        "5:11 2 struct []",
+    ] {
+        assert!(
+            found.contains(&expected.to_string()),
+            "{expected} not in {found:?}"
+        );
+    }
+    assert!(
+        found.iter().all(|token| !token.starts_with("1:")),
+        "{found:?}"
+    );
+}

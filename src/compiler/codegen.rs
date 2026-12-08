@@ -1473,6 +1473,7 @@ impl<'a> CodeGenerator<'a> {
                 // Struct was already defined, nothing to do here
             }
             Stmt::Enum { .. } => {}
+            Stmt::Test { .. } => {}
             Stmt::Impl { .. } => {
                 // Methods were already compiled and registered in generate()'s pre-pass.
             }
