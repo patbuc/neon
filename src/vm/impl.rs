@@ -410,16 +410,22 @@ impl VirtualMachine {
             self.pop_frame();
         }
         self.stack.truncate(handler.stack_height);
-        let caught = match error.thrown {
+        let caught = Self::caught_value(error);
+        self.push(caught);
+        self.ip = handler.catch_ip;
+        Ok(())
+    }
+
+    /// The value a handler binds for `error`: what was thrown, or an `Error`
+    /// carrying a runtime error.
+    pub(in crate::vm) fn caught_value(error: RuntimeError) -> Value {
+        match error.thrown {
             Some(thrown) => thrown,
             None => Value::Error(Rc::new(ObjError {
                 message: error.message.clone(),
                 thrown_at: OnceCell::from(error),
             })),
-        };
-        self.push(caught);
-        self.ip = handler.catch_ip;
-        Ok(())
+        }
     }
 
     #[inline(always)]
