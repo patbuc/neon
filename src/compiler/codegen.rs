@@ -1735,7 +1735,12 @@ impl<'a> CodeGenerator<'a> {
             );
             return;
         }
-        self.generate_native_call_expr(index, arguments, message.as_deref(), call_op, location);
+        match message {
+            Some(text) => {
+                self.generate_assert_call_expr(index, arguments, &text, call_op, location)
+            }
+            None => self.generate_native_call_expr(index, arguments, call_op, location),
+        }
     }
 
     /// The comparison `assert(a < b)` / `assert(a < b, message)` tests, looking
@@ -1905,22 +1910,34 @@ impl<'a> CodeGenerator<'a> {
         &mut self,
         index: usize,
         arguments: &[Expr],
-        message: Option<&str>,
         call_op: OpCode,
         location: SourceLocation,
     ) {
         let label = crate::common::method_registry::native_label(index);
-        let count = arguments.len() + usize::from(message.is_some());
-        self.push_native_callable_by_index(label, index, count as u8, location);
+        self.push_native_callable_by_index(label, index, arguments.len() as u8, location);
 
         for arg in arguments {
             self.generate_expr(arg);
         }
-        if let Some(message) = message {
-            self.emit_constant(string!(message), location);
-        }
 
-        self.emit_call(call_op, count as u8, location);
+        self.emit_call(call_op, arguments.len() as u8, location);
+    }
+
+    fn generate_assert_call_expr(
+        &mut self,
+        index: usize,
+        arguments: &[Expr],
+        message: &str,
+        call_op: OpCode,
+        location: SourceLocation,
+    ) {
+        let label = crate::common::method_registry::native_label(index);
+        self.push_native_callable_by_index(label, index, 2, location);
+        for arg in arguments {
+            self.generate_expr(arg);
+        }
+        self.emit_constant(string!(message), location);
+        self.emit_call(call_op, 2, location);
     }
 
     fn generate_method_call_expr(
@@ -1976,9 +1993,7 @@ impl<'a> CodeGenerator<'a> {
             return;
         }
         match self.resolutions.native(id) {
-            Some(index) => {
-                self.generate_native_call_expr(index, arguments, None, OpCode::Call, location)
-            }
+            Some(index) => self.generate_native_call_expr(index, arguments, OpCode::Call, location),
             None => self.generate_instance_method_call_expr(
                 object, method, arguments, false, invoke_op, location,
             ),
