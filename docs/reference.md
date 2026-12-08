@@ -994,6 +994,12 @@ neon test --filter add math.n
   Reaching the end, or `return`, passes.
 - If the top level of a file fails (a runtime error or `exit`), the file name
   and the error are printed, none of its tests run, and the run fails.
+- While a test body runs, what it sends to `print` and `write` is held back.
+  A passing test's output is dropped. A failing test's output (after a
+  runtime error or `exit`) is shown after its error under an `--- output ---`
+  line, indented like the error. The line is left out when the test printed
+  nothing. `write` output is shown as written. Top-level output and `eprint`
+  are not held back, and a normal run is unchanged.
 
 ```
 math.n
@@ -1001,8 +1007,13 @@ math.n
   FAIL  add overflows (0 ms)
         [math.n:9:5] assertion failed
           at test add overflows (math.n:9)
+  FAIL  add rejects strings (1 ms)
+        [math.n:12:11] assertion failed
+          at test add rejects strings (math.n:12)
+        --- output ---
+        trying add(1, "x")
 
-2 tests: 1 passed, 1 failed (1 ms)
+3 tests: 1 passed, 2 failed (1 ms)
 ```
 
 Files without tests print nothing. With `--filter`, a file with a matching
