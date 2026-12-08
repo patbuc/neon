@@ -1,0 +1,19 @@
+// Expected:
+// 3
+
+test "forward" {
+    val p = Point(helper(1), 2)
+    print(p.x + p.y + limit)
+}
+
+fn helper(n) {
+    n + 1
+}
+
+struct Point {
+    val x
+    val y
+}
+
+val limit = 3
+print(3)

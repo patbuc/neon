@@ -1,0 +1,5 @@
+// Expected compile error: 4:5 E0060 'yield' outside a function
+
+test "yields" {
+    yield 1
+}
