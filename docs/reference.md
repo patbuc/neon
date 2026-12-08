@@ -1005,11 +1005,12 @@ neon test --filter add math.n
 math.n
   ok    add sums two ints (0 ms)
   FAIL  add overflows (0 ms)
-        [math.n:9:5] assertion failed
+        [math.n:9:11] assertion failed: add(2, 2) == 5 (left: 4, right: 5)
           at test add overflows (math.n:9)
-  FAIL  add rejects strings (1 ms)
-        [math.n:12:11] assertion failed
-          at test add rejects strings (math.n:12)
+  FAIL  add rejects strings (0 ms)
+        [math.n:2:14] Operands must be two numbers or two strings
+          at add (math.n:2)
+          at test add rejects strings (math.n:13)
         --- output ---
         trying add(1, "x")
 
@@ -1171,7 +1172,7 @@ shadows them, same as any other name. Math, files, standard input and priority q
 - `write(value, ...)` - Like `print`, but with no trailing newline (variadic)
 - `eprint(value, ...)` - Like `print`, but to stderr; does nothing in the browser build (variadic)
 - `exit()` / `exit(code)` - Ends the program with `code`, an Int from 0 to 255 (default 0); anything else is a runtime error. Output so far is flushed. It is not an error: `catch` does not see it and no later code runs, in the entry or in modules. The CLI exits with the code and the REPL ends the session with it. The browser build reports success for 0, otherwise a failure `exit code <n>` with the output so far
-- `assert(cond)` / `assert(cond, message)` - Return `nil` if `cond` is truthy, else raise an `Error` (`assertion failed`, or `message`)
+- `assert(cond)` / `assert(cond, message)` - Return `nil` if `cond` is truthy, else raise an `Error`. The message is `assertion failed: <source>`, the first argument's text as written (comments dropped, whitespace runs collapsed to one space), or `message` if given. When that argument is a top-level `==`, `!=`, `<`, `<=`, `>` or `>=`, ` (left: <value>, right: <value>)` follows, the operands shown as `print` shows them and each evaluated once, with or without `message`. A user function named `assert` replaces the native and gets none of this
 - `sleep(ms)` - Block the current thread for `ms` milliseconds
 
 The builtin modules are imported like any other module and bound to their last path segment:
