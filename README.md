@@ -49,6 +49,7 @@ cargo build --release
 cargo run -- hello.n            # run a script
 cargo run -- --check hello.n    # compile without running
 cargo run -- -e 'print(1 + 2)'  # run a snippet
+cargo run -- test hello.n       # run the file's test declarations
 cargo run                       # start the REPL
 ```
 
