@@ -1,0 +1,6 @@
+// Expected:
+// [1, 2]
+
+print(assertThrows(fn() {
+    throw [1, 2]
+}))

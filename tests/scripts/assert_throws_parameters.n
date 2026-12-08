@@ -1,0 +1,24 @@
+// Expected:
+// Error: assertThrows() expects a function with no parameters, got one with 2
+// Error: assertThrows() expects a function with no parameters, got one with 1
+// Error: assertThrows() expects a function with no parameters, got one with 1
+
+use "std/math"
+
+try {
+    assertThrows(fn(a, b) {
+        throw a
+    })
+} catch (e) {
+    print(e)
+}
+try {
+    assertThrows { throw it }
+} catch (e) {
+    print(e)
+}
+try {
+    assertThrows(math.abs)
+} catch (e) {
+    print(e)
+}

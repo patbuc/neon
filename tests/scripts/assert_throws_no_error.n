@@ -1,0 +1,10 @@
+// Expected:
+// Error: assertion failed: expected an error
+
+try {
+    assertThrows(fn() {
+        1
+    })
+} catch (e) {
+    print(e)
+}
