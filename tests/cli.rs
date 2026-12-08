@@ -2535,6 +2535,113 @@ fn test_command_without_paths_prints_usage_and_exits_64() {
     assert!(String::from_utf8_lossy(&output.stderr).contains("Usage: neon test"));
 }
 
+const FILTER_FILE: &str = "test \"adds one\" {\n}\ntest \"adds two\" {\n}\ntest \"Other\" {\n}\n";
+
+#[test]
+fn test_command_filter_runs_only_matching_tests() {
+    let output = neon_test(&[("a.n", FILTER_FILE)], &["--filter", "adds", "a.n"]);
+    let stdout = stdout_of(&output);
+    assert!(stdout.contains("  ok    adds one ("), "{stdout}");
+    assert!(stdout.contains("  ok    adds two ("), "{stdout}");
+    assert!(!stdout.contains("Other"), "{stdout}");
+}
+
+#[test]
+fn test_command_filter_runs_the_matched_body_over_top_level_state() {
+    let source =
+        "var x = 1\ntest \"first\" {\n  assert(false)\n}\ntest \"second\" {\n  assert(x == 1)\n}\n";
+    let output = neon_test(&[("a.n", source)], &["--filter", "second", "a.n"]);
+    let stdout = stdout_of(&output);
+    assert!(stdout.contains("  ok    second ("), "{stdout}");
+    assert!(!stdout.contains("first"), "{stdout}");
+    assert!(stdout.contains("1 tests: 1 passed, 0 failed"), "{stdout}");
+    assert_eq!(Some(0), output.status.code(), "{stdout}");
+}
+
+#[test]
+fn test_command_filter_is_case_sensitive() {
+    let output = neon_test(&[("a.n", FILTER_FILE)], &["--filter", "other", "a.n"]);
+    let stdout = stdout_of(&output);
+    assert!(!stdout.contains("Other"), "{stdout}");
+    assert!(stdout.contains("0 tests"), "{stdout}");
+}
+
+#[test]
+fn test_command_filter_leaves_unmatched_tests_out_of_the_counts() {
+    let output = neon_test(&[("a.n", PASS_AND_FAIL)], &["--filter", "adds", "a.n"]);
+    let stdout = stdout_of(&output);
+    assert!(!stdout.contains("breaks"), "{stdout}");
+    assert!(stdout.contains("1 tests: 1 passed, 0 failed"), "{stdout}");
+    assert_eq!(Some(0), output.status.code(), "{stdout}");
+}
+
+#[test]
+fn test_command_filter_skips_a_file_without_a_match() {
+    let skipped = "print(\"top level ran\")\nassert(false)\ntest \"nope\" {\n}\n";
+    let output = neon_test(
+        &[("a.n", skipped), ("b.n", FILTER_FILE)],
+        &["--filter", "Other", "a.n", "b.n"],
+    );
+    let stdout = stdout_of(&output);
+    assert!(stdout.starts_with("b.n\n  ok    Other ("), "{stdout}");
+    assert!(!stdout.contains("a.n"), "{stdout}");
+    assert!(!stdout.contains("top level ran"), "{stdout}");
+    assert_eq!(Some(0), output.status.code(), "{stdout}");
+}
+
+#[test]
+fn test_command_filter_still_reports_compile_errors() {
+    let output = neon_test(
+        &[("a.n", "var x = \ntest \"t\" {\n}\n")],
+        &["--filter", "zzz", "a.n"],
+    );
+    assert_eq!(Some(65), output.status.code());
+}
+
+#[test]
+fn test_command_filter_may_follow_the_paths() {
+    let output = neon_test(&[("a.n", FILTER_FILE)], &["a.n", "--filter", "two"]);
+    let stdout = stdout_of(&output);
+    assert!(stdout.contains("  ok    adds two ("), "{stdout}");
+    assert!(!stdout.contains("adds one"), "{stdout}");
+}
+
+#[test]
+fn test_command_filter_exits_zero_when_nothing_matches() {
+    let output = neon_test(&[("a.n", FILTER_FILE)], &["--filter", "zzz", "a.n"]);
+    let stdout = stdout_of(&output);
+    assert!(stdout.contains("0 tests"), "{stdout}");
+    assert_eq!(Some(0), output.status.code(), "{stdout}");
+}
+
+#[test]
+fn test_command_filter_without_a_value_prints_usage_and_exits_64() {
+    let output = neon_test(&[("a.n", FILTER_FILE)], &["a.n", "--filter"]);
+    assert_eq!(Some(64), output.status.code());
+    assert!(
+        String::from_utf8_lossy(&output.stderr)
+            .contains("Usage: neon test [--filter <text>] <paths...>")
+    );
+}
+
+#[test]
+fn test_command_filter_without_paths_prints_usage_and_exits_64() {
+    let output = neon_test(&[], &["--filter", "x"]);
+    assert_eq!(Some(64), output.status.code());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("Usage: neon test [--filter"));
+}
+
+#[test]
+fn test_command_filter_given_twice_uses_the_last() {
+    let output = neon_test(
+        &[("a.n", FILTER_FILE)],
+        &["--filter", "one", "--filter", "two", "a.n"],
+    );
+    let stdout = stdout_of(&output);
+    assert!(stdout.contains("adds two"), "{stdout}");
+    assert!(!stdout.contains("adds one"), "{stdout}");
+}
+
 #[allow(clippy::expect_used)]
 fn neon_test_with_unreadable(name: &str, files: &[(&str, &str)]) -> std::process::Output {
     let dir = unique_temp_dir(name);
@@ -2581,4 +2688,13 @@ fn help_lists_test_command() {
         .output()
         .expect("Failed to run neon binary");
     assert!(stdout_of(&output).contains("neon test"));
+}
+
+#[test]
+fn help_lists_test_filter() {
+    let output = Command::new(env!("CARGO_BIN_EXE_neon"))
+        .arg("--help")
+        .output()
+        .expect("Failed to run neon binary");
+    assert!(stdout_of(&output).contains("--filter"));
 }

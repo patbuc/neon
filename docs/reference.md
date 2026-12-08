@@ -977,6 +977,15 @@ walked for `*.n` files in name order.
 neon test tests/ math.n
 ```
 
+`neon test --filter <text> <paths...>` runs only the tests whose name
+contains the text. The match is a case-sensitive substring. The flag may
+stand before or after the paths. If it is given twice, the last one wins.
+Tests that do not match are not run, listed or counted.
+
+```bash
+neon test --filter add math.n
+```
+
 - Each file gets a fresh VM. Its imports and top level run once, then its
   tests run in declaration order on that VM, so a test sees the globals the
   top level and earlier tests left. Only the entry file's tests run, not those
@@ -996,13 +1005,17 @@ math.n
 2 tests: 1 passed, 1 failed (1 ms)
 ```
 
-Files without tests print nothing. Exit codes:
+Files without tests print nothing. With `--filter`, a file with a matching
+test still runs its imports and top level once. A file with no matching test
+prints nothing, and its imports and top level do not run. It is still
+compiled, so a compile error in it is still reported (65). When nothing
+matches, the run prints `0 tests: ...` and exits 0. Exit codes:
 
 | Code | Meaning |
 |------|---------|
 | 0 | every test passed |
 | 1 | a test failed, or a file's top level failed |
-| 64 | no paths given |
+| 64 | no paths given, or `--filter` without a value |
 | 65 | a file did not compile |
 | 66 | a path does not exist |
 | 74 | a file or directory could not be read |

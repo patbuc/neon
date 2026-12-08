@@ -21,7 +21,7 @@ impl Case {
     fn load(&self, vm: &mut VirtualMachine) -> Result<Vec<String>, InterpretResult> {
         let path = self.0.join("main.n");
         let source = fs::read_to_string(&path).expect("Failed to read main");
-        vm.load_tests(&path, source)
+        vm.load_tests(&path, source, None)
     }
 }
 
