@@ -28,3 +28,12 @@ fn call_value_wrong_arity_is_an_error_without_running_the_callee() {
         other => panic!("expected a runtime error, got {:?}", other),
     }
 }
+
+#[test]
+fn assert_throws_lets_exit_end_the_program() {
+    let mut vm = VirtualMachine::new();
+    let result =
+        vm.interpret("print(\"before\")\nassertThrows { exit(3) }\nprint(\"after\")".to_string());
+    assert_eq!(InterpretResult::Exit(3), result);
+    assert_eq!("before", vm.get_output());
+}

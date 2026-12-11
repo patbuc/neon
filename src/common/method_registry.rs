@@ -116,6 +116,14 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
     ),
     (
         "",
+        "assertThrows",
+        NativeCallable::StaticMethodWithVm {
+            function: stdlib::system_functions::native_system_assert_throws,
+            arity: 1,
+        },
+    ),
+    (
+        "",
         ASSERT_COMPARE,
         NativeCallable::StaticMethod {
             function: stdlib::system_functions::native_system_assert_compare,

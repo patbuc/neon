@@ -404,22 +404,34 @@ impl VirtualMachine {
             return Err(error);
         };
         self.handlers.pop();
-        self.close_upvalues_above(handler.stack_height);
-        while self.call_frames.len() > handler.frame_depth {
+        self.unwind_to(handler.frame_depth, handler.stack_height);
+        let caught = Self::caught_value(error);
+        self.push(caught);
+        self.ip = handler.catch_ip;
+        Ok(())
+    }
+
+    /// Closes upvalues above `stack_height`, pops frames down to `frame_depth`
+    /// and truncates the stack to `stack_height`.
+    pub(in crate::vm) fn unwind_to(&mut self, frame_depth: usize, stack_height: usize) {
+        self.close_upvalues_above(stack_height);
+        while self.call_frames.len() > frame_depth {
             self.finish_running_generator();
             self.pop_frame();
         }
-        self.stack.truncate(handler.stack_height);
-        let caught = match error.thrown {
+        self.stack.truncate(stack_height);
+    }
+
+    /// The value a handler binds for `error`: what was thrown, or an `Error`
+    /// carrying a runtime error.
+    pub(in crate::vm) fn caught_value(error: RuntimeError) -> Value {
+        match error.thrown {
             Some(thrown) => thrown,
             None => Value::Error(Rc::new(ObjError {
                 message: error.message.clone(),
                 thrown_at: OnceCell::from(error),
             })),
-        };
-        self.push(caught);
-        self.ip = handler.catch_ip;
-        Ok(())
+        }
     }
 
     #[inline(always)]

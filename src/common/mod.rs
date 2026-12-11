@@ -33,6 +33,11 @@ pub(crate) type NativeFnWithVm =
 pub(crate) trait NativeContext {
     fn call_value(&mut self, callee: Value, args: &[Value]) -> Result<Value, NativeCallError>;
 
+    /// Calls `callee` with no arguments and returns the value a `catch`
+    /// would bind if it throws or hits a runtime error, `None` if it returns.
+    /// An `exit` is passed on, not caught.
+    fn call_value_catching(&mut self, callee: Value) -> Result<Option<Value>, NativeCallError>;
+
     /// The `std/random` generator state of this VM, `None` until seeded.
     fn random_state(&mut self) -> &mut Option<u64>;
 

@@ -1,0 +1,8 @@
+// Expected:
+// Error: Operands must be two numbers or two strings
+
+fn add(a, b) = a + b
+
+print(assertThrows(fn() {
+    add(1, "x")
+}))
