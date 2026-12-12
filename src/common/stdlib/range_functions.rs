@@ -1,6 +1,7 @@
 use crate::common::NativeContext;
 use crate::common::stdlib::array_functions;
 use crate::common::stdlib::extraction_macros::extract_integer_arg;
+use crate::common::stdlib::native_loops::NativeLoop;
 use crate::common::{NativeCallError, Value, f64_fits_i64};
 use crate::extract_receiver;
 
@@ -143,12 +144,9 @@ pub fn native_range_max(args: &[Value]) -> Result<Value, String> {
     array_functions::native_array_max(&materialize(args, "max")?)
 }
 
-/// Native implementation of Range.map(fn)
-pub fn native_range_map(
-    vm: &mut dyn NativeContext,
-    args: &[Value],
-) -> Result<Value, NativeCallError> {
-    array_functions::native_array_map(vm, &materialize(args, "map")?)
+/// Starts Range.map(fn)
+pub(crate) fn start_range_map(args: &[Value]) -> Result<NativeLoop, String> {
+    array_functions::start_array_map(&materialize(args, "map")?)
 }
 
 /// Native implementation of Range.filter(fn)

@@ -205,6 +205,9 @@ pub(crate) enum Instr {
     /// A byte that is no opcode; executing it is a runtime error. Decoding
     /// stops here, since the width of what follows is unknown.
     Invalid(u8),
+    /// The only instruction of a native frame's chunk, never decoded from
+    /// bytecode: a callback returning into the native frame lands on it.
+    NativeStep,
 }
 
 impl Instr {
@@ -323,7 +326,7 @@ impl Instr {
             Instr::Throw => "Throw",
             Instr::CheckUpdateBase => "CheckUpdateBase",
             Instr::GetFieldDefault(_) => "GetFieldDefault",
-            Instr::Invalid(_) => return None,
+            Instr::Invalid(_) | Instr::NativeStep => return None,
         })
     }
 }

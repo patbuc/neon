@@ -1,0 +1,27 @@
+// Expected:
+// [<generator>, <generator>]
+// [1, 2]
+// [10, 20]
+// 1
+// 2
+
+fn gen(n) {
+    yield n
+    yield n * 10
+}
+
+val gens = [1, 2].map(gen)
+print(gens)
+print(gens.map(fn(g) {
+    g.next()
+}))
+print(gens.map(fn(g) {
+    g.next()
+}))
+
+val inner = (1..3).map(fn(n) {
+    val g = gen(n)
+    g
+})
+print(inner[0].next())
+print(inner[1].next())

@@ -1,0 +1,18 @@
+// Expected:
+// [1, 2, 3]
+// [Box(1), Box(2)]
+// [1, 2, 3]
+// [1, 2]
+
+use "std/math"
+
+struct Box {
+    val v
+}
+
+print([-1, -2, -3].map(math.abs))
+print([1, 2].map(Box))
+print((1..=3).map(math.abs))
+print([1, 2].map(fn(x) {
+    x.toString()
+}))

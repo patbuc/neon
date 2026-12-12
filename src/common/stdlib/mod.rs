@@ -12,6 +12,7 @@ pub(crate) mod generator_functions;
 pub(crate) mod json_functions;
 pub(crate) mod map_functions;
 pub(crate) mod math_functions;
+pub(crate) mod native_loops;
 pub(crate) mod number_functions;
 pub(crate) mod priority_queue_functions;
 pub(crate) mod random_functions;

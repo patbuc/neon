@@ -1,3 +1,4 @@
+use crate::common::chunk::Instr;
 use crate::common::opcodes::OpCode;
 use crate::common::{Chunk, Constants, LineInfo, Value};
 use std::rc::Rc;
@@ -27,6 +28,18 @@ impl Chunk {
 }
 
 impl Chunk {
+    /// The chunk of a native frame: a lone `NativeStep`.
+    pub(crate) fn native_step() -> Self {
+        let mut chunk = Chunk::new("<native>");
+        chunk.code.push(Instr::NativeStep);
+        chunk.instr_lines.push(None);
+        #[cfg(debug_assertions)]
+        chunk.stack_heights.push(None);
+        #[cfg(feature = "opcode-stats")]
+        chunk.instr_opcodes.push(Vec::new());
+        chunk
+    }
+
     pub(crate) fn write_op_code(&mut self, op_code: OpCode, line: u32, column: u32) {
         self.line_infos.push(LineInfo {
             ip: self.instructions.len(),

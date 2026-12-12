@@ -2,13 +2,14 @@ use crate::common::constants::{MAX_FRAMES, MAX_NATIVE_CALL_DEPTH};
 use crate::common::method_registry::NativeCallable;
 use crate::common::runtime_error::RuntimeError;
 use crate::common::stdlib::array_functions::native_array_slice;
+use crate::common::stdlib::native_loops::LoopStep;
 use crate::common::stdlib::string_functions::native_string_substring;
 use crate::common::{
     GeneratorState, MapKey, NativeCallError, NativeContext, ObjError, ObjGenerator, ObjInstance,
     ObjNativeFunction, ObjStruct, Value, compare_int_and_float, compare_ordered, f64_fits_i64,
 };
-use crate::common::{ObjClosure, Upvalue, find_method_entry};
-use crate::vm::{Handler, VirtualMachine};
+use crate::common::{NativeLoopStart, ObjClosure, Upvalue, find_method_entry};
+use crate::vm::{Handler, NativeFrame, VirtualMachine};
 use crate::{boolean, int, is_false_like, number, string};
 use indexmap::{IndexMap, IndexSet};
 use std::cell::{Cell, RefCell};
@@ -18,8 +19,9 @@ use std::rc::Rc;
 enum NativeDispatch {
     /// A native ran and its result is on the stack.
     Returned,
-    /// A generator's frame was pushed; its result will be on the stack once
-    /// it yields or returns.
+    /// A generator's or a native's frame was pushed; its result will be on
+    /// the stack once it yields or returns (or already is, for a native that
+    /// had no callback to run).
     Resumed,
     /// A callable instance field for the caller to call.
     Callable(Value),
@@ -335,7 +337,8 @@ impl VirtualMachine {
     }
 
     /// Dispatches a call: the stack must already hold `[callable, args...]`.
-    /// Used by `call_value`'s re-entrant native-to-Neon calls.
+    /// Used by `call_value`'s re-entrant native-to-Neon calls and by
+    /// `run_native_step`.
     fn dispatch_call(&mut self, arg_count: usize) -> OpResult {
         // Nothing reads the callee's slot again; locals start above it.
         let callable_index = self.stack.len() - 1 - arg_count;
@@ -418,7 +421,8 @@ impl VirtualMachine {
     }
 
     /// The rest of `dispatch_invoke` once no user method matched: runs a
-    /// native method, leaving its result on the stack, resumes a generator
+    /// native method, leaving its result on the stack, starts a native frame
+    /// (its result lands once the frame finishes), resumes a generator
     /// (`Generator.next()`) by pushing its frame, or returns a callable
     /// instance field for the caller to call, with the receiver's slot
     /// cleared to become the callee slot.
@@ -447,6 +451,10 @@ impl VirtualMachine {
                     (native, receiver)
                 {
                     self.resume_generator(generator, receiver_index, arg_count)?;
+                    return Ok(NativeDispatch::Resumed);
+                }
+                if let NativeCallable::InstanceMethodInFrame { start, .. } = native {
+                    self.start_native_frame(*start, receiver_index, arg_count)?;
                     return Ok(NativeDispatch::Resumed);
                 }
                 let result = match self.run_native_callable(
@@ -509,6 +517,66 @@ impl VirtualMachine {
                 unreachable!(
                     "Generator.next() is resumed by dispatch_native_method_or_field, not run"
                 )
+            }
+            NativeCallable::InstanceMethodInFrame { .. } => {
+                unreachable!("a native frame method is started by dispatch_native_method_or_field")
+            }
+        }
+    }
+
+    /// Pushes a native frame for the method whose `[receiver, args...]` are
+    /// on the stack from `receiver_index`, and runs its first step. Argument
+    /// errors are reported before any frame is pushed.
+    fn start_native_frame(
+        &mut self,
+        start: NativeLoopStart,
+        receiver_index: usize,
+        arg_count: usize,
+    ) -> OpResult {
+        let state = start(&self.stack[receiver_index..=receiver_index + arg_count])
+            .map_err(|error| self.call_error(error))?;
+        self.push_frame(Rc::clone(&self.native_closure), receiver_index as isize - 1);
+        self.native_frames.push(NativeFrame {
+            depth: self.call_frames.len(),
+            result_slot: receiver_index,
+            state,
+        });
+        self.run_native_step(None)
+    }
+
+    /// Steps the innermost native frame with the last callback's result
+    /// (none on the first step). It either leaves a callback's frame running,
+    /// or replaces the native frame with the native's result. A callee that
+    /// pushes no frame leaves its result on the stack, and the native steps
+    /// again at once.
+    #[inline(never)]
+    #[allow(clippy::expect_used)]
+    pub(in crate::vm) fn run_native_step(&mut self, mut returned: Option<Value>) -> OpResult {
+        loop {
+            let native = self
+                .native_frames
+                .last_mut()
+                .expect("a native step runs with its native frame on top");
+            match native.state.step(returned.take()) {
+                LoopStep::Done(value) => {
+                    let result_slot = native.result_slot;
+                    self.native_frames.pop();
+                    self.pop_frame();
+                    self.stack.truncate(result_slot);
+                    self.push(value);
+                    return Ok(());
+                }
+                LoopStep::Call { callee, arg } => {
+                    self.check_frame_limit()?;
+                    let depth = self.call_frames.len();
+                    self.push(callee);
+                    self.push(arg);
+                    self.dispatch_call(1)?;
+                    if self.call_frames.len() > depth {
+                        return Ok(());
+                    }
+                    returned = Some(self.pop());
+                }
             }
         }
     }

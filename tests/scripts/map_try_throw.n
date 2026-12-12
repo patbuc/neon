@@ -1,0 +1,39 @@
+// Expected:
+// caught boom
+// nil
+// [2, 4]
+// caught Error: bad
+// nil
+// [1]
+
+var result = nil
+try {
+    result = [1, 2, 3].map(fn(x) {
+        if x == 2 {
+            throw "boom"
+        }
+        x
+    })
+} catch (e) {
+    print("caught ${e}")
+}
+print(result)
+print([1, 2].map(fn(x) {
+    x * 2
+}))
+
+var other = nil
+try {
+    other = (1..4).map(fn(x) {
+        if x == 3 {
+            throw Error("bad")
+        }
+        x
+    })
+} catch (e) {
+    print("caught ${e}")
+}
+print(other)
+print([1].map(fn(x) {
+    x
+}))

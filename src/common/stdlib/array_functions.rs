@@ -1,5 +1,6 @@
 use crate::common::NativeContext;
 use crate::common::stdlib::extraction_macros::extract_integer_arg;
+use crate::common::stdlib::native_loops::NativeLoop;
 use crate::common::{
     MapKey, NativeCallError, Numeric, SeenPairs, Value, compare_array_elements, compare_numeric,
     compare_ordered,
@@ -976,32 +977,18 @@ pub fn native_array_max(args: &[Value]) -> Result<Value, String> {
     Ok(max.clone())
 }
 
-/// Native implementation of Array.map(fn)
-/// Returns a new array with fn applied to each element.
-/// Snapshots the elements before calling fn, so a callback that mutates
-/// the receiving array doesn't change what map iterates over.
-pub fn native_array_map(
-    vm: &mut dyn NativeContext,
-    args: &[Value],
-) -> Result<Value, NativeCallError> {
+/// Starts Array.map(fn): the new array holds fn applied to each element.
+pub(crate) fn start_array_map(args: &[Value]) -> Result<NativeLoop, String> {
     if args.len() != 2 {
         return Err(format!(
             "map() expects 1 argument (function), got {}",
             args.len() - 1
-        )
-        .into());
+        ));
     }
 
     let array_ref = extract_receiver!(args, Array, "map")?;
-    let callback = args[1].clone();
     let elements: Vec<Value> = array_ref.borrow().clone();
-
-    let mut mapped = Vec::with_capacity(elements.len());
-    for element in elements {
-        mapped.push(vm.call_value(callback.clone(), &[element])?);
-    }
-
-    Ok(Value::new_array(mapped))
+    Ok(NativeLoop::map(elements, args[1].clone()))
 }
 
 /// Native implementation of Array.forEach(fn)

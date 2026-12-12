@@ -1,0 +1,46 @@
+// Expected:
+// [2, 3, 4]
+// [3, 9]
+// [[2, 4], [6]]
+// [[], [2]]
+// [1, 2]
+// [1, 4]
+
+use "std/math"
+
+fn inc(x) {
+    return x + 1
+}
+
+struct Point {
+    val x
+}
+
+impl Point {
+    fn double(self) {
+        return self.x * 2
+    }
+}
+
+print([1, 2, 3].map(fn(x) {
+    return inc(x)
+}))
+print([Point(1), Point(3)].map(fn(p) {
+    return p.double() * 1 + p.x
+}))
+print([[1, 2], [3]].map(fn(row) {
+    row.map(fn(x) {
+        x * 2
+    })
+}))
+print([[], [1]].map(fn(row) {
+    return row.map(fn(x) {
+        x * 2
+    })
+}))
+print([1, 2].map(fn(x) {
+    x.toString()
+}))
+print([1, 2].map(fn(x) {
+    return math.abs(x * x)
+}))
