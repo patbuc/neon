@@ -991,29 +991,18 @@ pub(crate) fn start_array_map(args: &[Value]) -> Result<NativeLoop, String> {
     Ok(NativeLoop::map(elements, args[1].clone()))
 }
 
-/// Native implementation of Array.forEach(fn)
-/// Calls fn with each element in order. Returns nil.
-pub fn native_array_for_each(
-    vm: &mut dyn NativeContext,
-    args: &[Value],
-) -> Result<Value, NativeCallError> {
+/// Starts Array.forEach(fn): calls fn with each element in order.
+pub(crate) fn start_array_for_each(args: &[Value]) -> Result<NativeLoop, String> {
     if args.len() != 2 {
         return Err(format!(
             "forEach() expects 1 argument (function), got {}",
             args.len() - 1
-        )
-        .into());
+        ));
     }
 
     let array_ref = extract_receiver!(args, Array, "forEach")?;
-    let callback = args[1].clone();
     let elements: Vec<Value> = array_ref.borrow().clone();
-
-    for element in elements {
-        vm.call_value(callback.clone(), &[element])?;
-    }
-
-    Ok(Value::Nil)
+    Ok(NativeLoop::for_each(elements, args[1].clone()))
 }
 
 /// Native implementation of Array.flatMap(fn)
@@ -1052,33 +1041,19 @@ pub fn native_array_flat_map(
     Ok(Value::new_array(flattened))
 }
 
-/// Native implementation of Array.filter(fn)
-/// Returns a new array of the elements for which fn is truthy.
-pub fn native_array_filter(
-    vm: &mut dyn NativeContext,
-    args: &[Value],
-) -> Result<Value, NativeCallError> {
+/// Starts Array.filter(fn): the new array holds the elements for which fn
+/// is truthy.
+pub(crate) fn start_array_filter(args: &[Value]) -> Result<NativeLoop, String> {
     if args.len() != 2 {
         return Err(format!(
             "filter() expects 1 argument (predicate), got {}",
             args.len() - 1
-        )
-        .into());
+        ));
     }
 
     let array_ref = extract_receiver!(args, Array, "filter")?;
-    let predicate = args[1].clone();
     let elements: Vec<Value> = array_ref.borrow().clone();
-
-    let mut kept = Vec::new();
-    for element in elements {
-        let result = vm.call_value(predicate.clone(), std::slice::from_ref(&element))?;
-        if !is_false_like!(result) {
-            kept.push(element);
-        }
-    }
-
-    Ok(Value::new_array(kept))
+    Ok(NativeLoop::filter(elements, args[1].clone()))
 }
 
 /// Index of the first element for which predicate is falsy, or the length
@@ -1175,30 +1150,23 @@ pub fn native_array_partition(
     ]))
 }
 
-/// Native implementation of Array.reduce(initial, fn)
-/// Folds the array from the left, calling fn(accumulator, element).
-pub fn native_array_reduce(
-    vm: &mut dyn NativeContext,
-    args: &[Value],
-) -> Result<Value, NativeCallError> {
+/// Starts Array.reduce(initial, fn): folds the array from the left, calling
+/// fn(accumulator, element).
+pub(crate) fn start_array_reduce(args: &[Value]) -> Result<NativeLoop, String> {
     if args.len() != 3 {
         return Err(format!(
             "reduce() expects 2 arguments (initial value, function), got {}",
             args.len() - 1
-        )
-        .into());
+        ));
     }
 
     let array_ref = extract_receiver!(args, Array, "reduce")?;
-    let mut accumulator = args[1].clone();
-    let callback = args[2].clone();
     let elements: Vec<Value> = array_ref.borrow().clone();
-
-    for element in elements {
-        accumulator = vm.call_value(callback.clone(), &[accumulator, element])?;
-    }
-
-    Ok(accumulator)
+    Ok(NativeLoop::reduce(
+        elements,
+        args[1].clone(),
+        args[2].clone(),
+    ))
 }
 
 /// Calls predicate on each element, stopping as soon as one's truthiness

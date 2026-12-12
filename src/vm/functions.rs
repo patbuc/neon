@@ -566,12 +566,16 @@ impl VirtualMachine {
                     self.push(value);
                     return Ok(());
                 }
-                LoopStep::Call { callee, arg } => {
+                LoopStep::Call { callee, args, argc } => {
                     self.check_frame_limit()?;
                     let depth = self.call_frames.len();
                     self.push(callee);
-                    self.push(arg);
-                    self.dispatch_call(1)?;
+                    let [first, second] = args;
+                    self.push(first);
+                    if argc == 2 {
+                        self.push(second);
+                    }
+                    self.dispatch_call(argc)?;
                     if self.call_frames.len() > depth {
                         return Ok(());
                     }

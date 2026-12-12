@@ -300,8 +300,9 @@ enforces these edges in `cargo test`.
 - `TailCall`/`TailInvoke` reuse the running frame for a call in tail position (codegen emits them there), so tail
   recursion isn't bounded by `MAX_FRAMES` (except in a `try` body or a `test` body, where codegen emits plain calls); the replaced frame vanishes from runtime-error traces
 - Separate builtin values storage (e.g., `args`)
-- A native frame lets a callback-taking native run its callbacks without a Rust frame (`NativeCallable::InstanceMethodInFrame`;
-  Array and Range `map` so far, the other callback natives still use `call_value`). Starting one pushes a `call_frames`
+- A native frame lets a callback-taking native run its callbacks without a Rust frame
+  (`NativeCallable::InstanceMethodInFrame`; Array and Range `map`, `filter`, `reduce` and `forEach` so far, the
+  other callback natives still use `call_value`). Starting one pushes a `call_frames`
   entry running `VirtualMachine.native_closure`, whose chunk is a lone `Instr::NativeStep` (never decoded from bytecode),
   and its loop state on `native_frames` (`NativeLoop`, `src/common/stdlib/native_loops.rs`). A callback returning
   into it lands on `NativeStep`, which runs `run_native_step`: fold in the result, then push the next callback call or

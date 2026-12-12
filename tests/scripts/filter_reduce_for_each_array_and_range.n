@@ -1,0 +1,81 @@
+// Expected:
+// []
+// []
+// 7
+// 7
+// nil
+// nil
+// [2, 4]
+// [2, 4]
+// [1, 0, ]
+// []
+// [x, y]
+// 10
+// 10
+// abc
+// [1, 2]
+// 6
+// nil
+// nil
+// [1, 2, 3, 1, 2]
+
+print([].filter(fn(x) {
+    true
+}))
+print((0..0).filter(fn(x) {
+    true
+}))
+print([].reduce(7, fn(a, x) {
+    a + x
+}))
+print((3..3).reduce(7, fn(a, x) {
+    a + x
+}))
+print([].forEach(fn(x) {
+    print(x)
+}))
+print((0..0).forEach(fn(x) {
+    print(x)
+}))
+
+print([1, 2, 3, 4].filter(fn(x) {
+    x % 2 == 0
+}))
+print((1..5).filter(fn(x) {
+    x % 2 == 0
+}))
+print([1, 0, "", nil, false].filter(fn(x) {
+    x != nil && x != false
+}))
+print([1, 2].filter(fn(x) {
+    nil
+}))
+print(["x", "y"].filter(fn(x) {
+    0
+}))
+
+print([1, 2, 3, 4].reduce(0, fn(a, x) {
+    a + x
+}))
+print((1..=4).reduce(0, fn(a, x) {
+    a + x
+}))
+print(["a", "b", "c"].reduce("", fn(a, x) {
+    a + x
+}))
+print([1, 2].reduce([], fn(a, x) {
+    a.push(x)
+    a
+}))
+print((1..4).reduce(0, fn(a, x) {
+    a + x
+}))
+
+val seen = []
+print([1, 2, 3].forEach(fn(x) {
+    seen.push(x)
+}))
+print((1..3).forEach(fn(x) {
+    seen.push(x)
+}))
+print(seen)

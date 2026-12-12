@@ -1531,9 +1531,10 @@ print(grid)                                  // [["#", "."], [".", "."]]
 
 `map`, `filter`, `reduce` and `sort` accept a named function, a closure, or a
 lambda, and can call back into other Neon functions (including nested
-`map`/`filter`/`reduce`/`sort` calls). Callbacks passed to `filter`, `reduce`
-or `sort` can nest at most 32 levels deep before reporting a "Stack overflow"
-error; `map` has no such limit beyond the general call depth.
+`map`/`filter`/`reduce`/`sort` calls). `map`, `filter`, `reduce` and `forEach`
+callbacks nest as deep as the general call depth allows. The callbacks of the
+other callback-taking methods (such as `sort`, `flatMap` and `find`) nest at
+most 32 levels deep before reporting a "Stack overflow" error.
 
 With no argument, `sort()` sorts in place and returns the same array. Numbers
 sort ascending among themselves, strings alphabetically, and arrays

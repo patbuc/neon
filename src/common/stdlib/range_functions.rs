@@ -149,20 +149,14 @@ pub(crate) fn start_range_map(args: &[Value]) -> Result<NativeLoop, String> {
     array_functions::start_array_map(&materialize(args, "map")?)
 }
 
-/// Native implementation of Range.filter(fn)
-pub fn native_range_filter(
-    vm: &mut dyn NativeContext,
-    args: &[Value],
-) -> Result<Value, NativeCallError> {
-    array_functions::native_array_filter(vm, &materialize(args, "filter")?)
+/// Starts Range.filter(...)
+pub(crate) fn start_range_filter(args: &[Value]) -> Result<NativeLoop, String> {
+    array_functions::start_array_filter(&materialize(args, "filter")?)
 }
 
-/// Native implementation of Range.forEach(fn)
-pub fn native_range_for_each(
-    vm: &mut dyn NativeContext,
-    args: &[Value],
-) -> Result<Value, NativeCallError> {
-    array_functions::native_array_for_each(vm, &materialize(args, "forEach")?)
+/// Starts Range.forEach(...)
+pub(crate) fn start_range_for_each(args: &[Value]) -> Result<NativeLoop, String> {
+    array_functions::start_array_for_each(&materialize(args, "forEach")?)
 }
 
 /// Native implementation of Range.flatMap(fn)
@@ -272,12 +266,9 @@ pub fn native_range_with_index(args: &[Value]) -> Result<Value, String> {
     array_functions::native_array_with_index(&materialize(args, "withIndex")?)
 }
 
-/// Native implementation of Range.reduce(initial, fn)
-pub fn native_range_reduce(
-    vm: &mut dyn NativeContext,
-    args: &[Value],
-) -> Result<Value, NativeCallError> {
-    array_functions::native_array_reduce(vm, &materialize(args, "reduce")?)
+/// Starts Range.reduce(...)
+pub(crate) fn start_range_reduce(args: &[Value]) -> Result<NativeLoop, String> {
+    array_functions::start_array_reduce(&materialize(args, "reduce")?)
 }
 
 /// Native implementation of Range.sortBy(fn)

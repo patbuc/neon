@@ -1,0 +1,104 @@
+// Expected:
+// caught f
+// caught r
+// caught e
+// caught range f
+// caught range r
+// caught range e
+// [caught inner, 2]
+// 3
+// [[1], [2]]
+// 0 1 2 done
+
+try {
+    [1, 2].filter(fn(x) {
+        throw "f"
+    })
+} catch (e) {
+    print("caught ${e}")
+}
+try {
+    [1, 2].reduce(0, fn(a, x) {
+        throw "r"
+    })
+} catch (e) {
+    print("caught ${e}")
+}
+try {
+    [1, 2].forEach(fn(x) {
+        throw "e"
+    })
+} catch (e) {
+    print("caught ${e}")
+}
+try {
+    (1..3).filter(fn(x) {
+        throw "range f"
+    })
+} catch (e) {
+    print("caught ${e}")
+}
+try {
+    (1..3).reduce(0, fn(a, x) {
+        throw "range r"
+    })
+} catch (e) {
+    print("caught ${e}")
+}
+try {
+    (1..3).forEach(fn(x) {
+        throw "range e"
+    })
+} catch (e) {
+    print("caught ${e}")
+}
+
+print([1, 2].map(fn(x) {
+    try {
+        return [x].reduce(0, fn(a, y) {
+            if x == 1 {
+                throw "inner"
+            }
+            x
+        })
+    } catch (e) {
+        return "caught ${e}"
+    }
+}))
+
+print([1, 2, 3].reduce(0, fn(a, x) {
+    try {
+        [x].filter(fn(y) {
+            throw "no"
+        })
+    } catch (e) {
+        return a + 1
+    }
+}))
+
+print([1, 2].map(fn(x) {
+    var out = nil
+    try {
+        [x].forEach(fn(y) {
+            throw "no"
+        })
+    } catch (e) {
+        out = [x].filter(fn(y) {
+            true
+        })
+    }
+    out
+}))
+
+val seen = []
+try {
+    [0, 1, 2, 3].forEach(fn(x) {
+        seen.push(x)
+        if x == 2 {
+            throw "stop"
+        }
+    })
+} catch (e) {
+    seen.push("done")
+}
+print(seen.join(" "))
