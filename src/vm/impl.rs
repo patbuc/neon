@@ -464,7 +464,7 @@ impl VirtualMachine {
                 self.last_opcode = Some(name);
             }
             #[cfg(feature = "opcode-stats")]
-            for &op_code in &self.chunk.instr_opcodes[self.ip] {
+            for &op_code in self.chunk.instr_opcodes.get(self.ip).into_iter().flatten() {
                 self.executed_opcodes[op_code as usize] = true;
             }
 
@@ -915,7 +915,14 @@ impl VirtualMachine {
         innermost_offset: usize,
     ) -> RuntimeError {
         let total_frames = self.call_frames.len();
-        let total = total_frames - self.native_frames.len();
+        let walk = self
+            .call_frames
+            .iter()
+            .enumerate()
+            .rev()
+            .filter(|(_, frame)| !Rc::ptr_eq(&frame.closure, &self.native_closure))
+            .enumerate();
+        let total = walk.clone().count();
         let omitted_frames = if total > TRACE_EDGE_FRAMES * 2 + 1 {
             total - TRACE_EDGE_FRAMES * 2
         } else {
@@ -927,13 +934,6 @@ impl VirtualMachine {
         } else {
             TRACE_EDGE_FRAMES
         };
-        let walk = self
-            .call_frames
-            .iter()
-            .enumerate()
-            .rev()
-            .filter(|(_, frame)| !Rc::ptr_eq(&frame.closure, &self.native_closure))
-            .enumerate();
         let kept = walk
             .clone()
             .take(innermost_kept)

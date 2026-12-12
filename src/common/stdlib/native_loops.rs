@@ -12,11 +12,12 @@ pub(crate) enum NativeLoop {
 
 /// `map`'s state: a snapshot of the elements taken at the start, so a
 /// callback that mutates the receiver doesn't change what is iterated, and
-/// the results so far. The next element's index is `mapped.len()`.
+/// the results so far. `next` is the index of the element to call back with.
 #[derive(Debug)]
 pub(crate) struct MapLoop {
     elements: Vec<Value>,
     mapped: Vec<Value>,
+    next: usize,
     callback: Value,
 }
 
@@ -66,6 +67,7 @@ impl NativeLoop {
         NativeLoop::Map(MapLoop {
             mapped: Vec::with_capacity(elements.len()),
             elements,
+            next: 0,
             callback,
         })
     }
@@ -102,12 +104,15 @@ impl NativeLoop {
         match self {
             NativeLoop::Map(state) => {
                 state.mapped.extend(returned);
-                match state.elements.get_mut(state.mapped.len()) {
-                    Some(element) => LoopStep::Call {
-                        callee: state.callback.clone(),
-                        args: [std::mem::replace(element, Value::Nil), Value::Nil],
-                        argc: 1,
-                    },
+                match state.elements.get_mut(state.next) {
+                    Some(element) => {
+                        state.next += 1;
+                        LoopStep::Call {
+                            callee: state.callback.clone(),
+                            args: [std::mem::replace(element, Value::Nil), Value::Nil],
+                            argc: 1,
+                        }
+                    }
                     None => LoopStep::Done(Value::new_array(std::mem::take(&mut state.mapped))),
                 }
             }

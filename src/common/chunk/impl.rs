@@ -32,11 +32,6 @@ impl Chunk {
     pub(crate) fn native_step() -> Self {
         let mut chunk = Chunk::new("<native>");
         chunk.code.push(Instr::NativeStep);
-        chunk.instr_lines.push(None);
-        #[cfg(debug_assertions)]
-        chunk.stack_heights.push(None);
-        #[cfg(feature = "opcode-stats")]
-        chunk.instr_opcodes.push(Vec::new());
         chunk
     }
 
