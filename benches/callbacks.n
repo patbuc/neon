@@ -1,0 +1,42 @@
+// Expected:
+// 5477508
+
+use "std/math"
+
+val n = args.size() > 0 ? args[0].toInt() : 300
+
+val arr = []
+var i = 0
+while i < n {
+    arr.push((i * 7919 + 13) % 10007)
+    i = i + 1
+}
+
+fn compare(a, b) {
+    val ka = a % 100
+    val kb = b % 100
+    if ka != kb {
+        return ka - kb
+    }
+    return a - b
+}
+
+var checksum = 0
+var round = 0
+while round < 5 {
+    val shift = round
+    val mapped = arr.map(fn(x) {
+        (x * 3 + shift) % 10007
+    })
+    val kept = mapped.filter(fn(x) {
+        x % 3 != 0
+    })
+    val total = kept.reduce(0, fn(acc, x) {
+        (acc + x) % 1000000007
+    })
+    val ordered = kept.sort(compare)
+    checksum = (checksum + total + ordered[0] * 3 + ordered[math.div(ordered.size(), 2)] * 5 + ordered[-1] * 7) % 1000000007
+    round = round + 1
+}
+
+print(checksum)
