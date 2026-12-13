@@ -204,9 +204,11 @@ impl VirtualMachine {
     }
 
     /// TailCall: `Call` followed by `Return`, except that a closure callee
-    /// takes over the running frame. Returns true when the dispatch loop
-    /// should carry on in the callee without returning; false when the
-    /// callee's result is on the stack for the caller to return.
+    /// takes over the running frame. A struct whose defaults run in a native
+    /// frame runs in a frame of its own. Returns true when the dispatch loop
+    /// should carry on without returning; a callee in a frame of its own then
+    /// leaves its result for the `Return` that follows. Returns false when
+    /// the callee's result is on the stack for the caller to return.
     #[inline(never)]
     pub(in crate::vm) fn op_tail_call(&mut self, arg_count: u8) -> Result<bool, RuntimeError> {
         let arg_count = arg_count as usize;
@@ -233,11 +235,13 @@ impl VirtualMachine {
     }
 
     /// TailInvoke: `Invoke` followed by `Return`, except that a user-defined
-    /// method or a closure in an instance field takes over the running frame,
-    /// and a resumed generator runs in a frame of its own. Returns true when
-    /// the dispatch loop should carry on in that frame without returning (a
-    /// resumed generator's result reaches the `Return` that follows); false
-    /// when the callee's result is on the stack for the caller to return.
+    /// method or a closure in an instance field takes over the running frame.
+    /// A resumed generator runs in a frame of its own, and so does a struct
+    /// in an instance field whose defaults run in a native frame. Returns
+    /// true when the dispatch loop should carry on without returning; a
+    /// callee in a frame of its own then leaves its result for the `Return`
+    /// that follows. Returns false when the callee's result is on the stack
+    /// for the caller to return.
     #[inline(never)]
     pub(in crate::vm) fn op_tail_invoke(
         &mut self,
@@ -762,6 +766,7 @@ impl VirtualMachine {
         );
         self.run_native_step(None)
     }
+
     #[inline(always)]
     fn call_closure(&mut self, arg_count: usize, closure: Rc<ObjClosure>) -> OpResult {
         self.call_closure_with(arg_count, closure, false)

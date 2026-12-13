@@ -1,0 +1,23 @@
+// Expected:
+// true
+// 2
+// 2
+// 7:true
+// 2
+struct P {
+    val x
+    var ok = true
+}
+
+struct KV {
+    val k
+    val v
+    var n = 7
+}
+
+print([1, 2].some(P))
+print([1, 2].count(P))
+print([1, 2].map(P).size())
+val m = {"a": 1, "b": 2}.map(KV)
+print("${m[0].n}:${[1].map(P)[0].ok}")
+print(#{1, 2}.map(P).size())

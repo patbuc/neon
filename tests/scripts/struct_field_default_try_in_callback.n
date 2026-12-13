@@ -1,0 +1,18 @@
+// Expected:
+// caught: Operands must be two numbers or two strings
+// caught: Operands must be two numbers or two strings
+// [10, 20]
+struct Config {
+    val host
+    var retries = 1 + true
+}
+
+val r = [1, 2].map(fn(x) {
+    try {
+        Config("h")
+    } catch (e) {
+        print("caught: ${e.message}")
+    }
+    return x * 10
+})
+print(r)
