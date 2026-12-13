@@ -3,7 +3,7 @@ use crate::common::constants::{MAX_FRAMES, MAX_NATIVE_CALL_DEPTH};
 use crate::common::method_registry::NativeCallable;
 use crate::common::runtime_error::RuntimeError;
 use crate::common::stdlib::array_functions::native_array_slice;
-use crate::common::stdlib::native_loops::LoopStep;
+use crate::common::stdlib::native_loops::{LoopStep, NativeLoop};
 use crate::common::stdlib::string_functions::native_string_substring;
 use crate::common::{
     GeneratorState, MapKey, NativeCallError, NativeContext, ObjError, ObjGenerator, ObjInstance,
@@ -218,8 +218,9 @@ impl VirtualMachine {
             Ok(closure) => closure,
             Err(callable_value) => {
                 self.check_frame_limit()?;
+                let depth = self.call_frames.len();
                 self.dispatch_call_value(callable_value, arg_count)?;
-                return Ok(false);
+                return Ok(self.call_frames.len() > depth);
             }
         };
 
@@ -289,8 +290,9 @@ impl VirtualMachine {
                     Ok(false)
                 }
                 Err(callable) => {
+                    let depth = self.call_frames.len();
                     self.dispatch_call_value(callable, arg_count)?;
-                    Ok(false)
+                    Ok(self.call_frames.len() > depth)
                 }
             },
             NativeDispatch::Returned => Ok(false),
@@ -551,13 +553,19 @@ impl VirtualMachine {
     ) -> OpResult {
         let state = start(&self.stack[receiver_index..=receiver_index + arg_count])
             .map_err(|error| self.call_error(error))?;
-        self.push_frame(Rc::clone(&self.native_closure), receiver_index as isize - 1);
+        self.push_native_frame(state, receiver_index, receiver_index as isize - 1);
+        self.run_native_step(None)
+    }
+
+    /// Pushes a native frame whose result replaces the stack from
+    /// `result_slot` up.
+    fn push_native_frame(&mut self, state: NativeLoop, result_slot: usize, slot_start: isize) {
+        self.push_frame(Rc::clone(&self.native_closure), slot_start);
         self.native_frames.push(NativeFrame {
             depth: self.call_frames.len(),
-            result_slot: receiver_index,
+            result_slot,
             state,
         });
-        self.run_native_step(None)
     }
 
     /// Steps the innermost native frame with the last callback's result
@@ -587,7 +595,9 @@ impl VirtualMachine {
                     let depth = self.call_frames.len();
                     self.push(callee);
                     let [first, second] = args;
-                    self.push(first);
+                    if argc >= 1 {
+                        self.push(first);
+                    }
                     if argc == 2 {
                         self.push(second);
                     }
@@ -718,6 +728,8 @@ impl VirtualMachine {
         self.run_native_callable(native_callable, args_start, args_end)
     }
 
+    /// Builds an instance. Omitted fields run their default closures in a
+    /// native frame, whose result replaces the struct and its arguments.
     fn instantiate_struct(&mut self, arg_count: usize, r#struct: Rc<ObjStruct>) -> OpResult {
         let field_count = r#struct.fields.len();
         let minimum = r#struct.positional_minimum();
@@ -733,36 +745,23 @@ impl VirtualMachine {
             )));
         }
 
-        let stack_len = self.stack.len();
+        let callee_slot = self.stack.len() - 1 - arg_count;
+        let mut fields = self.stack.split_off(callee_slot + 1);
+        fields.reserve(field_count - arg_count);
 
-        // Unified calling convention: [struct_obj, args...]
-        let stack_slice = &self.stack[stack_len - arg_count..stack_len];
-        let mut fields = stack_slice.to_vec();
-        for index in arg_count..field_count {
-            let Some(default) = r#struct.default(index) else {
-                unreachable!("positional_minimum covers every field without a default")
-            };
-            match self.call_value(Value::Closure(default), &[]) {
-                Ok(value) => fields.push(value),
-                Err(NativeCallError::Message(error)) => return Err(self.call_error(error)),
-                Err(NativeCallError::Runtime(e)) => return Err(e),
-            }
+        if arg_count == field_count {
+            self.stack.truncate(callee_slot);
+            self.push(Value::new_instance(ObjInstance { r#struct, fields }));
+            return Ok(());
         }
 
-        let instance = ObjInstance { r#struct, fields };
-
-        // Pop arguments and struct object from stack
-        let n = arg_count + 1;
-        let start = self.stack.len().saturating_sub(n);
-        self.stack.drain(start..);
-
-        // Push the new instance
-        self.push(Value::new_instance(instance));
-
-        // IP already incremented by fn_call_unified
-        Ok(())
+        self.push_native_frame(
+            NativeLoop::instantiate(r#struct, fields),
+            callee_slot,
+            callee_slot as isize,
+        );
+        self.run_native_step(None)
     }
-
     #[inline(always)]
     fn call_closure(&mut self, arg_count: usize, closure: Rc<ObjClosure>) -> OpResult {
         self.call_closure_with(arg_count, closure, false)

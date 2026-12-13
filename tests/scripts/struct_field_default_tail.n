@@ -1,0 +1,24 @@
+// Expected:
+// 7
+// 7
+// 7
+
+struct P {
+    var x = 7
+}
+
+struct Holder {
+    val make
+}
+
+fn plain() {
+    return P()
+}
+
+fn viaField(h) {
+    return h.make()
+}
+
+print(plain().x)
+print(viaField(Holder(P)).x)
+print(P().x)

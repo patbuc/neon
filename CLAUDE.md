@@ -308,7 +308,9 @@ enforces these edges in `cargo test`.
 - Separate builtin values storage (e.g., `args`)
 - A native frame lets a callback-taking native run its callbacks without a Rust frame
   (`NativeCallable::InstanceMethodInFrame`; Array and Range `map`, `filter`, `reduce` and `forEach` so far, the
-  other callback natives still use `call_value`). Starting one pushes a `call_frames`
+  other callback natives still use `call_value`). Constructing a struct whose omitted fields have defaults runs the
+  defaults the same way (`NativeLoop::Instantiate`), so recursive defaults aren't bounded by the native call depth.
+  Starting one pushes a `call_frames`
   entry running `VirtualMachine.native_closure`, whose chunk is a lone `Instr::NativeStep` (never decoded from bytecode),
   and its loop state on `native_frames` (`NativeLoop`, `src/common/stdlib/native_loops.rs`). A callback returning
   into it lands on `NativeStep`, which runs `run_native_step`: fold in the result, then push the next callback call or

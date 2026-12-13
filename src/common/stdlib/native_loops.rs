@@ -1,13 +1,16 @@
-use crate::common::Value;
+use crate::common::{ObjInstance, ObjStruct, Value};
 use crate::is_false_like;
+use std::rc::Rc;
 
-/// The loop state of a native that runs its callbacks in a native frame.
+/// The state of a native frame: a native that runs its callbacks, or a
+/// struct construction that runs its field defaults.
 #[derive(Debug)]
 pub(crate) enum NativeLoop {
     Map(MapLoop),
     Filter(FilterLoop),
     Reduce(ReduceLoop),
     ForEach(ForEachLoop),
+    Instantiate(InstantiateLoop),
 }
 
 /// `map`'s state: a snapshot of the elements taken at the start, so a
@@ -47,6 +50,14 @@ pub(crate) struct ForEachLoop {
     elements: Vec<Value>,
     next: usize,
     callback: Value,
+}
+
+/// A struct construction's state: the fields filled so far, the positional
+/// arguments first. The next field to fill is `fields.len()`.
+#[derive(Debug)]
+pub(crate) struct InstantiateLoop {
+    r#struct: Rc<ObjStruct>,
+    fields: Vec<Value>,
 }
 
 /// What a native frame does next.
@@ -96,6 +107,10 @@ impl NativeLoop {
             next: 0,
             callback,
         })
+    }
+
+    pub(crate) fn instantiate(r#struct: Rc<ObjStruct>, fields: Vec<Value>) -> Self {
+        NativeLoop::Instantiate(InstantiateLoop { r#struct, fields })
     }
 
     /// Folds the last callback's result (none on the first step) into the
@@ -164,6 +179,24 @@ impl NativeLoop {
                 }
                 None => LoopStep::Done(Value::Nil),
             },
+            NativeLoop::Instantiate(state) => {
+                state.fields.extend(returned);
+                let index = state.fields.len();
+                if index == state.r#struct.fields.len() {
+                    return LoopStep::Done(Value::new_instance(ObjInstance {
+                        r#struct: Rc::clone(&state.r#struct),
+                        fields: std::mem::take(&mut state.fields),
+                    }));
+                }
+                let Some(default) = state.r#struct.default(index) else {
+                    unreachable!("positional_minimum covers every field without a default")
+                };
+                LoopStep::Call {
+                    callee: Value::Closure(default),
+                    args: [Value::Nil, Value::Nil],
+                    argc: 0,
+                }
+            }
         }
     }
 }
