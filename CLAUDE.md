@@ -272,6 +272,9 @@ enforces these edges in `cargo test`.
       module's natives (`Export::Native`, no slot). A `use` binds a compile-time `Module` symbol
       with no slot; `utils.name` resolves against the imported module's table. Enums are compile-time
       only exports and have no slot
+    - A local `fn`'s use of its own name inside its own body resolves to `Res::SelfClosure`, which codegen
+      emits as `GetSelfClosure` (pushes the running frame's closure). It adds no upvalue and does not mark
+      the declaration captured. Uses from a sibling or a nested function still capture normally
 
 5. **Code Generation** (`src/compiler/codegen.rs`)
     - Traverses AST and emits bytecode, consuming `&Resolutions` — it never looks up a name by string,
@@ -452,10 +455,6 @@ file added to `NEON_SOURCES` (`src/common/stdlib/mod.rs`) under its `std/<name>`
 - **Symbol tables**: Maintain proper lexical scope depth
 - **Name resolution**: Names shadow lexically — a local or user function named like a native (`print`,
   `Array`) wins; the method registry is consulted only when a name resolves to nothing else
-- **Local fn self-use**: a local `fn`'s use of its own name inside its own body resolves to `Res::SelfClosure`,
-  which codegen emits as `GetSelfClosure` (pushes the running frame's closure). It adds no upvalue and does not mark
-  the declaration captured, so the closure holds no cell pointing back at itself. Uses from a sibling or a nested
-  function still capture normally
 - **Bytecode emission**: Append-only except for jump address backpatching
 - **Opcode design**: Keep instruction set minimal and orthogonal
 

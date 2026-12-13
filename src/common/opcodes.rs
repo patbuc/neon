@@ -326,7 +326,6 @@ pub(crate) enum OpCode {
     /// the default of the field at the operand index.
     GetFieldDefault,
 
-    /// Pushes the running frame's closure. Emitted for a local `fn`'s use of
-    /// its own name inside its body, which needs no upvalue.
+    /// Pushes the running frame's closure.
     GetSelfClosure,
 }

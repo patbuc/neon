@@ -137,7 +137,6 @@ impl Chunk {
                 self.local_field_instruction(OpCode::StoreLocalField, offset, out)
             }
             OpCode::Dup => self.simple_instruction(OpCode::Dup, offset, out),
-            OpCode::GetSelfClosure => self.simple_instruction(OpCode::GetSelfClosure, offset, out),
             OpCode::Dup2 => self.simple_instruction(OpCode::Dup2, offset, out),
             OpCode::BeginTry => self.jump_instruction(instruction, offset, out),
             OpCode::EndTry => self.simple_instruction(OpCode::EndTry, offset, out),
@@ -149,6 +148,7 @@ impl Chunk {
             OpCode::GetFieldDefault => {
                 self.variable_instruction(OpCode::GetFieldDefault, offset, out)
             }
+            OpCode::GetSelfClosure => self.simple_instruction(OpCode::GetSelfClosure, offset, out),
         }
     }
 

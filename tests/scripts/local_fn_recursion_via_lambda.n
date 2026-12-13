@@ -1,0 +1,34 @@
+// Expected:
+// 5
+// 3
+
+fn viaLambda() {
+    fn rec(k) {
+        if k == 0 {
+            return 0
+        }
+        val f = fn(j) {
+            val r = rec(j)
+            return r
+        }
+        return 1 + f(k - 1)
+    }
+    return rec(5)
+}
+
+fn viaNestedFn() {
+    fn rec(k) {
+        fn step(j) {
+            val r = rec(j)
+            return r
+        }
+        if k == 0 {
+            return 0
+        }
+        return 1 + step(k - 1)
+    }
+    return rec(3)
+}
+
+print(viaLambda())
+print(viaNestedFn())
