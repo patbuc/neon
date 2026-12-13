@@ -479,6 +479,49 @@ fn outer() {
     }
 
     #[test]
+    fn body_local_named_like_the_local_fn_shadows_it() {
+        let (ast, res) = analyze(
+            r#"
+fn outer() {
+    fn rec(k) {
+        val rec = k
+        val a = rec
+        val f = fn() { return rec }
+        fn g() {
+            return rec
+        }
+        return f() + a + g()
+    }
+    return rec(1)
+}
+"#,
+        );
+        let mut idx = Index::default();
+        index_stmts(&ast, &mut idx);
+
+        let local = res.decl(
+            idx.decls
+                .iter()
+                .filter(|(name, _)| *name == "rec")
+                .nth(1)
+                .map(|(_, id)| *id)
+                .expect("body local"),
+        );
+        assert_eq!(res.res(find_var(&idx, "rec", 0)), Res::Local(local));
+        assert_eq!(res.res(find_var(&idx, "rec", 1)), Res::Upvalue(0));
+        assert!(res.is_captured(local));
+        assert_eq!(
+            res.function(find_fn(&idx, "<lambda>")).upvalues,
+            vec![Capture::Local(local)]
+        );
+        assert_eq!(res.res(find_var(&idx, "rec", 2)), Res::Upvalue(0));
+        assert_eq!(
+            res.function(find_fn(&idx, "g")).upvalues,
+            vec![Capture::Local(local)]
+        );
+    }
+
+    #[test]
     fn sibling_local_fns_still_capture_each_other() {
         let (ast, res) = analyze(
             r#"

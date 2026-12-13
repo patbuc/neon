@@ -3,6 +3,8 @@
 // 8
 // true
 // 3
+// 7
+// 7
 
 fn fib(n) {
     if n < 2 {
@@ -44,3 +46,17 @@ fn shadowed() {
 }
 
 print(shadowed())
+
+fn bodyLocal() {
+    fn rec(n) {
+        val rec = 7
+        val f = fn() {
+            rec
+        }
+        print(rec)
+        return f()
+    }
+    return rec(0)
+}
+
+print(bodyLocal())
