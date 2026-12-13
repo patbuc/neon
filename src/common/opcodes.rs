@@ -217,7 +217,7 @@ pub(crate) enum OpCode {
     RightShift,
 
     /// Wraps a function constant in a closure: reads a function constant
-    /// index, then an upvalue count and that many (is_local, index) pairs
+    /// index, then an upvalue count and that many (source, index) pairs
     /// describing how to fill the closure's upvalue array.
     Closure,
     GetUpvalue,

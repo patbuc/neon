@@ -1,0 +1,54 @@
+=== <main>  ===
+0000      2 Nil
+0001      | Closure 00 '<fn outer>'
+0005      | SetLocal 00
+0008      | Pop
+0009     12 Constant 01 '<native fn print>'
+000c      | GetLocal 00
+000f      | Call (args: 0)
+0011      | Nil
+0012      | Equal
+0013      | Not
+0014      | Call (args: 1)
+0016     11 Pop
+0017     13 Nil
+0018      | Return
+=== </main> ===
+=== <function_outer>  ===
+0000      3 Constant 00 '<uninitialized>'
+0003      | Closure 01 '<fn rec>'
+0007      | SetLocal 00
+000a      | Pop
+000b     10 GetLocal 00
+000e      | Constant 02 '2'
+0011      | TailCall (args: 1)
+0013      | Return
+0014     11 Nil
+0015      | Return
+=== </function_outer> ===
+=== <function_rec>  ===
+0000      4 GetLocal 00
+0003      | Constant 00 '0'
+0006      | Equal
+0007      | PopJumpIfFalse 0007 -> 000e
+000c      5 GetSelfClosure
+000d      | Return
+000e      7 Closure 01 '<fn anonymous>'
+      |                     self 00
+      |                     local 00
+0018      8 GetLocal 01
+001b      | TailCall (args: 0)
+001d      | Return
+001e      9 Nil
+001f      | Return
+=== </function_rec> ===
+=== <function_anonymous>  ===
+0000      7 GetUpvalue 00
+0003      | GetUpvalue 01
+0006      | Constant 00 '1'
+0009      | Subtract
+000a      | TailCall (args: 1)
+000c      | Return
+000d      | Nil
+000e      | Return
+=== </function_anonymous> ===

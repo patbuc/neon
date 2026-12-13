@@ -274,7 +274,10 @@ enforces these edges in `cargo test`.
       only exports and have no slot
     - A local `fn`'s use of its own name inside its own body resolves to `Res::SelfClosure`, which codegen
       emits as `GetSelfClosure` (pushes the running frame's closure). It adds no upvalue and does not mark
-      the declaration captured. Uses from a sibling or a nested function still capture normally
+      the declaration captured. A function nested in the body at any depth gets it through `Capture::SelfClosure`
+      (the body's running closure, a closed cell made when the inner closure is created; deeper levels chain
+      `Capture::Upvalue`), also without marking the declaration captured. Uses from a sibling function (mutual
+      recursion) still capture normally
 
 5. **Code Generation** (`src/compiler/codegen.rs`)
     - Traverses AST and emits bytecode, consuming `&Resolutions` — it never looks up a name by string,

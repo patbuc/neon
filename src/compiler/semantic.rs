@@ -1114,26 +1114,28 @@ impl SemanticAnalyzer {
         if use_.decl_level == 0 && use_.decl_scope_depth == 0 {
             return Res::Global(use_.decl_id);
         }
-        if self.frame_own_decls.last() == Some(&Some(use_.decl_id)) {
-            return Res::SelfClosure;
+        let own_body = (use_.decl_level + 1) as usize;
+        if self.frame_own_decls.get(own_body) == Some(&Some(use_.decl_id)) {
+            if own_body == self.function_level() as usize {
+                return Res::SelfClosure;
+            }
+            return Res::Upvalue(
+                self.resolve_upvalue_chain(Capture::SelfClosure, use_.decl_level + 2),
+            );
         }
-        Res::Upvalue(self.resolve_upvalue_chain(use_.decl_id, use_.decl_level))
+        self.resolutions.mark_captured(use_.decl_id);
+        Res::Upvalue(self.resolve_upvalue_chain(Capture::Local(use_.decl_id), use_.decl_level + 1))
     }
 
-    /// Chains an upvalue capture from `decl_level` up to the current
-    /// function level, reusing an equal existing entry at each level
-    /// instead of duplicating it. Returns the index in the current
-    /// function's own upvalue array.
-    fn resolve_upvalue_chain(&mut self, decl_id: DeclId, decl_level: u32) -> u32 {
-        self.resolutions.mark_captured(decl_id);
-        let mut index = 0u32;
-        for level in (decl_level + 1)..=self.function_level() {
-            let capture = if level == decl_level + 1 {
-                Capture::Local(decl_id)
-            } else {
-                Capture::Upvalue(index)
-            };
-            index = self.add_upvalue(level, capture);
+    /// Chains an upvalue capture from `first_level` up to the current
+    /// function level, `first` being the capture at `first_level` and each
+    /// deeper level capturing the one below. An equal existing entry at a
+    /// level is reused instead of duplicated. Returns the index in the
+    /// current function's own upvalue array.
+    fn resolve_upvalue_chain(&mut self, first: Capture, first_level: u32) -> u32 {
+        let mut index = self.add_upvalue(first_level, first);
+        for level in first_level + 1..=self.function_level() {
+            index = self.add_upvalue(level, Capture::Upvalue(index));
         }
         index
     }

@@ -1,4 +1,4 @@
-use crate::common::chunk::Instr;
+use crate::common::chunk::{Instr, UpvalueSource};
 use crate::common::opcodes::OpCode;
 use crate::common::{Chunk, Value};
 use crate::string;
@@ -63,11 +63,13 @@ fn pop_jump_if_false_decodes_to_instruction_index() {
 fn closure_upvalues_decode_into_side_table() {
     let mut chunk = Chunk::new("closure");
     chunk.write_indexed(OpCode::Closure, 3, 1, 1);
-    chunk.write_u8(2);
+    chunk.write_u8(3);
     chunk.write_u8(1);
     chunk.write_u16(4);
     chunk.write_u8(0);
     chunk.write_u16(9);
+    chunk.write_u8(2);
+    chunk.write_u16(0);
     chunk.write_op_code(OpCode::Return, 2, 1);
 
     chunk.decode();
@@ -76,14 +78,41 @@ fn closure_upvalues_decode_into_side_table() {
         vec![
             Instr::Closure {
                 const_index: 3,
-                upvalue_count: 2,
+                upvalue_count: 3,
                 upvalues: 0,
             },
             Instr::Return,
         ],
         chunk.code
     );
-    assert_eq!(vec![(true, 4), (false, 9)], chunk.closure_upvalues);
+    assert_eq!(
+        vec![
+            (UpvalueSource::Local, 4),
+            (UpvalueSource::Upvalue, 9),
+            (UpvalueSource::SelfClosure, 0)
+        ],
+        chunk.closure_upvalues
+    );
+}
+
+#[test]
+fn unknown_upvalue_tag_decodes_to_invalid() {
+    let mut chunk = Chunk::new("bad_tag");
+    chunk.write_op_code(OpCode::Nil, 1, 1);
+    chunk.write_indexed(OpCode::Closure, 3, 2, 1);
+    chunk.write_u8(2);
+    chunk.write_u8(1);
+    chunk.write_u16(4);
+    chunk.write_u8(9);
+    chunk.write_u16(0);
+
+    chunk.decode();
+
+    assert_eq!(
+        vec![Instr::Nil, Instr::Invalid(OpCode::Closure as u8)],
+        chunk.code
+    );
+    assert!(chunk.closure_upvalues.is_empty());
 }
 
 #[test]

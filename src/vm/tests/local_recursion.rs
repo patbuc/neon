@@ -32,6 +32,28 @@ outer(3)
 }
 
 #[test]
+fn frees_one_whose_recursive_call_sits_in_a_lambda_nested_inside_it() {
+    let source = r#"
+fn outer(n) {
+    val a = args
+    fn rec(k) {
+        if k == 0 {
+            return a.size()
+        }
+        val f = fn(j) {
+            val g = fn(i) { return rec(i) }
+            return g(j)
+        }
+        return 1 + f(k - 1)
+    }
+    return rec(n)
+}
+outer(3)
+"#;
+    assert_eq!(1, args_owners_after(source));
+}
+
+#[test]
 fn frees_a_recursive_fn_declared_in_a_top_level_block() {
     let source = r#"
 {

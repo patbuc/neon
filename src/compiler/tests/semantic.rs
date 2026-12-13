@@ -399,7 +399,7 @@ fn outer() {
     }
 
     #[test]
-    fn local_fn_use_in_nested_lambda_captures() {
+    fn local_fn_use_in_nested_lambda_captures_self_closure() {
         let (ast, res) = analyze(
             r#"
 fn outer() {
@@ -416,7 +416,47 @@ fn outer() {
 
         let use_id = find_var(&idx, "rec", 0);
         assert_eq!(res.res(use_id), Res::Upvalue(0));
-        assert!(res.is_captured(res.decl(find_decl(&idx, "rec"))));
+        assert!(!res.is_captured(res.decl(find_decl(&idx, "rec"))));
+        let lambda = res.function(find_fn(&idx, "<lambda>"));
+        assert_eq!(lambda.upvalues, vec![Capture::SelfClosure]);
+    }
+
+    #[test]
+    fn local_fn_use_two_deep_chains_through_upvalues() {
+        let (ast, res) = analyze(
+            r#"
+fn outer() {
+    fn rec(k) {
+        val f = fn(j) {
+            val g = fn(i) { return rec(i) }
+            return g(j)
+        }
+        return f(k)
+    }
+    return rec(1)
+}
+"#,
+        );
+        let mut idx = Index::default();
+        index_stmts(&ast, &mut idx);
+
+        let inner_lambda = idx
+            .fns
+            .iter()
+            .filter(|(name, _)| *name == "<lambda>")
+            .nth(1)
+            .map(|(_, id)| *id)
+            .expect("inner lambda");
+        assert_eq!(res.res(find_var(&idx, "rec", 0)), Res::Upvalue(0));
+        assert!(!res.is_captured(res.decl(find_decl(&idx, "rec"))));
+        assert_eq!(
+            res.function(find_fn(&idx, "<lambda>")).upvalues,
+            vec![Capture::SelfClosure]
+        );
+        assert_eq!(
+            res.function(inner_lambda).upvalues,
+            vec![Capture::Upvalue(0)]
+        );
     }
 
     #[test]

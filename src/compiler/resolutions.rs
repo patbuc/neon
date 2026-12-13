@@ -26,6 +26,9 @@ pub enum Res {
 pub enum Capture {
     Local(DeclId),
     Upvalue(u32),
+    /// The running closure of the enclosing function, which is the local
+    /// function the use names.
+    SelfClosure,
 }
 
 /// What a function captures and how its parameters are named.

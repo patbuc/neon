@@ -1,3 +1,4 @@
+use crate::common::chunk::UpvalueSource;
 use crate::common::errors::{
     CompilationError, CompilationErrorKind, CompilationPhase, CompilationResult,
 };
@@ -545,15 +546,24 @@ impl<'a> CodeGenerator<'a> {
         self.current_chunk().write_u8(captures.len() as u8);
 
         for capture in captures {
-            let (is_local, index) = match *capture {
-                Capture::Local(decl) => (true, self.decl_slot(decl)),
-                Capture::Upvalue(index) => (false, index),
+            let (source, index) = match *capture {
+                Capture::Local(decl) => {
+                    let slot = self.decl_slot(decl);
+                    (
+                        UpvalueSource::Local,
+                        self.checked_index(slot, "locals", location),
+                    )
+                }
+                Capture::Upvalue(index) => (
+                    UpvalueSource::Upvalue,
+                    self.checked_index(index, "upvalues", location),
+                ),
+                Capture::SelfClosure => (UpvalueSource::SelfClosure, Some(0)),
             };
-            let kind = if is_local { "locals" } else { "upvalues" };
-            let Some(index) = self.checked_index(index, kind, location) else {
+            let Some(index) = index else {
                 return;
             };
-            self.current_chunk().write_u8(if is_local { 1 } else { 0 });
+            self.current_chunk().write_u8(source as u8);
             self.current_chunk().write_u16(index);
         }
     }

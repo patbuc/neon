@@ -614,7 +614,7 @@ fn instructions(chunk: &Chunk) -> Vec<(usize, OpCode)> {
             OpCode::StoreLocalField => 4,
             OpCode::Closure => {
                 // 2-byte constant index, then a 1-byte upvalue count and
-                // that many (is_local, index) pairs (1 + 2 bytes each).
+                // that many (source, index) pairs (1 + 2 bytes each).
                 let upvalue_count = chunk.read_u8(offset + 3) as usize;
                 3 + upvalue_count * 3
             }
@@ -841,6 +841,28 @@ fn test_closure_capturing_block_local_with_break_bytecode() {
     );
 
     assert_eq!(run(program), "10");
+}
+
+#[test]
+fn test_local_fn_self_closure_bytecode() {
+    let program = r#"
+    fn outer() {
+        fn rec(k) {
+            if (k == 0) {
+                return rec
+            }
+            val step = fn() { return rec(k - 1) }
+            return step()
+        }
+        return rec(2)
+    }
+    print(outer() != nil)
+    "#;
+    let chunk = compile(program).unwrap();
+
+    assert_golden("local_fn_self_closure_bytecode", &disassemble(&chunk));
+
+    assert_eq!(run(program), "true");
 }
 
 #[test]
