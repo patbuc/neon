@@ -7,4 +7,4 @@ mod disassembler;
 #[cfg(test)]
 mod tests;
 
-pub(crate) use decode::Instr;
+pub(crate) use decode::{Instr, UpvalueSource};

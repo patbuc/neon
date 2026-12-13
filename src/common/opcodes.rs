@@ -68,12 +68,13 @@ impl OpCode {
             OpCode::Throw => -1,
             OpCode::CheckUpdateBase => 0,
             OpCode::GetFieldDefault => 0,
+            OpCode::GetSelfClosure => 1,
         }
     }
 
     #[inline(always)]
     pub(crate) fn from_u8(value: u8) -> Option<OpCode> {
-        const OPCODES: [OpCode; 74] = [
+        const OPCODES: [OpCode; 75] = [
             OpCode::Return,
             OpCode::Constant,
             OpCode::Negate,
@@ -148,6 +149,7 @@ impl OpCode {
             OpCode::Throw,
             OpCode::CheckUpdateBase,
             OpCode::GetFieldDefault,
+            OpCode::GetSelfClosure,
         ];
         OPCODES.get(value as usize).copied()
     }
@@ -215,7 +217,7 @@ pub(crate) enum OpCode {
     RightShift,
 
     /// Wraps a function constant in a closure: reads a function constant
-    /// index, then an upvalue count and that many (is_local, index) pairs
+    /// index, then an upvalue count and that many (source, index) pairs
     /// describing how to fill the closure's upvalue array.
     Closure,
     GetUpvalue,
@@ -323,4 +325,7 @@ pub(crate) enum OpCode {
     /// Replaces the struct on top of the stack with the closure that computes
     /// the default of the field at the operand index.
     GetFieldDefault,
+
+    /// Pushes the running frame's closure.
+    GetSelfClosure,
 }

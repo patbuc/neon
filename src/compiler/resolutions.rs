@@ -15,6 +15,8 @@ pub enum Res {
     Global(DeclId),
     /// Index into the current function's upvalue array.
     Upvalue(u32),
+    /// A local `fn` named inside its own body: the running closure.
+    SelfClosure,
     /// Index into `stdlib::BUILTIN_VALUES`.
     Builtin(u32),
 }
@@ -24,6 +26,9 @@ pub enum Res {
 pub enum Capture {
     Local(DeclId),
     Upvalue(u32),
+    /// The running closure of the enclosing function, which is the local
+    /// function the use names.
+    SelfClosure,
 }
 
 /// What a function captures and how its parameters are named.

@@ -71,7 +71,7 @@ pub struct Chunk {
     /// The field read's location for each fused `*LocalField` arithmetic
     /// instruction, by instruction index, in index order.
     pub(crate) fused_field_lines: Vec<(u32, Option<LineInfo>)>,
-    pub(crate) closure_upvalues: Vec<(bool, u16)>,
+    pub(crate) closure_upvalues: Vec<(chunk::UpvalueSource, u16)>,
     /// Codegen's expected stack height where a statement starts, as
     /// `(byte offset, height)`, in offset order.
     #[cfg(debug_assertions)]

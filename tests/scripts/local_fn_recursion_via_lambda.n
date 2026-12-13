@@ -1,0 +1,64 @@
+// Expected:
+// 5
+// 3
+// 4
+// true
+
+fn viaLambda() {
+    fn rec(k) {
+        if k == 0 {
+            return 0
+        }
+        val f = fn(j) {
+            val r = rec(j)
+            return r
+        }
+        return 1 + f(k - 1)
+    }
+    return rec(5)
+}
+
+fn viaNestedFn() {
+    fn rec(k) {
+        fn step(j) {
+            val r = rec(j)
+            return r
+        }
+        if k == 0 {
+            return 0
+        }
+        return 1 + step(k - 1)
+    }
+    return rec(3)
+}
+
+fn twoDeep() {
+    fn rec(k) {
+        if k == 0 {
+            return 0
+        }
+        val f = fn(j) {
+            val g = fn(i) {
+                return rec(i)
+            }
+            return g(j)
+        }
+        return 1 + f(k - 1)
+    }
+    return rec(4)
+}
+
+fn sameFn() {
+    fn rec(k) {
+        val f = fn() {
+            return rec
+        }
+        return f() == rec
+    }
+    return rec(1)
+}
+
+print(viaLambda())
+print(viaNestedFn())
+print(twoDeep())
+print(sameFn())

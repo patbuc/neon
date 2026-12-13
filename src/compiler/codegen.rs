@@ -1,3 +1,4 @@
+use crate::common::chunk::UpvalueSource;
 use crate::common::errors::{
     CompilationError, CompilationErrorKind, CompilationPhase, CompilationResult,
 };
@@ -501,6 +502,10 @@ impl<'a> CodeGenerator<'a> {
             Res::Local(decl) => (OpCode::GetLocal, self.decl_slot(decl), "locals"),
             Res::Global(decl) => (OpCode::GetGlobal, self.decl_slot(decl), "globals"),
             Res::Upvalue(index) => (OpCode::GetUpvalue, index, "upvalues"),
+            Res::SelfClosure => {
+                self.emit_op_code(OpCode::GetSelfClosure, location);
+                return;
+            }
             Res::Builtin(index) => (OpCode::GetBuiltin, index, "builtins"),
         };
         self.emit_index_op(op_code, index, kind, location);
@@ -514,6 +519,7 @@ impl<'a> CodeGenerator<'a> {
             Res::Local(decl) => (OpCode::SetLocal, self.decl_slot(decl), "locals"),
             Res::Global(decl) => (OpCode::SetGlobal, self.decl_slot(decl), "globals"),
             Res::Upvalue(index) => (OpCode::SetUpvalue, index, "upvalues"),
+            Res::SelfClosure => unreachable!("the semantic pass rejects assignment to a function"),
             Res::Builtin(_) => unreachable!("the semantic pass rejects assignment to a builtin"),
         };
         self.emit_index_op(op_code, index, kind, location);
@@ -540,15 +546,24 @@ impl<'a> CodeGenerator<'a> {
         self.current_chunk().write_u8(captures.len() as u8);
 
         for capture in captures {
-            let (is_local, index) = match *capture {
-                Capture::Local(decl) => (true, self.decl_slot(decl)),
-                Capture::Upvalue(index) => (false, index),
+            let (source, index) = match *capture {
+                Capture::Local(decl) => {
+                    let slot = self.decl_slot(decl);
+                    (
+                        UpvalueSource::Local,
+                        self.checked_index(slot, "locals", location),
+                    )
+                }
+                Capture::Upvalue(index) => (
+                    UpvalueSource::Upvalue,
+                    self.checked_index(index, "upvalues", location),
+                ),
+                Capture::SelfClosure => (UpvalueSource::SelfClosure, Some(0)),
             };
-            let kind = if is_local { "locals" } else { "upvalues" };
-            let Some(index) = self.checked_index(index, kind, location) else {
+            let Some(index) = index else {
                 return;
             };
-            self.current_chunk().write_u8(if is_local { 1 } else { 0 });
+            self.current_chunk().write_u8(source as u8);
             self.current_chunk().write_u16(index);
         }
     }

@@ -1,3 +1,4 @@
+use crate::common::chunk::UpvalueSource;
 use crate::common::constants::{MAX_FRAMES, MAX_NATIVE_CALL_DEPTH};
 use crate::common::method_registry::NativeCallable;
 use crate::common::runtime_error::RuntimeError;
@@ -1896,16 +1897,20 @@ impl VirtualMachine {
         let upvalues_start = upvalues_start as usize;
         let mut upvalues = Vec::with_capacity(upvalue_count as usize);
         for i in 0..upvalue_count as usize {
-            let (is_local, index) = self.chunk.closure_upvalues[upvalues_start + i];
+            let (source, index) = self.chunk.closure_upvalues[upvalues_start + i];
             let index = index as usize;
 
-            let upvalue = if is_local {
-                self.capture_upvalue(self.frame_base + index)
-            } else {
-                if index >= self.current_frame().closure.upvalues.len() {
-                    return Err(self.runtime_error(format!("Invalid upvalue index {}", index)));
+            let upvalue = match source {
+                UpvalueSource::Local => self.capture_upvalue(self.frame_base + index),
+                UpvalueSource::Upvalue => {
+                    if index >= self.current_frame().closure.upvalues.len() {
+                        return Err(self.runtime_error(format!("Invalid upvalue index {}", index)));
+                    }
+                    Rc::clone(&self.current_frame().closure.upvalues[index])
                 }
-                Rc::clone(&self.current_frame().closure.upvalues[index])
+                UpvalueSource::SelfClosure => Rc::new(RefCell::new(Upvalue::Closed(
+                    Value::Closure(Rc::clone(&self.current_frame().closure)),
+                ))),
             };
             upvalues.push(upvalue);
         }

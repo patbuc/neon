@@ -1,8 +1,31 @@
 use crate::common::opcodes::OpCode;
 use crate::common::{Chunk, LineInfo, Value};
 
+/// Where a `Closure` instruction takes one captured variable from.
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[repr(u8)]
+pub(crate) enum UpvalueSource {
+    /// An upvalue of the running function.
+    Upvalue = 0,
+    /// A local slot of the running function.
+    Local = 1,
+    /// The running function's own closure.
+    SelfClosure = 2,
+}
+
+impl UpvalueSource {
+    pub(crate) fn from_u8(byte: u8) -> Option<Self> {
+        match byte {
+            0 => Some(UpvalueSource::Upvalue),
+            1 => Some(UpvalueSource::Local),
+            2 => Some(UpvalueSource::SelfClosure),
+            _ => None,
+        }
+    }
+}
+
 /// One decoded instruction. Jump targets are absolute instruction indices;
-/// `Closure.upvalues` is the start of its `(is_local, index)` run in
+/// `Closure.upvalues` is the start of its `(source, index)` run in
 /// `Chunk::closure_upvalues`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum Instr {
@@ -202,6 +225,7 @@ pub(crate) enum Instr {
     Throw,
     CheckUpdateBase,
     GetFieldDefault(u16),
+    GetSelfClosure,
     /// A byte that is no opcode; executing it is a runtime error. Decoding
     /// stops here, since the width of what follows is unknown.
     Invalid(u8),
@@ -326,6 +350,7 @@ impl Instr {
             Instr::Throw => "Throw",
             Instr::CheckUpdateBase => "CheckUpdateBase",
             Instr::GetFieldDefault(_) => "GetFieldDefault",
+            Instr::GetSelfClosure => "GetSelfClosure",
             Instr::Invalid(_) | Instr::NativeStep => return None,
         })
     }
@@ -561,7 +586,7 @@ impl Chunk {
         let mut op_codes = Vec::new();
 
         let mut pos = 0;
-        while pos < bytes.len() {
+        'decode: while pos < bytes.len() {
             index_of[pos] = code.len() as u32;
             instr_lines.push(self.get_line_info(pos));
             let byte = bytes[pos];
@@ -653,7 +678,12 @@ impl Chunk {
                     let upvalues = closure_upvalues.len() as u32;
                     for i in 0..upvalue_count as usize {
                         let entry = 4 + 3 * i;
-                        closure_upvalues.push((u8_at(entry) != 0, u16_at(entry + 1)));
+                        let Some(source) = UpvalueSource::from_u8(u8_at(entry)) else {
+                            closure_upvalues.truncate(upvalues_start);
+                            code.push(Instr::Invalid(byte));
+                            break 'decode;
+                        };
+                        closure_upvalues.push((source, u16_at(entry + 1)));
                     }
                     (
                         Instr::Closure {
@@ -719,6 +749,7 @@ impl Chunk {
                 OpCode::Throw => (Instr::Throw, 1),
                 OpCode::CheckUpdateBase => (Instr::CheckUpdateBase, 1),
                 OpCode::GetFieldDefault => (Instr::GetFieldDefault(u16_at(1)), 3),
+                OpCode::GetSelfClosure => (Instr::GetSelfClosure, 1),
             };
             if pos + width > bytes.len() {
                 closure_upvalues.truncate(upvalues_start);

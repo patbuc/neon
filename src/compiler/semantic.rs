@@ -117,6 +117,9 @@ pub struct SemanticAnalyzer {
     next_decl_id: u32,
     // One frame per level of function nesting, outermost (the script) first.
     function_frames: Vec<FunctionResolution>,
+    // Parallel to `function_frames`: the local `fn` declaration whose body
+    // each frame is, so its own name can read the running closure.
+    frame_own_decls: Vec<Option<DeclId>>,
     // The frame index of a struct field default or `test` body; a `yield`
     // directly in it is outside any real function.
     no_yield_frame: Option<usize>,
@@ -236,6 +239,7 @@ impl SemanticAnalyzer {
             resolutions: Resolutions::default(),
             next_decl_id,
             function_frames: vec![FunctionResolution::default()],
+            frame_own_decls: vec![None],
             no_yield_frame: None,
             not_initialized_top_level: HashSet::new(),
             currently_initializing: HashSet::new(),
@@ -1110,23 +1114,28 @@ impl SemanticAnalyzer {
         if use_.decl_level == 0 && use_.decl_scope_depth == 0 {
             return Res::Global(use_.decl_id);
         }
-        Res::Upvalue(self.resolve_upvalue_chain(use_.decl_id, use_.decl_level))
+        let own_body = (use_.decl_level + 1) as usize;
+        if self.frame_own_decls.get(own_body) == Some(&Some(use_.decl_id)) {
+            if own_body == self.function_level() as usize {
+                return Res::SelfClosure;
+            }
+            return Res::Upvalue(
+                self.resolve_upvalue_chain(Capture::SelfClosure, use_.decl_level + 2),
+            );
+        }
+        self.resolutions.mark_captured(use_.decl_id);
+        Res::Upvalue(self.resolve_upvalue_chain(Capture::Local(use_.decl_id), use_.decl_level + 1))
     }
 
-    /// Chains an upvalue capture from `decl_level` up to the current
-    /// function level, reusing an equal existing entry at each level
-    /// instead of duplicating it. Returns the index in the current
-    /// function's own upvalue array.
-    fn resolve_upvalue_chain(&mut self, decl_id: DeclId, decl_level: u32) -> u32 {
-        self.resolutions.mark_captured(decl_id);
-        let mut index = 0u32;
-        for level in (decl_level + 1)..=self.function_level() {
-            let capture = if level == decl_level + 1 {
-                Capture::Local(decl_id)
-            } else {
-                Capture::Upvalue(index)
-            };
-            index = self.add_upvalue(level, capture);
+    /// Chains an upvalue capture from `first_level` up to the current
+    /// function level, `first` being the capture at `first_level` and each
+    /// deeper level capturing the one below. An equal existing entry at a
+    /// level is reused instead of duplicated. Returns the index in the
+    /// current function's own upvalue array.
+    fn resolve_upvalue_chain(&mut self, first: Capture, first_level: u32) -> u32 {
+        let mut index = self.add_upvalue(first_level, first);
+        for level in first_level + 1..=self.function_level() {
+            index = self.add_upvalue(level, Capture::Upvalue(index));
         }
         index
     }
@@ -1268,6 +1277,7 @@ impl SemanticAnalyzer {
                                 field.location,
                                 None,
                                 false,
+                                None,
                             );
                             self.no_yield_frame = None;
                         }
@@ -1360,6 +1370,7 @@ impl SemanticAnalyzer {
                                 *location,
                                 Some(type_name),
                                 false,
+                                None,
                             );
                         }
                     }
@@ -1377,7 +1388,7 @@ impl SemanticAnalyzer {
                     ));
                 }
                 let outer = self.no_yield_frame.replace(self.function_frames.len());
-                self.resolve_function_body(*id, &[], body, *location, None, false);
+                self.resolve_function_body(*id, &[], body, *location, None, false, None);
                 self.no_yield_frame = outer;
             }
             Stmt::Expression { expr, .. } => {
@@ -1595,7 +1606,7 @@ impl SemanticAnalyzer {
                 location,
                 implicit_it,
             } => {
-                self.resolve_function_body(*id, params, body, *location, None, *implicit_it);
+                self.resolve_function_body(*id, params, body, *location, None, *implicit_it, None);
             }
             Expr::Yield { value, location } => {
                 let in_field_default = self.no_yield_frame == Some(self.function_frames.len() - 1);
@@ -1932,13 +1943,14 @@ impl SemanticAnalyzer {
         body: &[Stmt],
         location: SourceLocation,
     ) {
-        // Its own line has now been reached, so it's no longer pending.
-        if self.symbol_table.current_depth() > 0 {
+        let own_decl = (self.symbol_table.current_depth() > 0).then(|| {
             let decl_id = self.resolutions.decl(id);
+            // Its own line has now been reached, so it's no longer pending.
             self.pending_block_fns.remove(&decl_id);
-        }
+            decl_id
+        });
 
-        self.resolve_function_body(id, params, body, location, None, false);
+        self.resolve_function_body(id, params, body, location, None, false, own_decl);
     }
 
     /// Pre-declares a statement list's own `fn` names before resolving any
@@ -1971,7 +1983,7 @@ impl SemanticAnalyzer {
     /// `id`. Shared by named function declarations, lambda expressions, and
     /// impl methods. `self_type` names the struct a leading `self`
     /// parameter is typed as; it's `None` outside of an impl method.
-    #[allow(clippy::expect_used)]
+    #[allow(clippy::expect_used, clippy::too_many_arguments)]
     fn resolve_function_body(
         &mut self,
         id: NodeId,
@@ -1980,9 +1992,11 @@ impl SemanticAnalyzer {
         location: SourceLocation,
         self_type: Option<&str>,
         implicit_it: bool,
+        own_decl: Option<DeclId>,
     ) {
         // Enter function scope
         self.enter_scope();
+        self.frame_own_decls.push(own_decl);
         self.function_frames.push(FunctionResolution {
             ignores_extra_args: implicit_it,
             ..FunctionResolution::default()
@@ -2039,6 +2053,7 @@ impl SemanticAnalyzer {
         // Exit function scope
         self.exit_scope();
         let resolution = self.function_frames.pop().expect("just pushed");
+        self.frame_own_decls.pop();
         self.resolutions.record_function(id, resolution);
     }
 

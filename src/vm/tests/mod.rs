@@ -1,5 +1,6 @@
 mod basic;
 mod call_value;
+mod local_recursion;
 #[cfg(feature = "opcode-stats")]
 mod opcode_stats;
 mod repl;

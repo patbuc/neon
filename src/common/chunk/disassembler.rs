@@ -1,4 +1,5 @@
 use crate::common::Chunk;
+use crate::common::chunk::UpvalueSource;
 use crate::common::opcodes::OpCode;
 use std::fmt::Write;
 
@@ -148,6 +149,7 @@ impl Chunk {
             OpCode::GetFieldDefault => {
                 self.variable_instruction(OpCode::GetFieldDefault, offset, out)
             }
+            OpCode::GetSelfClosure => self.simple_instruction(OpCode::GetSelfClosure, offset, out),
         }
     }
 
@@ -264,13 +266,17 @@ impl Chunk {
         let upvalue_count = self.read_u8(cursor) as usize;
         cursor += 1;
         for _ in 0..upvalue_count {
-            let is_local = self.read_u8(cursor) != 0;
+            let kind = match UpvalueSource::from_u8(self.read_u8(cursor)) {
+                Some(UpvalueSource::Upvalue) => "upvalue",
+                Some(UpvalueSource::Local) => "local",
+                Some(UpvalueSource::SelfClosure) => "self",
+                None => "unknown",
+            };
             let upvalue_index = self.read_u16(cursor + 1);
             let _ = writeln!(
                 out,
                 "      |                     {} {:02}",
-                if is_local { "local" } else { "upvalue" },
-                upvalue_index
+                kind, upvalue_index
             );
             cursor += 3;
         }
