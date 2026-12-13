@@ -1,0 +1,15 @@
+// Expected:
+// caught: Operands must be two numbers or two strings
+// after
+
+struct Config {
+    val host
+    var retries = 1 + true
+}
+
+try {
+    Config("h")
+} catch (e) {
+    print("caught: ${e.message}")
+}
+print("after")

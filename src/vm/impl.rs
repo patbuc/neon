@@ -475,6 +475,9 @@ impl VirtualMachine {
                 Instr::NativeStep => {
                     let returned = self.pop();
                     self.run_native_step(Some(returned))?;
+                    if self.call_frames.len() == target_depth {
+                        return Ok(());
+                    }
                     continue;
                 }
                 Instr::Return => {

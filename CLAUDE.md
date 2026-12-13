@@ -308,13 +308,15 @@ enforces these edges in `cargo test`.
 - Separate builtin values storage (e.g., `args`)
 - A native frame lets a callback-taking native run its callbacks without a Rust frame
   (`NativeCallable::InstanceMethodInFrame`; Array and Range `map`, `filter`, `reduce` and `forEach` so far, the
-  other callback natives still use `call_value`). Starting one pushes a `call_frames`
+  other callback natives still use `call_value`). Starting a native frame pushes a `call_frames`
   entry running `VirtualMachine.native_closure`, whose chunk is a lone `Instr::NativeStep` (never decoded from bytecode),
   and its loop state on `native_frames` (`NativeLoop`, `src/common/stdlib/native_loops.rs`). A callback returning
   into it lands on `NativeStep`, which runs `run_native_step`: fold in the result, then push the next callback call or
   replace the frame with the native's result. A callee that pushes no frame steps again at once. It counts as a frame
   for `MAX_FRAMES`, handlers and generators; `catch_error` drops the states above the handler, and
-  `build_runtime_error` skips it, so traces and `trace()` don't show it
+  `build_runtime_error` skips it, so traces and `trace()` don't show it. Constructing a struct whose omitted fields
+  have defaults runs the defaults the same way (`NativeLoop::Instantiate`), so recursive defaults aren't bounded by the
+  native call depth
 - `exit(code)` is not a runtime error: the native sets `VirtualMachine.exit_code` through
   `NativeContext::request_exit` and returns an error to unwind. `catch_error` never hands it to a handler, `run_script`
   turns it into `InterpretResult::Exit(code)` (no stored runtime error), and `run_program` runs no later module or

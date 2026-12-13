@@ -1,0 +1,45 @@
+// Expected:
+// 101
+// 101
+
+var remaining = 0
+
+struct TailChain {
+    var next = growTail()
+}
+
+struct Chain {
+    var next = grow()
+}
+
+fn growTail() {
+    if remaining == 0 {
+        return nil
+    }
+    remaining -= 1
+    return TailChain()
+}
+
+fn grow() {
+    if remaining == 0 {
+        return nil
+    }
+    remaining -= 1
+    val c = Chain()
+    return c
+}
+
+fn depth(chain) {
+    var n = 0
+    var c = chain
+    while c != nil {
+        n += 1
+        c = c.next
+    }
+    return n
+}
+
+remaining = 100
+print(depth(TailChain()))
+remaining = 100
+print(depth(Chain()))

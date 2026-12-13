@@ -2176,3 +2176,42 @@ fn reduce_with_a_non_callable_callback_reports_the_call_site() {
     assert_eq!("[2:25] Value is not callable", error.to_string());
     assert_eq!(vec![frame("f", 2), frame("<script>", 4)], error.frames);
 }
+
+#[test]
+fn struct_field_default_error_trace_has_no_native_frame() {
+    let program = r#"struct Config {
+    val host
+    var retries = 1 + true
+}
+fn make() {
+    val c = Config("h")
+    return c
+}
+make()
+"#;
+
+    let mut vm = VirtualMachine::new();
+    let result = vm.interpret(program.to_string());
+    assert_eq!(InterpretResult::RuntimeError, result);
+    let error = vm.get_runtime_error().unwrap();
+    assert_eq!(
+        vec![
+            TraceFrame {
+                function: "Config.retries".to_string(),
+                line: Some(3),
+                file: None,
+            },
+            TraceFrame {
+                function: "make".to_string(),
+                line: Some(6),
+                file: None,
+            },
+            TraceFrame {
+                function: "<script>".to_string(),
+                line: Some(9),
+                file: None,
+            },
+        ],
+        error.frames
+    );
+}

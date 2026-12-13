@@ -1,0 +1,25 @@
+// Expected:
+// 3
+// 2 7
+// 0 7
+// [1, 2, 3]
+// [7, 7, 7]
+
+struct P {
+    val i
+    var x = 7
+}
+
+val ps = Array(3, fn(i) {
+    P(i)
+})
+print(ps.size())
+print(ps[2].i, ps[2].x)
+print([0].map(P)[0].i, [0].map(P)[0].x)
+val qs = [1, 2, 3].map(P)
+print(qs.map(fn(p) {
+    p.i
+}))
+print(qs.map(fn(p) {
+    p.x
+}))
