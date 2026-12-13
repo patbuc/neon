@@ -1,0 +1,17 @@
+// Expected:
+// built
+// freed
+
+fn hold(prev) {
+    yield 1
+    yield 2
+}
+
+var g = nil
+for i in 0..300000 {
+    g = hold(g)
+    g.next()
+}
+print("built")
+g = nil
+print("freed")

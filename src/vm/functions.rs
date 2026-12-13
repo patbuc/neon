@@ -143,7 +143,7 @@ impl VirtualMachine {
 
     /// Stack: `[.., field values...]` -> `[.., variant]`.
     pub(in crate::vm) fn op_enum_construct(&mut self, index: u16) -> OpResult {
-        let Value::EnumVariant(template) = self.chunk.read_constant(index as usize) else {
+        let Value::EnumVariant(template) = self.chunk.constant(index as usize) else {
             return Err(self.runtime_error("Enum constructor constant is not an enum variant."));
         };
         let fields = self
@@ -165,7 +165,7 @@ impl VirtualMachine {
     #[allow(clippy::expect_used)]
     pub(in crate::vm) fn op_is_variant(&mut self, index: u16) -> OpResult {
         // [.., value] -> [.., is_variant]
-        let Value::EnumVariant(template) = self.chunk.read_constant(index as usize) else {
+        let Value::EnumVariant(template) = self.chunk.constant(index as usize) else {
             return Err(self.runtime_error("Variant pattern constant is not an enum variant."));
         };
         let slot = self.stack.last_mut().expect("operand is on the stack");
@@ -197,9 +197,9 @@ impl VirtualMachine {
 
         let callable_index = self.stack.len() - 1 - arg_count;
         let callable_value = std::mem::replace(&mut self.stack[callable_index], Value::Nil);
-        match callable_value {
-            Value::Closure(closure) => self.call_closure(arg_count, closure),
-            other => self.dispatch_call_value(other, arg_count),
+        match callable_value.into_closure() {
+            Ok(closure) => self.call_closure(arg_count, closure),
+            Err(callable_value) => self.dispatch_call_value(callable_value, arg_count),
         }
     }
 
@@ -214,10 +214,13 @@ impl VirtualMachine {
 
         let callable_index = self.stack.len() - 1 - arg_count;
         let callable_value = std::mem::replace(&mut self.stack[callable_index], Value::Nil);
-        let Value::Closure(closure) = callable_value else {
-            self.check_frame_limit()?;
-            self.dispatch_call_value(callable_value, arg_count)?;
-            return Ok(false);
+        let closure = match callable_value.into_closure() {
+            Ok(closure) => closure,
+            Err(callable_value) => {
+                self.check_frame_limit()?;
+                self.dispatch_call_value(callable_value, arg_count)?;
+                return Ok(false);
+            }
         };
 
         if closure.function.is_generator {
@@ -276,14 +279,20 @@ impl VirtualMachine {
             method_symbol,
             arg_count,
         )? {
-            NativeDispatch::Callable(Value::Closure(closure)) if !closure.function.is_generator => {
-                self.reuse_frame(receiver_index, arg_count, closure, false)?;
-                Ok(true)
-            }
-            NativeDispatch::Callable(callable) => {
-                self.dispatch_call_value(callable, arg_count)?;
-                Ok(false)
-            }
+            NativeDispatch::Callable(callable) => match callable.into_closure() {
+                Ok(closure) if !closure.function.is_generator => {
+                    self.reuse_frame(receiver_index, arg_count, closure, false)?;
+                    Ok(true)
+                }
+                Ok(closure) => {
+                    self.call_closure(arg_count, closure)?;
+                    Ok(false)
+                }
+                Err(callable) => {
+                    self.dispatch_call_value(callable, arg_count)?;
+                    Ok(false)
+                }
+            },
             NativeDispatch::Returned => Ok(false),
             NativeDispatch::Resumed => Ok(true),
         }
@@ -350,11 +359,17 @@ impl VirtualMachine {
     /// Dispatches an already-extracted callable value (its stack slot has
     /// already been replaced with `Value::Nil`).
     fn dispatch_call_value(&mut self, callable_value: Value, arg_count: usize) -> OpResult {
-        let result = match callable_value {
-            Value::Closure(closure) => return self.call_closure(arg_count, closure),
-            Value::Struct(r#struct) => return self.instantiate_struct(arg_count, r#struct),
+        let callable_value = match callable_value.into_closure() {
+            Ok(closure) => return self.call_closure(arg_count, closure),
+            Err(other) => other,
+        };
+        let callable_value = match callable_value.into_struct() {
+            Ok(r#struct) => return self.instantiate_struct(arg_count, r#struct),
+            Err(other) => other,
+        };
+        let result = match &callable_value {
             Value::NativeFunction(callable) => {
-                match self.call_native_function(arg_count, &callable) {
+                match self.call_native_function(arg_count, callable) {
                     Ok(value) => value,
                     Err(NativeCallError::Message(error)) => return Err(self.call_error(error)),
                     Err(NativeCallError::Runtime(e)) => return Err(e),
@@ -1889,8 +1904,8 @@ impl VirtualMachine {
         upvalue_count: u8,
         upvalues_start: u32,
     ) -> OpResult {
-        let function = match self.chunk.read_constant(const_index as usize) {
-            Value::Function(function) => function,
+        let function = match self.chunk.constant(const_index as usize) {
+            Value::Function(function) => function.clone(),
             _ => unreachable!("Closure operand must reference a function constant"),
         };
 
@@ -2315,7 +2330,7 @@ impl VirtualMachine {
     pub(in crate::vm) fn op_store_field(&mut self, symbol: u16) -> OpResult {
         let value = self.pop();
         let instance = self.pop();
-        match instance {
+        match &instance {
             Value::Instance(instance_ref) => {
                 let mut instance = instance_ref.borrow_mut();
                 let Some(index) = instance.r#struct.field_index(symbol) else {
@@ -2824,18 +2839,19 @@ impl VirtualMachine {
     #[inline(always)]
     pub(in crate::vm) fn op_define_method(&mut self, method_symbol: u16, takes_self: bool) {
         let closure_value = self.pop();
-        let Value::Closure(closure) = closure_value else {
+        let Value::Closure(closure) = &closure_value else {
             unreachable!("DefineMethod expects a closure on top of the stack")
         };
-        let Value::Struct(r#struct) = self.pop() else {
+        let struct_value = self.pop();
+        let Value::Struct(r#struct) = &struct_value else {
             unreachable!("DefineMethod expects a struct below the closure")
         };
         r#struct
             .methods
             .borrow_mut()
-            .push((method_symbol, closure, takes_self));
+            .push((method_symbol, closure.clone(), takes_self));
         if let Some(journal) = &mut self.method_journal {
-            journal.push(r#struct);
+            journal.push(r#struct.clone());
         }
     }
 
@@ -2849,10 +2865,15 @@ impl VirtualMachine {
         method_symbol: u16,
         takes_self: bool,
     ) {
-        let Value::Closure(closure) = self.pop() else {
+        let closure_value = self.pop();
+        let Value::Closure(closure) = &closure_value else {
             unreachable!("DefineBuiltinMethod expects a closure on top of the stack")
         };
-        self.builtin_methods[type_symbol as usize].push((method_symbol, closure, takes_self));
+        self.builtin_methods[type_symbol as usize].push((
+            method_symbol,
+            closure.clone(),
+            takes_self,
+        ));
     }
 }
 

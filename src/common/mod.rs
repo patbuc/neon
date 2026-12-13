@@ -20,6 +20,7 @@ pub mod stdlib;
 pub mod string_similarity;
 #[cfg(test)]
 mod tests;
+mod value_drop;
 
 /// 2^63, one past `i64::MAX` and the negation of `i64::MIN`.
 const TWO_POW_63: f64 = 9223372036854775808.0;
@@ -888,12 +889,36 @@ impl Value {
     #[inline(always)]
     pub(crate) fn copy_or_clone(&self) -> Value {
         match self {
-            // SAFETY: these variants own no heap data and have no drop glue, so a bitwise
-            // duplicate is a valid, independent Value.
+            // SAFETY: these variants own no heap data, so `Value::drop` does nothing for them
+            // and a bitwise duplicate is a valid, independent Value.
             Value::Number(_) | Value::Int(_) | Value::Boolean(_) | Value::Nil => unsafe {
                 std::ptr::read(self)
             },
             _ => self.clone(),
+        }
+    }
+
+    /// Moves the closure out of the value, or returns the value unchanged.
+    #[inline(always)]
+    pub(crate) fn into_closure(self) -> Result<Rc<ObjClosure>, Value> {
+        let this = std::mem::ManuallyDrop::new(self);
+        match &*this {
+            // SAFETY: `this` is never dropped, so `Value::drop` does not run and the
+            // payload read here has exactly one owner.
+            Value::Closure(closure) => Ok(unsafe { std::ptr::read(closure) }),
+            _ => Err(std::mem::ManuallyDrop::into_inner(this)),
+        }
+    }
+
+    /// Moves the struct out of the value, or returns the value unchanged.
+    #[inline(always)]
+    pub(crate) fn into_struct(self) -> Result<Rc<ObjStruct>, Value> {
+        let this = std::mem::ManuallyDrop::new(self);
+        match &*this {
+            // SAFETY: `this` is never dropped, so `Value::drop` does not run and the
+            // payload read here has exactly one owner.
+            Value::Struct(r#struct) => Ok(unsafe { std::ptr::read(r#struct) }),
+            _ => Err(std::mem::ManuallyDrop::into_inner(this)),
         }
     }
 

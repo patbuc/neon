@@ -2791,3 +2791,23 @@ fn help_lists_test_filter() {
         .expect("Failed to run neon binary");
     assert!(stdout_of(&output).contains("--filter"));
 }
+
+#[test]
+fn run_file_exits_zero_when_a_global_holds_a_deep_chain() {
+    let script_path = std::env::temp_dir().join("neon_cli_test_deep_chain_global.n");
+    fs::write(
+        &script_path,
+        "struct Node {\n  var next\n  val v\n}\nvar head = nil\nfor i in 0..300000 {\n  head = Node(head, i)\n}\nprint(\"built\")\n",
+    )
+    .expect("Failed to write test script");
+
+    let output = Command::new(env!("CARGO_BIN_EXE_neon"))
+        .arg(&script_path)
+        .output()
+        .expect("Failed to run neon binary");
+
+    fs::remove_file(&script_path).ok();
+
+    assert_eq!(Some(0), output.status.code());
+    assert_eq!("built\n", String::from_utf8_lossy(&output.stdout));
+}

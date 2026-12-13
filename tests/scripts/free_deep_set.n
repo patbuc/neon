@@ -1,0 +1,15 @@
+// Expected:
+// built
+// freed
+
+struct Box {
+    val inner
+}
+
+var s = nil
+for i in 0..300000 {
+    s = [Box(s)].toSet()
+}
+print("built")
+s = nil
+print("freed")

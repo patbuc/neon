@@ -1,0 +1,29 @@
+// Expected:
+// built
+// freed
+// built
+// freed
+
+struct Box {
+    val inner
+}
+
+var s = nil
+for i in 0..300000 {
+    s = [[Box(s)]].toSet()
+}
+print("built")
+s = nil
+print("freed")
+
+enum Wrap {
+    Of(box)
+}
+
+var m = nil
+for i in 0..300000 {
+    m = {Wrap.Of(Box(m)): 0}
+}
+print("built")
+m = nil
+print("freed")

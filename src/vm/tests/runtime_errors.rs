@@ -1740,7 +1740,8 @@ fn create_range_extreme_bound_size() {
     let mut vm = VirtualMachine::new();
     let result = vm.run_chunk(chunk);
     assert_eq!(InterpretResult::Ok, result);
-    let Value::Range(range) = vm.pop() else {
+    let popped = vm.pop();
+    let Value::Range(range) = &popped else {
         panic!("Expected Range value");
     };
     assert_eq!(3, range.len());

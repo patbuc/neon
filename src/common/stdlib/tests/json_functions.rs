@@ -9,7 +9,7 @@ fn rejects_non_string() {
 
 #[test]
 fn stringify_writes_number_forms() {
-    let text = |v| match native_json_stringify(&[v]).unwrap() {
+    let text = |v| match &native_json_stringify(&[v]).unwrap() {
         Value::String(s) => s.to_string(),
         _ => unreachable!(),
     };

@@ -1026,7 +1026,7 @@ pub fn native_array_flat_map(
     let mut flattened = Vec::with_capacity(elements.len());
     for element in elements {
         let mapped = vm.call_value(callback.clone(), &[element])?;
-        match mapped {
+        match &mapped {
             Value::Array(mapped_ref) => flattened.extend(mapped_ref.borrow().iter().cloned()),
             other => {
                 return Err(format!(

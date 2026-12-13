@@ -1,0 +1,23 @@
+// Expected:
+// built
+// freed
+
+fn hold() {
+    var h = nil
+    val set = fn(x) {
+        h = x
+    }
+    yield set
+    yield 2
+}
+
+var g = nil
+for i in 0..300000 {
+    val gen = hold()
+    val set = gen.next()
+    set(g)
+    g = gen
+}
+print("built")
+g = nil
+print("freed")

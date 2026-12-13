@@ -1,0 +1,20 @@
+// Expected:
+// built
+// freed
+
+struct Node {
+    var next
+    val v
+}
+
+fn build() {
+    var head = nil
+    for i in 0..300000 {
+        head = Node(head, i)
+    }
+    print("built")
+    return 0
+}
+
+build()
+print("freed")

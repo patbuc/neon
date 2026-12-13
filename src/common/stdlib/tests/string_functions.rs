@@ -115,7 +115,7 @@ fn test_string_char_code_at_negative_in_range() {
 #[test]
 fn test_string_from_char_code_returns_string() {
     let result = native_string_from_char_code(&[Value::Int(97)]).unwrap();
-    assert!(matches!(result, Value::String(s) if s.as_str() == "a"));
+    assert!(matches!(&result, Value::String(s) if s.as_str() == "a"));
 }
 
 // ============================================================================
