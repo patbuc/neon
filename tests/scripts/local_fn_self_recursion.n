@@ -1,0 +1,46 @@
+// Expected:
+// 8
+// 8
+// true
+// 3
+
+fn fib(n) {
+    if n < 2 {
+        return n
+    }
+    return fib(n - 1) + fib(n - 2)
+}
+
+fn outer(n) {
+    fn fib(n) {
+        if n < 2 {
+            return n
+        }
+        return fib(n - 1) + fib(n - 2)
+    }
+    return fib(n)
+}
+
+print(fib(6))
+print(outer(6))
+
+fn identity() {
+    fn rec(n) {
+        if n == 0 {
+            return rec
+        }
+        return rec(n - 1)
+    }
+    return rec(2) == rec
+}
+
+print(identity())
+
+fn shadowed() {
+    fn rec(rec) {
+        return rec + 1
+    }
+    return rec(2)
+}
+
+print(shadowed())

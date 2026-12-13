@@ -497,10 +497,15 @@ impl<'a> CodeGenerator<'a> {
     }
 
     fn emit_variable_get(&mut self, id: NodeId, location: SourceLocation) {
+        if self.resolutions.res(id) == Res::SelfClosure {
+            self.emit_op_code(OpCode::GetSelfClosure, location);
+            return;
+        }
         let (op_code, index, kind) = match self.resolutions.res(id) {
             Res::Local(decl) => (OpCode::GetLocal, self.decl_slot(decl), "locals"),
             Res::Global(decl) => (OpCode::GetGlobal, self.decl_slot(decl), "globals"),
             Res::Upvalue(index) => (OpCode::GetUpvalue, index, "upvalues"),
+            Res::SelfClosure => unreachable!("handled above"),
             Res::Builtin(index) => (OpCode::GetBuiltin, index, "builtins"),
         };
         self.emit_index_op(op_code, index, kind, location);
@@ -514,6 +519,7 @@ impl<'a> CodeGenerator<'a> {
             Res::Local(decl) => (OpCode::SetLocal, self.decl_slot(decl), "locals"),
             Res::Global(decl) => (OpCode::SetGlobal, self.decl_slot(decl), "globals"),
             Res::Upvalue(index) => (OpCode::SetUpvalue, index, "upvalues"),
+            Res::SelfClosure => unreachable!("the semantic pass rejects assignment to a function"),
             Res::Builtin(_) => unreachable!("the semantic pass rejects assignment to a builtin"),
         };
         self.emit_index_op(op_code, index, kind, location);

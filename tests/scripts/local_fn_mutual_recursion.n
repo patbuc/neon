@@ -1,0 +1,22 @@
+// Expected:
+// true
+// false
+
+fn outer(n) {
+    fn isEven(k) {
+        if k == 0 {
+            return true
+        }
+        return isOdd(k - 1)
+    }
+    fn isOdd(k) {
+        if k == 0 {
+            return false
+        }
+        return isEven(k - 1)
+    }
+    return isEven(n)
+}
+
+print(outer(10))
+print(outer(7))

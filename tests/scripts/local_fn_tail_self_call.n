@@ -1,0 +1,14 @@
+// Expected:
+// 2000000
+
+fn outer() {
+    fn count(n, acc) {
+        if n == 0 {
+            return acc
+        }
+        return count(n - 1, acc + 1)
+    }
+    return count(2000000, 0)
+}
+
+print(outer())

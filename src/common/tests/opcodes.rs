@@ -16,7 +16,7 @@ fn from_u8_round_trips_every_valid_opcode() {
 
 #[test]
 fn from_u8_rejects_byte_past_last_opcode() {
-    assert_eq!(None, OpCode::from_u8(OpCode::GetFieldDefault as u8 + 1));
+    assert_eq!(None, OpCode::from_u8(OpCode::GetSelfClosure as u8 + 1));
 }
 
 #[test]

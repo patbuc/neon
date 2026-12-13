@@ -452,6 +452,10 @@ file added to `NEON_SOURCES` (`src/common/stdlib/mod.rs`) under its `std/<name>`
 - **Symbol tables**: Maintain proper lexical scope depth
 - **Name resolution**: Names shadow lexically — a local or user function named like a native (`print`,
   `Array`) wins; the method registry is consulted only when a name resolves to nothing else
+- **Local fn self-use**: a local `fn`'s use of its own name inside its own body resolves to `Res::SelfClosure`,
+  which codegen emits as `GetSelfClosure` (pushes the running frame's closure). It adds no upvalue and does not mark
+  the declaration captured, so the closure holds no cell pointing back at itself. Uses from a sibling or a nested
+  function still capture normally
 - **Bytecode emission**: Append-only except for jump address backpatching
 - **Opcode design**: Keep instruction set minimal and orthogonal
 

@@ -378,6 +378,68 @@ fn outer() {
     }
 
     #[test]
+    fn local_fn_calling_itself_captures_nothing_for_its_name() {
+        let (ast, res) = analyze(
+            r#"
+fn outer() {
+    fn rec(k) {
+        return rec(k)
+    }
+    return rec(1)
+}
+"#,
+        );
+        let mut idx = Index::default();
+        index_stmts(&ast, &mut idx);
+
+        let rec_decl = res.decl(find_decl(&idx, "rec"));
+        assert_eq!(res.res(find_var(&idx, "rec", 0)), Res::SelfClosure);
+        assert!(res.function(find_fn(&idx, "rec")).upvalues.is_empty());
+        assert!(!res.is_captured(rec_decl));
+    }
+
+    #[test]
+    fn param_named_like_the_local_fn_shadows_it() {
+        let (ast, res) = analyze(
+            r#"
+fn outer() {
+    fn rec(rec) {
+        return rec
+    }
+    return rec(1)
+}
+"#,
+        );
+        let mut idx = Index::default();
+        index_stmts(&ast, &mut idx);
+
+        let param = res.function(find_fn(&idx, "rec")).params[0];
+        assert_eq!(res.res(find_var(&idx, "rec", 0)), Res::Local(param));
+    }
+
+    #[test]
+    fn sibling_local_fns_still_capture_each_other() {
+        let (ast, res) = analyze(
+            r#"
+fn outer() {
+    fn a() {
+        return b()
+    }
+    fn b() {
+        return 1
+    }
+    return a()
+}
+"#,
+        );
+        let mut idx = Index::default();
+        index_stmts(&ast, &mut idx);
+
+        assert_eq!(res.res(find_var(&idx, "b", 0)), Res::Upvalue(0));
+        assert!(res.is_captured(res.decl(find_decl(&idx, "b"))));
+    }
+
+    #[test]
     fn grandparent_capture_chain_assigns_upvalue_indices_per_level() {
         let (ast, res) = analyze(
             r#"

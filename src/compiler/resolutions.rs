@@ -15,6 +15,8 @@ pub enum Res {
     Global(DeclId),
     /// Index into the current function's upvalue array.
     Upvalue(u32),
+    /// A local `fn` named inside its own body: the running closure.
+    SelfClosure,
     /// Index into `stdlib::BUILTIN_VALUES`.
     Builtin(u32),
 }

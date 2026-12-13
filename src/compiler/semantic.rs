@@ -117,6 +117,11 @@ pub struct SemanticAnalyzer {
     next_decl_id: u32,
     // One frame per level of function nesting, outermost (the script) first.
     function_frames: Vec<FunctionResolution>,
+    // Parallel to `function_frames`: the local `fn` declaration whose body
+    // each frame is, so its own name can read the running closure.
+    frame_self_decls: Vec<Option<DeclId>>,
+    // Set by a local `fn` declaration for the body frame it is about to push.
+    next_self_decl: Option<DeclId>,
     // The frame index of a struct field default or `test` body; a `yield`
     // directly in it is outside any real function.
     no_yield_frame: Option<usize>,
@@ -236,6 +241,8 @@ impl SemanticAnalyzer {
             resolutions: Resolutions::default(),
             next_decl_id,
             function_frames: vec![FunctionResolution::default()],
+            frame_self_decls: vec![None],
+            next_self_decl: None,
             no_yield_frame: None,
             not_initialized_top_level: HashSet::new(),
             currently_initializing: HashSet::new(),
@@ -1110,6 +1117,9 @@ impl SemanticAnalyzer {
         if use_.decl_level == 0 && use_.decl_scope_depth == 0 {
             return Res::Global(use_.decl_id);
         }
+        if self.frame_self_decls.last() == Some(&Some(use_.decl_id)) {
+            return Res::SelfClosure;
+        }
         Res::Upvalue(self.resolve_upvalue_chain(use_.decl_id, use_.decl_level))
     }
 
@@ -1936,6 +1946,7 @@ impl SemanticAnalyzer {
         if self.symbol_table.current_depth() > 0 {
             let decl_id = self.resolutions.decl(id);
             self.pending_block_fns.remove(&decl_id);
+            self.next_self_decl = Some(decl_id);
         }
 
         self.resolve_function_body(id, params, body, location, None, false);
@@ -1983,6 +1994,7 @@ impl SemanticAnalyzer {
     ) {
         // Enter function scope
         self.enter_scope();
+        self.frame_self_decls.push(self.next_self_decl.take());
         self.function_frames.push(FunctionResolution {
             ignores_extra_args: implicit_it,
             ..FunctionResolution::default()
@@ -2039,6 +2051,7 @@ impl SemanticAnalyzer {
         // Exit function scope
         self.exit_scope();
         let resolution = self.function_frames.pop().expect("just pushed");
+        self.frame_self_decls.pop();
         self.resolutions.record_function(id, resolution);
     }
 
