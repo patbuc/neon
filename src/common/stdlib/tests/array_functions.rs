@@ -325,7 +325,7 @@ fn test_array_sort_ints() {
     let array = Value::new_array(vec![Value::Int(3), Value::Int(1), Value::Int(2)]);
     let mut vm = VirtualMachine::new();
     let result = native_array_sort(&mut vm, &[array]).unwrap();
-    let Value::Array(sorted) = result else {
+    let Value::Array(sorted) = &result else {
         panic!("expected an array");
     };
     let order: Vec<String> = sorted.borrow().iter().map(|v| v.to_string()).collect();
@@ -337,7 +337,7 @@ fn test_array_sort_mixed_int_and_number() {
     let array = Value::new_array(vec![Value::Number(2.5), Value::Int(3), Value::Int(1)]);
     let mut vm = VirtualMachine::new();
     let result = native_array_sort(&mut vm, &[array]).unwrap();
-    let Value::Array(sorted) = result else {
+    let Value::Array(sorted) = &result else {
         panic!("expected an array");
     };
     let order: Vec<String> = sorted.borrow().iter().map(|v| v.to_string()).collect();

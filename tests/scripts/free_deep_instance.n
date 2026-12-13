@@ -1,0 +1,16 @@
+// Expected:
+// built
+// freed
+
+struct Node {
+    var next
+    val v
+}
+
+var head = nil
+for i in 0..300000 {
+    head = Node(head, i)
+}
+print("built")
+head = nil
+print("freed")

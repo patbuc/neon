@@ -1,0 +1,23 @@
+// Expected:
+// 10
+// 11
+// 12
+
+struct Holder {
+    val make
+}
+
+fn count(n) {
+    yield n
+    yield n + 1
+    yield n + 2
+}
+
+fn viaField(h) {
+    return h.make(10)
+}
+
+val g = viaField(Holder(count))
+print(g.next())
+print(g.next())
+print(g.next())

@@ -1,0 +1,17 @@
+// Expected:
+// built
+// freed
+
+struct Node {
+    var next
+}
+
+var x = nil
+for i in 0..100000 {
+    x = Node(x)
+    x = [x]
+    x = {"next": x}
+}
+print("built")
+x = nil
+print("freed")

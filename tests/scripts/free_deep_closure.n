@@ -1,0 +1,17 @@
+// Expected:
+// built
+// freed
+
+fn wrap(prev) {
+    return fn() {
+        prev
+    }
+}
+
+var f = nil
+for i in 0..300000 {
+    f = wrap(f)
+}
+print("built")
+f = nil
+print("freed")

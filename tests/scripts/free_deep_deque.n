@@ -1,0 +1,15 @@
+// Expected:
+// built
+// freed
+
+use "std/deque"
+
+var d = nil
+for i in 0..300000 {
+    val outer = deque.new()
+    outer.pushBack(d)
+    d = outer
+}
+print("built")
+d = nil
+print("freed")

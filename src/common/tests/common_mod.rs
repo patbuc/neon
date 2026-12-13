@@ -319,17 +319,20 @@ fn test_range_equality() {
 
 #[test]
 fn test_range_len() {
-    let Value::Range(exclusive) = Value::new_range(1, 4, false) else {
+    let value = Value::new_range(1, 4, false);
+    let Value::Range(exclusive) = &value else {
         panic!("Expected Range value");
     };
     assert_eq!(exclusive.len(), 3);
 
-    let Value::Range(inclusive) = Value::new_range(1, 4, true) else {
+    let value = Value::new_range(1, 4, true);
+    let Value::Range(inclusive) = &value else {
         panic!("Expected Range value");
     };
     assert_eq!(inclusive.len(), 4);
 
-    let Value::Range(empty) = Value::new_range(5, 1, false) else {
+    let value = Value::new_range(5, 1, false);
+    let Value::Range(empty) = &value else {
         panic!("Expected Range value");
     };
     assert_eq!(empty.len(), 0);
@@ -337,7 +340,8 @@ fn test_range_len() {
 
 #[test]
 fn test_range_len_extreme_bounds_saturates() {
-    let Value::Range(full) = Value::new_range(i64::MIN, i64::MAX, true) else {
+    let value = Value::new_range(i64::MIN, i64::MAX, true);
+    let Value::Range(full) = &value else {
         panic!("Expected Range value");
     };
     assert_eq!(full.len(), i64::MAX);
@@ -394,7 +398,7 @@ fn struct_field_index_resolves_non_contiguous_symbols() {
         vec![false; 3],
         0,
     );
-    let Value::Struct(s) = value else {
+    let Value::Struct(s) = &value else {
         panic!("expected a struct value");
     };
 
@@ -707,4 +711,62 @@ fn obj_string_char_len() {
     assert_eq!(ObjString::new("héllo".to_string()).char_len(), 5);
     assert_eq!(ObjString::new("abc".to_string()).char_len(), 3);
     assert_eq!(ObjString::new(String::new()).char_len(), 0);
+}
+
+fn closure_value() -> (Rc<ObjClosure>, Value) {
+    let function = Rc::new(ObjFunction {
+        name: "f".to_string(),
+        arity: 0,
+        chunk: Rc::new(Chunk::new("f")),
+        is_generator: false,
+        ignores_extra_args: false,
+    });
+    let closure = ObjClosure::new(function);
+    let value = Value::Closure(closure.clone());
+    (closure, value)
+}
+
+#[test]
+fn into_closure_keeps_refcount() {
+    let (closure, value) = closure_value();
+    assert_eq!(Rc::strong_count(&closure), 2);
+
+    let moved = value.into_closure().unwrap();
+    assert_eq!(Rc::strong_count(&closure), 2);
+
+    drop(moved);
+    assert_eq!(Rc::strong_count(&closure), 1);
+}
+
+#[test]
+fn into_closure_returns_other_values() {
+    let rc = obj("hello");
+    let back = Value::String(rc.clone()).into_closure().unwrap_err();
+    assert_eq!(back, Value::String(rc.clone()));
+    assert_eq!(Rc::strong_count(&rc), 2);
+}
+
+#[test]
+fn into_struct_returns_other_values() {
+    let (closure, value) = closure_value();
+    let back = value.into_struct().unwrap_err();
+    assert_eq!(Rc::strong_count(&closure), 2);
+    drop(back);
+    assert_eq!(Rc::strong_count(&closure), 1);
+}
+
+#[test]
+fn into_struct_keeps_refcount() {
+    let value = Value::new_struct("S".to_string(), Vec::new(), Vec::new(), Vec::new(), 0);
+    let Value::Struct(original) = &value else {
+        panic!("expected a struct");
+    };
+    let original = original.clone();
+    assert_eq!(Rc::strong_count(&original), 2);
+
+    let moved = value.into_struct().unwrap();
+    assert_eq!(Rc::strong_count(&original), 2);
+
+    drop(moved);
+    assert_eq!(Rc::strong_count(&original), 1);
 }

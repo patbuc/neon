@@ -1,0 +1,15 @@
+// Expected:
+// built
+// freed
+
+use "std/pq"
+
+var q = nil
+for i in 0..300000 {
+    val outer = pq.new()
+    outer.push(1, q)
+    q = outer
+}
+print("built")
+q = nil
+print("freed")

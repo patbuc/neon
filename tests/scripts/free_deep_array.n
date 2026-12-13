@@ -1,0 +1,11 @@
+// Expected:
+// built
+// freed
+
+var a = nil
+for i in 0..300000 {
+    a = [a]
+}
+print("built")
+a = nil
+print("freed")

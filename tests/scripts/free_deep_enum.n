@@ -1,0 +1,16 @@
+// Expected:
+// built
+// freed
+
+enum List {
+    Nil
+    Cons(head, tail)
+}
+
+var l = List.Nil
+for i in 0..300000 {
+    l = List.Cons(i, l)
+}
+print("built")
+l = nil
+print("freed")

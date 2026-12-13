@@ -1,0 +1,34 @@
+// Expected:
+// built
+// freed
+// 150001
+// 11250075000
+// 150000
+
+struct Node {
+    var next
+    val v
+}
+
+var head = nil
+var kept = nil
+for i in 0..300000 {
+    head = Node(head, i)
+    if i == 150000 {
+        kept = head
+    }
+}
+print("built")
+head = nil
+print("freed")
+var n = 0
+var sum = 0
+var cur = kept
+while cur != nil {
+    n += 1
+    sum += cur.v
+    cur = cur.next
+}
+print(n)
+print(sum)
+print(kept.v)

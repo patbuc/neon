@@ -362,6 +362,9 @@ enforces these edges in `cargo test`.
 
 - Scalars (Number, Int, Boolean, Nil) are stored inline
 - Every heap variant (String, Function, Closure, NativeFunction, Struct, Instance, Array, Map, Set, File, Range, Deque, EnumVariant) holds a single `Rc`; collections and instances use `Rc<RefCell<..>>` for interior mutability
+- `Drop for Value` (`src/common/value_drop.rs`) counts how deeply solely owned containers free one another. Past a
+  depth limit it parks the container on a thread-local list that the outermost free empties, so freeing a deep chain
+  does not overflow the Rust stack.
 - Strings are `Rc<ObjString>` (the text plus an `is_ascii_only` flag computed once at construction; `Deref` to `String`) so
   `Value` stays 16 bytes; build one with `ObjString::new` or `string!`
 - `Uninitialized` marks a hoisted global/block-level slot before its declaration runs
