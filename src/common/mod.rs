@@ -27,6 +27,9 @@ const TWO_POW_63: f64 = 9223372036854775808.0;
 pub(crate) type NativeFn = fn(&[Value]) -> Result<Value, String>;
 pub(crate) type NativeFnWithVm =
     fn(&mut dyn NativeContext, &[Value]) -> Result<Value, NativeCallError>;
+/// Validates a native's arguments (`[receiver, args...]`) and builds the loop
+/// state of its native frame.
+pub(crate) type NativeLoopStart = fn(&[Value]) -> Result<stdlib::native_loops::NativeLoop, String>;
 
 /// Lets a native method call back into Neon code without depending on the
 /// VM's concrete type, implemented by `VirtualMachine`.

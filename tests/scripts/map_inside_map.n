@@ -1,0 +1,28 @@
+// Expected:
+// [[1, 2], [2, 4], [3, 6]]
+// [[[1]], [[2]]]
+// [[0, 1], [0, 2]]
+// 6
+
+print([1, 2, 3].map(fn(x) {
+    [1, 2].map(fn(y) {
+        x * y
+    })
+}))
+print([1, 2].map(fn(x) {
+    [x].map(fn(y) {
+        [y].map(fn(z) {
+            z
+        })
+    })
+}))
+print((1..=2).map(fn(j) {
+    (0..2).map(fn(k) {
+        k * j
+    })
+}))
+print([1, 2, 3].map(fn(x) {
+    [x].map(fn(y) {
+        y
+    }).sum()
+}).sum())

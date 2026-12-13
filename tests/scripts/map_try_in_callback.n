@@ -1,0 +1,27 @@
+// Expected:
+// [1, -1, 3, -1]
+// [0, 10, 20]
+// done
+
+print([1, 2, 3, 4].map(fn(x) {
+    var out = x
+    try {
+        if x % 2 == 0 {
+            throw "even"
+        }
+    } catch (e) {
+        out = -1
+    }
+    out
+}))
+
+print((0..3).map(fn(x) {
+    var out = nil
+    try {
+        out = x + nil
+    } catch (e) {
+        out = x * 10
+    }
+    out
+}))
+print("done")

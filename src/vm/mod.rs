@@ -1,5 +1,6 @@
 use crate::common::method_registry::{BUILTIN_TYPE_NAMES, NativeMethodTable};
 use crate::common::runtime_error::RuntimeError;
+use crate::common::stdlib::native_loops::NativeLoop;
 use crate::common::{CallFrame, Chunk, MethodEntry, ObjClosure, ObjStruct, Upvalue, Value};
 use crate::compiler::global_env::GlobalEnv;
 use std::cell::RefCell;
@@ -20,6 +21,15 @@ pub enum InterpretResult {
     RuntimeError,
     /// `exit(code)` ended the program; not an error.
     Exit(u8),
+}
+
+/// The state of a native running in a native frame.
+struct NativeFrame {
+    /// Length of `call_frames` with this native frame on top.
+    depth: usize,
+    /// The stack index of the receiver, where the native's result goes.
+    result_slot: usize,
+    state: NativeLoop,
 }
 
 /// An exception handler set up by `BeginTry`.
@@ -73,6 +83,11 @@ pub struct VirtualMachine {
     /// innermost last, each with the call frame depth it runs at and, when a
     /// for-in loop resumed it, the stack slot stashing its yielded value.
     running_generators: Vec<(usize, Rc<crate::common::ObjGenerator>, Option<usize>)>,
+    /// The native frames on the call stack, innermost last. Each has an
+    /// entry in `call_frames` running `native_closure`, whose chunk is a lone
+    /// `NativeStep`, so a callback returning into it steps the native.
+    native_frames: Vec<NativeFrame>,
+    native_closure: Rc<ObjClosure>,
     /// How many `call_value` calls are currently nested on the Rust stack.
     native_call_depth: usize,
     /// User methods from `impl` blocks on builtin types, indexed by builtin

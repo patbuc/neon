@@ -2,7 +2,7 @@ use crate::common::constants::VARIADIC_ARITY;
 use crate::common::static_type::StaticType;
 use crate::common::stdlib;
 use crate::common::string_similarity::find_closest_match;
-use crate::common::{NativeFn, NativeFnWithVm};
+use crate::common::{NativeFn, NativeFnWithVm, NativeLoopStart};
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::OnceLock;
@@ -24,9 +24,17 @@ pub(crate) enum NativeCallable {
         returns: Option<StaticType>,
     },
     /// Instance method that calls back into Neon code, so it needs the VM:
-    /// arr.map(fn), arr.filter(fn), arr.reduce(initial, fn)
+    /// arr.flatMap(fn), arr.find(fn)
     InstanceMethodWithVm {
         function: NativeFnWithVm,
+        #[allow(dead_code)]
+        arity: u8,
+        returns: Option<StaticType>,
+    },
+    /// Instance method that runs its callbacks in a native frame, so nothing
+    /// holds a Rust frame while they run: arr.map(fn), arr.reduce(initial, fn)
+    InstanceMethodInFrame {
+        start: NativeLoopStart,
         #[allow(dead_code)]
         arity: u8,
         returns: Option<StaticType>,
@@ -55,6 +63,7 @@ impl NativeCallable {
             NativeCallable::StaticMethod { arity, .. } => *arity,
             NativeCallable::InstanceMethod { arity, .. } => *arity,
             NativeCallable::InstanceMethodWithVm { arity, .. } => *arity,
+            NativeCallable::InstanceMethodInFrame { arity, .. } => *arity,
             NativeCallable::ConstructorWithVm { arity, .. } => *arity,
             NativeCallable::StaticMethodWithVm { arity, .. } => *arity,
             NativeCallable::ResumeGenerator => 0,
@@ -65,6 +74,7 @@ impl NativeCallable {
         match self {
             NativeCallable::InstanceMethod { returns, .. } => returns.as_ref(),
             NativeCallable::InstanceMethodWithVm { returns, .. } => returns.as_ref(),
+            NativeCallable::InstanceMethodInFrame { returns, .. } => returns.as_ref(),
             NativeCallable::StaticMethod { .. }
             | NativeCallable::ConstructorWithVm { .. }
             | NativeCallable::StaticMethodWithVm { .. }
@@ -439,8 +449,8 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
     (
         "Array",
         "map",
-        NativeCallable::InstanceMethodWithVm {
-            function: stdlib::array_functions::native_array_map,
+        NativeCallable::InstanceMethodInFrame {
+            start: stdlib::array_functions::start_array_map,
             arity: 1,
             returns: Some(StaticType::Array),
         },
@@ -448,8 +458,8 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
     (
         "Array",
         "filter",
-        NativeCallable::InstanceMethodWithVm {
-            function: stdlib::array_functions::native_array_filter,
+        NativeCallable::InstanceMethodInFrame {
+            start: stdlib::array_functions::start_array_filter,
             arity: 1,
             returns: Some(StaticType::Array),
         },
@@ -457,8 +467,8 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
     (
         "Array",
         "reduce",
-        NativeCallable::InstanceMethodWithVm {
-            function: stdlib::array_functions::native_array_reduce,
+        NativeCallable::InstanceMethodInFrame {
+            start: stdlib::array_functions::start_array_reduce,
             arity: 2,
             returns: None,
         },
@@ -466,8 +476,8 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
     (
         "Array",
         "forEach",
-        NativeCallable::InstanceMethodWithVm {
-            function: stdlib::array_functions::native_array_for_each,
+        NativeCallable::InstanceMethodInFrame {
+            start: stdlib::array_functions::start_array_for_each,
             arity: 1,
             returns: Some(StaticType::Nil),
         },
@@ -748,8 +758,8 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
     (
         "Range",
         "map",
-        NativeCallable::InstanceMethodWithVm {
-            function: stdlib::range_functions::native_range_map,
+        NativeCallable::InstanceMethodInFrame {
+            start: stdlib::range_functions::start_range_map,
             arity: 1,
             returns: Some(StaticType::Array),
         },
@@ -757,8 +767,8 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
     (
         "Range",
         "filter",
-        NativeCallable::InstanceMethodWithVm {
-            function: stdlib::range_functions::native_range_filter,
+        NativeCallable::InstanceMethodInFrame {
+            start: stdlib::range_functions::start_range_filter,
             arity: 1,
             returns: Some(StaticType::Array),
         },
@@ -766,8 +776,8 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
     (
         "Range",
         "reduce",
-        NativeCallable::InstanceMethodWithVm {
-            function: stdlib::range_functions::native_range_reduce,
+        NativeCallable::InstanceMethodInFrame {
+            start: stdlib::range_functions::start_range_reduce,
             arity: 2,
             returns: None,
         },
@@ -775,8 +785,8 @@ pub(crate) const NATIVE_METHODS: &[(&str, &str, NativeCallable)] = &[
     (
         "Range",
         "forEach",
-        NativeCallable::InstanceMethodWithVm {
-            function: stdlib::range_functions::native_range_for_each,
+        NativeCallable::InstanceMethodInFrame {
+            start: stdlib::range_functions::start_range_for_each,
             arity: 1,
             returns: Some(StaticType::Nil),
         },

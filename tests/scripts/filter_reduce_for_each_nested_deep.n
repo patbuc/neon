@@ -1,0 +1,39 @@
+// Expected:
+// [100]
+// 100
+// 100
+
+fn deepFilter(n) {
+    if n == 0 {
+        return [0]
+    }
+    return [n].filter(fn(x) {
+        deepFilter(n - 1).size() > 0
+    })
+}
+
+fn deepReduce(n) {
+    if n == 0 {
+        return 0
+    }
+    return [n].reduce(0, fn(a, x) {
+        a + 1 + deepReduce(n - 1)
+    })
+}
+
+val counter = [0]
+
+fn deepForEach(n) {
+    if n == 0 {
+        return nil
+    }
+    [n].forEach(fn(x) {
+        counter[0] += 1
+        deepForEach(n - 1)
+    })
+}
+
+print(deepFilter(100))
+print(deepReduce(100))
+deepForEach(100)
+print(counter[0])

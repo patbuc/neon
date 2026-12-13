@@ -539,8 +539,8 @@ fn nested_native_callback_error_reports_a_single_location_prefix() {
 }
 
 /// Runs `program` on a thread with the 8 MB stack the binary's main thread
-/// gets. In a debug build, MAX_NATIVE_CALL_DEPTH levels of the dispatch loop
-/// need more than a test thread's default 2 MB.
+/// gets. In a debug build, MAX_NATIVE_CALL_DEPTH levels of `call_value` (the
+/// natives not yet in a native frame) need more than a test thread's 2 MB.
 fn interpret_with_main_thread_stack(program: &str) -> (InterpretResult, String) {
     let program = program.to_string();
     std::thread::Builder::new()
@@ -556,13 +556,26 @@ fn interpret_with_main_thread_stack(program: &str) -> (InterpretResult, String) 
 }
 
 #[test]
-fn recursive_callback_through_map_reports_stack_overflow_once() {
+fn recursive_callback_through_flat_map_reports_stack_overflow_once() {
     let program = r#"
         fn r(n) {
-            if (n == 0) { return 0 }
-            return [n - 1].map(r)[0]
+            if (n == 0) { return [0] }
+            return [n - 1].flatMap(r)
         }
         print(r(1000))
+        "#;
+
+    let (result, errors) = interpret_with_main_thread_stack(program);
+    assert_eq!(InterpretResult::RuntimeError, result);
+    assert_eq!(1, errors.lines().count());
+    assert!(errors.contains("Stack overflow"), "{}", errors);
+}
+
+#[test]
+fn unconditional_callback_recursion_through_flat_map_reports_stack_overflow_once() {
+    let program = r#"
+        fn recurse(n) { return [n].flatMap(recurse) }
+        recurse(0)
         "#;
 
     let (result, errors) = interpret_with_main_thread_stack(program);
@@ -578,8 +591,12 @@ fn unconditional_callback_recursion_through_map_reports_stack_overflow_once() {
         recurse(0)
         "#;
 
-    let (result, errors) = interpret_with_main_thread_stack(program);
-    assert_eq!(InterpretResult::RuntimeError, result);
+    let mut vm = VirtualMachine::new();
+    assert_eq!(
+        InterpretResult::RuntimeError,
+        vm.interpret(program.to_string())
+    );
+    let errors = vm.get_runtime_errors();
     assert_eq!(1, errors.lines().count());
     assert!(errors.contains("Stack overflow"), "{}", errors);
 }
@@ -1958,4 +1975,203 @@ fn length_on_number_is_not_an_instance_error() {
         "Only instances have fields.",
         runtime_error_message("print((5).length)")
     );
+}
+
+fn frame(function: &str, line: u32) -> TraceFrame {
+    TraceFrame {
+        function: function.to_string(),
+        line: Some(line),
+        file: None,
+    }
+}
+
+fn runtime_error_of(program: &str) -> crate::common::runtime_error::RuntimeError {
+    let mut vm = VirtualMachine::new();
+    assert_eq!(
+        InterpretResult::RuntimeError,
+        vm.interpret(program.to_string())
+    );
+    vm.get_runtime_error().unwrap().clone()
+}
+
+#[test]
+fn map_callback_error_after_the_first_element_has_no_native_frame() {
+    let program = "fn pick(x) {\n    if x == 2 { return x + true }\n    return x\n}\nprint([1, 2, 3].map(pick))";
+    let error = runtime_error_of(program);
+    assert_eq!(
+        "[2:26] Operands must be two numbers or two strings",
+        error.to_string()
+    );
+    assert_eq!(vec![frame("pick", 2), frame("<script>", 5)], error.frames);
+    assert_eq!(0, error.omitted_frames);
+}
+
+#[test]
+fn range_map_callback_error_has_no_native_frame() {
+    let program =
+        "fn pick(x) {\n    if x == 2 { return x + true }\n    return x\n}\nprint((1..4).map(pick))";
+    let error = runtime_error_of(program);
+    assert_eq!(
+        "[2:26] Operands must be two numbers or two strings",
+        error.to_string()
+    );
+    assert_eq!(vec![frame("pick", 2), frame("<script>", 5)], error.frames);
+}
+
+#[test]
+fn nested_map_callback_error_has_no_native_frames() {
+    let program = "fn pick(x) {\n    if x == 2 { return x + true }\n    return x\n}\nprint([[1, 2]].map(fn(row) {\n    return row.map(pick)\n}))";
+    let error = runtime_error_of(program);
+    assert_eq!(
+        "[2:26] Operands must be two numbers or two strings",
+        error.to_string()
+    );
+    assert_eq!(
+        vec![
+            frame("pick", 2),
+            frame("anonymous", 6),
+            frame("<script>", 5)
+        ],
+        error.frames
+    );
+}
+
+#[test]
+fn map_with_a_non_callable_callback_reports_the_call_site() {
+    let program = "fn f() {\n    return [1, 2].map(5)\n}\nf()";
+    let error = runtime_error_of(program);
+    assert_eq!("[2:22] Value is not callable", error.to_string());
+    assert_eq!(vec![frame("f", 2), frame("<script>", 4)], error.frames);
+}
+
+#[test]
+fn map_with_a_wrong_arity_callback_reports_the_call_site() {
+    let program = "fn two(a, b) {\n    return a\n}\nfn f() {\n    return (1..3).map(two)\n}\nf()";
+    let error = runtime_error_of(program);
+    assert_eq!(
+        "[5:22] Expected 2 arguments but got 1 for 'two'.",
+        error.to_string()
+    );
+    assert_eq!(vec![frame("f", 5), frame("<script>", 7)], error.frames);
+}
+
+#[test]
+fn deep_map_recursion_error_collapses_the_trace_like_closure_frames() {
+    let program =
+        "fn r(n) {\n    if n == 0 { return 1 + true }\n    return [n - 1].map(r)[0]\n}\nr(25)";
+    let error = runtime_error_of(program);
+    assert_eq!(20, error.frames.len());
+    assert_eq!(7, error.omitted_frames);
+    assert_eq!(frame("r", 2), error.frames[0]);
+    assert_eq!(frame("r", 3), error.frames[1]);
+    assert_eq!(frame("<script>", 5), error.frames[19]);
+    assert_eq!(
+        "  ... 7 frames omitted",
+        error.trace().lines().nth(10).unwrap()
+    );
+}
+
+#[test]
+fn filter_callback_error_has_no_native_frame() {
+    let program = "fn pick(x) {\n    if x == 2 { return x + true }\n    return x\n}\nprint([1, 2, 3].filter(pick))";
+    let error = runtime_error_of(program);
+    assert_eq!(
+        "[2:26] Operands must be two numbers or two strings",
+        error.to_string()
+    );
+    assert_eq!(vec![frame("pick", 2), frame("<script>", 5)], error.frames);
+    assert_eq!(0, error.omitted_frames);
+}
+
+#[test]
+fn range_filter_callback_error_has_no_native_frame() {
+    let program = "fn pick(x) {\n    if x == 2 { return x + true }\n    return x\n}\nprint((1..4).filter(pick))";
+    let error = runtime_error_of(program);
+    assert_eq!(
+        "[2:26] Operands must be two numbers or two strings",
+        error.to_string()
+    );
+    assert_eq!(vec![frame("pick", 2), frame("<script>", 5)], error.frames);
+}
+
+#[test]
+fn reduce_callback_error_has_no_native_frame() {
+    let program = "fn add(a, x) {\n    if x == 2 { return x + true }\n    return a + x\n}\nprint([1, 2, 3].reduce(0, add))";
+    let error = runtime_error_of(program);
+    assert_eq!(
+        "[2:26] Operands must be two numbers or two strings",
+        error.to_string()
+    );
+    assert_eq!(vec![frame("add", 2), frame("<script>", 5)], error.frames);
+}
+
+#[test]
+fn range_reduce_callback_error_has_no_native_frame() {
+    let program = "fn add(a, x) {\n    if x == 2 { return x + true }\n    return a + x\n}\nprint((1..4).reduce(0, add))";
+    let error = runtime_error_of(program);
+    assert_eq!(
+        "[2:26] Operands must be two numbers or two strings",
+        error.to_string()
+    );
+    assert_eq!(vec![frame("add", 2), frame("<script>", 5)], error.frames);
+}
+
+#[test]
+fn for_each_callback_error_has_no_native_frame() {
+    let program = "fn visit(x) {\n    if x == 2 { return x + true }\n}\n[1, 2, 3].forEach(visit)";
+    let error = runtime_error_of(program);
+    assert_eq!(
+        "[2:26] Operands must be two numbers or two strings",
+        error.to_string()
+    );
+    assert_eq!(vec![frame("visit", 2), frame("<script>", 4)], error.frames);
+}
+
+#[test]
+fn range_for_each_callback_error_has_no_native_frame() {
+    let program = "fn visit(x) {\n    if x == 2 { return x + true }\n}\n(1..4).forEach(visit)";
+    let error = runtime_error_of(program);
+    assert_eq!(
+        "[2:26] Operands must be two numbers or two strings",
+        error.to_string()
+    );
+    assert_eq!(vec![frame("visit", 2), frame("<script>", 4)], error.frames);
+}
+
+#[test]
+fn nested_filter_reduce_for_each_error_has_no_native_frames() {
+    let program = "fn boom(a, x) {\n    return x + true\n}\n[1].forEach(fn(x) {\n    [x].filter(fn(y) {\n        return [y].reduce(0, boom)\n    })\n})";
+    let error = runtime_error_of(program);
+    assert_eq!(
+        "[2:14] Operands must be two numbers or two strings",
+        error.to_string()
+    );
+    assert_eq!(
+        vec![
+            frame("boom", 2),
+            frame("anonymous", 6),
+            frame("anonymous", 5),
+            frame("<script>", 4)
+        ],
+        error.frames
+    );
+}
+
+#[test]
+fn filter_with_a_wrong_arity_callback_reports_the_call_site() {
+    let program = "fn two(a, b) {\n    return a\n}\nfn f() {\n    return [1].filter(two)\n}\nf()";
+    let error = runtime_error_of(program);
+    assert_eq!(
+        "[5:22] Expected 2 arguments but got 1 for 'two'.",
+        error.to_string()
+    );
+    assert_eq!(vec![frame("f", 5), frame("<script>", 7)], error.frames);
+}
+
+#[test]
+fn reduce_with_a_non_callable_callback_reports_the_call_site() {
+    let program = "fn f() {\n    return [1, 2].reduce(0, 5)\n}\nf()";
+    let error = runtime_error_of(program);
+    assert_eq!("[2:25] Value is not callable", error.to_string());
+    assert_eq!(vec![frame("f", 2), frame("<script>", 4)], error.frames);
 }

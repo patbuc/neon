@@ -320,3 +320,24 @@ fn stops_holding_output_back_when_a_test_returns() {
     vm.run_test(2);
     assert!(!vm.holding_test_output);
 }
+
+#[test]
+fn drops_the_native_frames_of_a_test_that_fails_inside_map() {
+    let case = Case::new(
+        "native_frames",
+        r#"
+test "a" {
+    [1].map(fn(x) { [x].map(fn(y) { [y].map(fn(z) { z + true }) }) })
+}
+test "b" {
+    val v = 1 + true
+}
+test "c" { print([1].map(fn(x) { x }).size()) }
+"#,
+    );
+    let (vm, results) = run_all(&case);
+    assert_eq!(InterpretResult::RuntimeError, results[0].1);
+    assert_eq!(InterpretResult::RuntimeError, results[1].1);
+    assert_eq!(InterpretResult::Ok, results[2].1);
+    assert_eq!("1", vm.get_output());
+}

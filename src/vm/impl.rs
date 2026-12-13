@@ -48,6 +48,14 @@ impl VirtualMachine {
             open_upvalues: Vec::new(),
             handlers: Vec::new(),
             running_generators: Vec::new(),
+            native_frames: Vec::new(),
+            native_closure: ObjClosure::new(Rc::new(ObjFunction {
+                name: "<native>".to_string(),
+                arity: 0,
+                chunk: Rc::new(Chunk::native_step()),
+                is_generator: false,
+                ignores_extra_args: false,
+            })),
             native_call_depth: 0,
             builtin_methods: std::array::from_fn(|_| Vec::new()),
             method_journal: None,
@@ -288,6 +296,7 @@ impl VirtualMachine {
         let new_env = compiled.env;
 
         self.call_frames.clear();
+        self.native_frames.clear();
         self.open_upvalues.clear();
         self.handlers.clear();
         self.native_call_depth = 0;
@@ -385,6 +394,7 @@ impl VirtualMachine {
             generator.state.set(GeneratorState::Done);
         }
         self.call_frames.clear();
+        self.native_frames.clear();
     }
 
     /// Unwinds to the innermost handler that belongs to this loop (one set
@@ -409,6 +419,11 @@ impl VirtualMachine {
             self.finish_running_generator();
             self.pop_frame();
         }
+        while self
+            .native_frames
+            .pop_if(|native| native.depth > handler.frame_depth)
+            .is_some()
+        {}
         self.stack.truncate(handler.stack_height);
         let caught = match error.thrown {
             Some(thrown) => thrown,
@@ -449,13 +464,18 @@ impl VirtualMachine {
                 self.last_opcode = Some(name);
             }
             #[cfg(feature = "opcode-stats")]
-            for &op_code in &self.chunk.instr_opcodes[self.ip] {
+            for &op_code in self.chunk.instr_opcodes.get(self.ip).into_iter().flatten() {
                 self.executed_opcodes[op_code as usize] = true;
             }
 
             match instr {
                 Instr::Invalid(byte) => {
                     return Err(self.runtime_error(format!("Unknown opcode {:#04x}", byte)));
+                }
+                Instr::NativeStep => {
+                    let returned = self.pop();
+                    self.run_native_step(Some(returned))?;
+                    continue;
                 }
                 Instr::Return => {
                     self.op_return();
@@ -894,7 +914,15 @@ impl VirtualMachine {
         message: impl Into<String>,
         innermost_offset: usize,
     ) -> RuntimeError {
-        let total = self.call_frames.len();
+        let total_frames = self.call_frames.len();
+        let walk = self
+            .call_frames
+            .iter()
+            .enumerate()
+            .rev()
+            .filter(|(_, frame)| !Rc::ptr_eq(&frame.closure, &self.native_closure))
+            .enumerate();
+        let total = walk.clone().count();
         let omitted_frames = if total > TRACE_EDGE_FRAMES * 2 + 1 {
             total - TRACE_EDGE_FRAMES * 2
         } else {
@@ -906,7 +934,6 @@ impl VirtualMachine {
         } else {
             TRACE_EDGE_FRAMES
         };
-        let walk = self.call_frames.iter().rev().enumerate();
         let kept = walk
             .clone()
             .take(innermost_kept)
@@ -916,8 +943,8 @@ impl VirtualMachine {
         let mut location = None;
         let mut file = None;
 
-        for (depth, frame) in kept {
-            let ip = if depth == 0 {
+        for (depth, (index, frame)) in kept {
+            let ip = if index + 1 == total_frames {
                 self.ip.saturating_sub(innermost_offset)
             } else {
                 frame.ip.saturating_sub(1)

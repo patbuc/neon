@@ -1,0 +1,13 @@
+// Expected:
+// [5050]
+
+fn deep(n) {
+    if n == 0 {
+        return [0]
+    }
+    return [n].map(fn(x) {
+        deep(n - 1)[0] + x
+    })
+}
+
+print(deep(100))

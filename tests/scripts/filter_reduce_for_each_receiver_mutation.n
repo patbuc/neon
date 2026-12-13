@@ -1,0 +1,52 @@
+// Expected:
+// [1, 2, 3]
+// [1, 2, 3, 10, 20, 30]
+// [1, 2, 3]
+// [10, 99, 30]
+// 6
+// [1, 2, 3, 100, 200, 300]
+// [1, 2, 3, 10, 20, 30]
+// [1, 2, 3]
+// [1, 2, 3]
+// []
+
+val xs = [1, 2, 3]
+print(xs.filter(fn(x) {
+    xs.push(x * 10)
+    true
+}))
+print(xs)
+
+val ys = [1, 2, 3]
+print(ys.filter(fn(x) {
+    ys[1] = 99
+    ys[0] = 10
+    ys[2] = 30
+    true
+}))
+print(ys)
+
+val zs = [1, 2, 3]
+print(zs.reduce(0, fn(a, x) {
+    zs.push(x * 100)
+    a + x
+}))
+print(zs)
+
+val ws = [1, 2, 3]
+val visited = []
+ws.forEach(fn(x) {
+    ws.push(x * 10)
+    visited.push(x)
+})
+print(ws)
+print(visited)
+
+val vs = [1, 2, 3]
+val count = []
+vs.forEach(fn(x) {
+    vs.pop()
+    count.push(x)
+})
+print(count)
+print(vs)
