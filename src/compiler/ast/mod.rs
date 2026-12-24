@@ -321,7 +321,52 @@ pub enum Expr {
     },
 }
 
+/// One link of a left-deep chain, see `Expr::split_chain`.
+pub enum ChainLink<'a> {
+    Binary {
+        operator: &'a BinaryOp,
+        right: &'a Expr,
+    },
+    Call {
+        arguments: &'a [Expr],
+        named: &'a [NamedArgument],
+    },
+}
+
 impl Expr {
+    /// Splits a left-deep chain of `Binary`s, and of `Call`s whose callee is a
+    /// `Call`, into the expression it starts from and its links, innermost
+    /// first. A `Call` on any other callee is where a chain starts, not a link.
+    pub fn split_chain(&self) -> (&Expr, Vec<ChainLink<'_>>) {
+        let mut links = Vec::new();
+        let mut expr = self;
+        loop {
+            match expr {
+                Expr::Binary {
+                    left,
+                    operator,
+                    right,
+                    ..
+                } => {
+                    links.push(ChainLink::Binary { operator, right });
+                    expr = left;
+                }
+                Expr::Call {
+                    callee,
+                    arguments,
+                    named,
+                    ..
+                } if matches!(**callee, Expr::Call { .. }) => {
+                    links.push(ChainLink::Call { arguments, named });
+                    expr = callee;
+                }
+                _ => break,
+            }
+        }
+        links.reverse();
+        (expr, links)
+    }
+
     /// Takes out the child a left-deep chain continues through.
     fn take_chain_child(&mut self) -> Option<Expr> {
         let (Expr::Binary { left: child, .. } | Expr::Call { callee: child, .. }) = self else {

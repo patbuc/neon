@@ -9,9 +9,9 @@ use crate::common::static_type::StaticType;
 /// Performs semantic analysis on the AST, building symbol tables and validating program semantics,
 /// and resolves every name use to where it lives at runtime.
 use crate::compiler::ast::{
-    BinaryOp, Binding, EnumVariant, Expr, IfExprElse, InterpolationPart, MatchArm, MatchArmBody,
-    MatchPattern, NamedArgument, NodeId, Param, Pattern, Stmt, StructField, TUPLE_PARAM_PREFIX,
-    UnaryOp, default_field_names, positional_minimum, val_field_names,
+    BinaryOp, Binding, ChainLink, EnumVariant, Expr, IfExprElse, InterpolationPart, MatchArm,
+    MatchArmBody, MatchPattern, NamedArgument, NodeId, Param, Pattern, Stmt, StructField,
+    TUPLE_PARAM_PREFIX, UnaryOp, default_field_names, positional_minimum, val_field_names,
 };
 use crate::compiler::exports::{Export, ExportTable};
 use crate::compiler::global_env::GlobalEnv;
@@ -1062,12 +1062,19 @@ impl SemanticAnalyzer {
             }
 
             // Binary operations - basic type inference
-            Expr::Binary {
-                operator,
-                left,
-                right,
-                ..
-            } => self.infer_binary_type(operator, self.infer_expr_type(left), right),
+            Expr::Binary { .. } => {
+                let (start, links) = expr.split_chain();
+                let mut ty = self.infer_expr_type(start);
+                for link in links {
+                    ty = match link {
+                        ChainLink::Binary {
+                            operator, right, ..
+                        } => self.infer_binary_type(operator, ty, right),
+                        ChainLink::Call { .. } => None,
+                    };
+                }
+                ty
+            }
 
             // Unary operations
             Expr::Unary { operator, .. } => {
@@ -1490,12 +1497,12 @@ impl SemanticAnalyzer {
                 self.resolve_expr(value);
                 self.resolve_write(*write_id, name, *location);
             }
-            Expr::Binary { left, right, .. } => {
-                self.resolve_expr(left);
-                self.resolve_expr(right);
-            }
+            Expr::Binary { .. } => self.resolve_chain(expr),
             Expr::Unary { operand, .. } => {
                 self.resolve_expr(operand);
+            }
+            Expr::Call { callee, .. } if matches!(**callee, Expr::Call { .. }) => {
+                self.resolve_chain(expr);
             }
             Expr::Call {
                 callee,
@@ -2241,6 +2248,27 @@ impl SemanticAnalyzer {
         }
 
         self.record_symbol_use(id, use_);
+    }
+
+    /// A flat chain is as deep as it is long, so it is walked in a loop.
+    fn resolve_chain(&mut self, expr: &Expr) {
+        let (start, links) = expr.split_chain();
+        self.resolve_expr(start);
+        for link in links {
+            match link {
+                ChainLink::Binary { right, .. } => self.resolve_expr(right),
+                ChainLink::Call {
+                    arguments, named, ..
+                } => {
+                    if !named.is_empty() {
+                        self.report_named_argument_not_struct(named);
+                    }
+                    for arg in arguments {
+                        self.resolve_expr(arg);
+                    }
+                }
+            }
+        }
     }
 
     fn resolve_call_expr(
@@ -3321,39 +3349,39 @@ impl SemanticAnalyzer {
     }
 
     /// The location of the first token of a match pattern expression.
-    fn match_pattern_location(expr: &Expr) -> SourceLocation {
-        match expr {
-            Expr::Binary { left, .. } => Self::match_pattern_location(left),
-            Expr::Call { callee, .. } | Expr::StructUpdate { callee, .. } => {
-                Self::match_pattern_location(callee)
+    fn match_pattern_location(mut expr: &Expr) -> SourceLocation {
+        loop {
+            expr = match expr {
+                Expr::Binary { left, .. } => left,
+                Expr::Call { callee, .. } | Expr::StructUpdate { callee, .. } => callee,
+                Expr::GetField { object, .. }
+                | Expr::SetField { object, .. }
+                | Expr::CompoundAssignField { object, .. }
+                | Expr::Index { object, .. }
+                | Expr::IndexAssign { object, .. }
+                | Expr::CompoundAssignIndex { object, .. } => object,
+                Expr::Range { start, .. } => start,
+                Expr::Conditional { condition, .. } => condition,
+                Expr::Number { location, .. }
+                | Expr::Int { location, .. }
+                | Expr::String { location, .. }
+                | Expr::StringInterpolation { location, .. }
+                | Expr::Boolean { location, .. }
+                | Expr::Nil { location }
+                | Expr::Variable { location, .. }
+                | Expr::Assign { location, .. }
+                | Expr::CompoundAssign { location, .. }
+                | Expr::Unary { location, .. }
+                | Expr::Grouping { location, .. }
+                | Expr::MapLiteral { location, .. }
+                | Expr::ArrayLiteral { location, .. }
+                | Expr::SetLiteral { location, .. }
+                | Expr::Function { location, .. }
+                | Expr::Yield { location, .. }
+                | Expr::If { location, .. }
+                | Expr::OpenRange { location, .. }
+                | Expr::Match { location, .. } => return *location,
             }
-            Expr::GetField { object, .. }
-            | Expr::SetField { object, .. }
-            | Expr::CompoundAssignField { object, .. }
-            | Expr::Index { object, .. }
-            | Expr::IndexAssign { object, .. }
-            | Expr::CompoundAssignIndex { object, .. } => Self::match_pattern_location(object),
-            Expr::Range { start, .. } => Self::match_pattern_location(start),
-            Expr::Conditional { condition, .. } => Self::match_pattern_location(condition),
-            Expr::Number { location, .. }
-            | Expr::Int { location, .. }
-            | Expr::String { location, .. }
-            | Expr::StringInterpolation { location, .. }
-            | Expr::Boolean { location, .. }
-            | Expr::Nil { location }
-            | Expr::Variable { location, .. }
-            | Expr::Assign { location, .. }
-            | Expr::CompoundAssign { location, .. }
-            | Expr::Unary { location, .. }
-            | Expr::Grouping { location, .. }
-            | Expr::MapLiteral { location, .. }
-            | Expr::ArrayLiteral { location, .. }
-            | Expr::SetLiteral { location, .. }
-            | Expr::Function { location, .. }
-            | Expr::Yield { location, .. }
-            | Expr::If { location, .. }
-            | Expr::OpenRange { location, .. }
-            | Expr::Match { location, .. } => *location,
         }
     }
 
@@ -4134,6 +4162,15 @@ fn pattern_references_it(pattern: &MatchPattern) -> bool {
     }
 }
 
+fn chain_references_it(expr: &Expr) -> bool {
+    let (start, links) = expr.split_chain();
+    expr_references_it(start)
+        || links.iter().any(|link| match link {
+            ChainLink::Binary { right, .. } => expr_references_it(right),
+            ChainLink::Call { arguments, .. } => arguments.iter().any(expr_references_it),
+        })
+}
+
 fn expr_references_it(expr: &Expr) -> bool {
     match expr {
         Expr::Variable { name, .. } => name == "it",
@@ -4148,8 +4185,11 @@ fn expr_references_it(expr: &Expr) -> bool {
         }),
         Expr::Assign { name, value, .. } => name == "it" || expr_references_it(value),
         Expr::CompoundAssign { name, value, .. } => name == "it" || expr_references_it(value),
-        Expr::Binary { left, right, .. } => expr_references_it(left) || expr_references_it(right),
+        Expr::Binary { .. } => chain_references_it(expr),
         Expr::Unary { operand, .. } => expr_references_it(operand),
+        Expr::Call { callee, .. } if matches!(**callee, Expr::Call { .. }) => {
+            chain_references_it(expr)
+        }
         Expr::Call {
             callee, arguments, ..
         } => expr_references_it(callee) || arguments.iter().any(expr_references_it),
