@@ -757,7 +757,10 @@ impl<'a> Printer<'a> {
             }
             Expr::Call {
                 callee, arguments, ..
-            } => self.has_trailing_block(arguments) || self.has_top_level_trailing_block(callee),
+            } => {
+                self.map.trailing_block(arguments).is_some()
+                    || self.has_top_level_trailing_block(callee)
+            }
             Expr::GetField { object, .. } | Expr::SetField { object, .. } => {
                 self.has_top_level_trailing_block(object)
             }
@@ -783,19 +786,12 @@ impl<'a> Printer<'a> {
         }
     }
 
-    fn has_trailing_block(&self, arguments: &[Expr]) -> bool {
-        matches!(
-            arguments.last(),
-            Some(Expr::Function { location, .. }) if self.map.is_block_lambda(location)
-        )
-    }
-
     fn chain_has_top_level_trailing_block(&self, expr: &Expr) -> bool {
         let (start, links) = expr.split_chain();
         self.has_top_level_trailing_block(start)
             || links.iter().any(|link| match link {
                 ChainLink::Binary { right, .. } => self.has_top_level_trailing_block(right),
-                ChainLink::Call { arguments, .. } => self.has_trailing_block(arguments),
+                ChainLink::Call { arguments, .. } => self.map.trailing_block(arguments).is_some(),
             })
     }
 
@@ -829,13 +825,7 @@ impl<'a> Printer<'a> {
         named: &[NamedArgument],
         location: &SourceLocation,
     ) {
-        let trailing_block = match arguments.last() {
-            Some(Expr::Function {
-                location: fn_location,
-                ..
-            }) if self.map.is_block_lambda(fn_location) => Some(fn_location),
-            _ => None,
-        };
+        let trailing_block = self.map.trailing_block(arguments);
         let regular_args = match trailing_block {
             Some(_) => &arguments[..arguments.len() - 1],
             None => arguments,

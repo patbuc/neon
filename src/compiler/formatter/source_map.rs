@@ -111,6 +111,16 @@ impl SourceMap {
         self.kinds[self.at(location)] == TokenType::LeftBrace
     }
 
+    /// The location of a call's trailing block, when its last argument is one.
+    pub(crate) fn trailing_block<'e>(&self, arguments: &'e [Expr]) -> Option<&'e SourceLocation> {
+        match arguments.last() {
+            Some(Expr::Function { location, .. }) if self.is_block_lambda(location) => {
+                Some(location)
+            }
+            _ => None,
+        }
+    }
+
     #[allow(clippy::expect_used)]
     pub(crate) fn partner(&self, token: usize) -> usize {
         self.partners[token].expect("token has a matching bracket")
@@ -185,12 +195,9 @@ impl SourceMap {
                 arguments,
                 location,
                 ..
-            } => match arguments.last() {
-                Some(Expr::Function {
-                    location: fn_location,
-                    ..
-                }) if self.is_block_lambda(fn_location) => self.partner(self.at(fn_location)),
-                _ => self.partner(self.at(location)),
+            } => match self.trailing_block(arguments) {
+                Some(fn_location) => self.partner(self.at(fn_location)),
+                None => self.partner(self.at(location)),
             },
             Expr::StructUpdate { location, .. } => self.partner(self.at(location)),
             Expr::GetField { location, .. } => self.at(location) + 1,
