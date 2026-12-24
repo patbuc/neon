@@ -20,9 +20,9 @@ fn test_expr_binary() {
         location: dummy_location(),
     };
 
-    match expr {
+    match &expr {
         Expr::Binary { operator, .. } => {
-            assert_eq!(operator, BinaryOp::Add);
+            assert_eq!(*operator, BinaryOp::Add);
         }
         _ => panic!("Expected Binary expression"),
     }

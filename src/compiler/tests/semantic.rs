@@ -1,5 +1,5 @@
 use super::helpers::{compile, compile_errors};
-use crate::common::errors::CompilationErrorKind;
+use crate::common::errors::{CompilationError, CompilationErrorKind};
 use crate::compiler::parser::Parser;
 use crate::compiler::semantic::SemanticAnalyzer;
 
@@ -2199,17 +2199,21 @@ fn test_match_missing_enum_variant_is_compile_error() {
     let mut analyzer = SemanticAnalyzer::new();
     assert!(analyzer.analyze(&ast).is_ok());
 }
-fn match_errors(program: &str) -> Vec<String> {
+fn semantic_errors(program: &str) -> Vec<CompilationError> {
     let mut parser = Parser::new(program);
     let ast = match parser.parse() {
         Ok(ast) => ast,
-        Err(errors) => return errors.iter().map(|e| e.message.clone()).collect(),
+        Err(errors) => return errors,
     };
     let mut analyzer = SemanticAnalyzer::new();
-    match analyzer.analyze(&ast) {
-        Ok(_) => Vec::new(),
-        Err(errors) => errors.iter().map(|e| e.message.clone()).collect(),
-    }
+    analyzer.analyze(&ast).err().unwrap_or_default()
+}
+
+fn match_errors(program: &str) -> Vec<String> {
+    semantic_errors(program)
+        .into_iter()
+        .map(|e| e.message)
+        .collect()
 }
 
 #[test]
@@ -2309,4 +2313,102 @@ fn unknown_method_on_not() {
         "Type 'Boolean' has no method named 'wibble'"
     );
     assert_eq!(errors[0].kind, CompilationErrorKind::UnknownMethod);
+}
+
+mod long_chains {
+    use super::semantic_errors;
+    use crate::common::errors::{CompilationError, CompilationErrorKind};
+
+    const TERMS: usize = 100_000;
+
+    /// The (line, column) of the first byte of `needle` in single-line `program`.
+    fn column_of(program: &str, needle: &str) -> (u32, u32) {
+        (1, program.find(needle).expect("needle") as u32 + 1)
+    }
+
+    fn at(error: &CompilationError) -> (u32, u32) {
+        (error.location.line, error.location.column)
+    }
+
+    #[test]
+    fn analyzes_a_long_addition_chain() {
+        let program = format!("val x = first+mid{}+last\n", "+1".repeat(TERMS - 3));
+        assert_undefined_in_order(&program, &["first", "mid", "last"]);
+    }
+
+    #[test]
+    fn analyzes_a_long_call_chain() {
+        let program = format!("val x = first()(mid){}(last)\n", "()".repeat(TERMS - 3));
+        assert_undefined_in_order(&program, &["first", "mid", "last"]);
+    }
+
+    fn assert_undefined_in_order(program: &str, names: &[&str]) {
+        let errors = semantic_errors(program);
+        assert_eq!(errors.len(), names.len(), "errors: {errors:#?}");
+        for (error, name) in errors.iter().zip(names) {
+            assert_eq!(error.message, format!("Undefined variable '{name}'"));
+            assert_eq!(at(error), column_of(program, name));
+        }
+    }
+
+    #[test]
+    fn reports_named_arguments_in_a_long_call_chain() {
+        let program = format!(
+            "fn f() {{}}\nval x = f(){}(k: 1){}\n",
+            "()".repeat(TERMS / 2),
+            "()".repeat(TERMS / 2)
+        );
+        let errors = semantic_errors(&program);
+        assert_eq!(errors.len(), 1, "errors: {errors:#?}");
+        assert_eq!(errors[0].kind, CompilationErrorKind::NamedArgumentNotStruct);
+        let key = program.find("k:").expect("key") - "fn f() {}\n".len() + 1;
+        assert_eq!(at(&errors[0]), (2, key as u32));
+    }
+
+    #[test]
+    fn infers_the_type_of_a_long_chain() {
+        let string = format!("val s = \"a\"{}\ns.pop()\n", "+\"b\"".repeat(TERMS));
+        let errors = semantic_errors(&string);
+        assert_eq!(errors.len(), 1, "errors: {errors:#?}");
+        assert_eq!(errors[0].message, "Type 'String' has no method named 'pop'");
+
+        let number = format!("val n = 1{}\nn.pop()\n", "+1".repeat(TERMS));
+        let errors = semantic_errors(&number);
+        assert_eq!(errors.len(), 1, "errors: {errors:#?}");
+        assert_eq!(errors[0].message, "Type 'Number' has no method named 'pop'");
+    }
+
+    #[test]
+    fn a_call_link_has_no_inferred_type() {
+        let errors = semantic_errors("val s = \"a\".toUpperCase()() + 1\ns.pop()\n");
+        assert!(errors.is_empty(), "errors: {errors:#?}");
+    }
+
+    #[test]
+    fn finds_it_in_a_long_chain_in_a_trailing_block() {
+        let program = format!("val r = [1].map {{ 1{}+it }}\n", "+1".repeat(TERMS - 2));
+        let errors = semantic_errors(&program);
+        assert!(errors.is_empty(), "errors: {errors:#?}");
+    }
+
+    #[test]
+    fn finds_it_in_a_call_link_in_a_trailing_block() {
+        let errors = semantic_errors("fn f() {}\nval r = [1].map { f()()(it) }\n");
+        assert!(errors.is_empty(), "errors: {errors:#?}");
+    }
+
+    #[test]
+    fn reports_a_long_match_pattern_at_its_first_token() {
+        let program = format!(
+            "val r = match 1 {{\n  1{} -> 1\n  _ -> 0\n}}\n",
+            "+1".repeat(TERMS - 1)
+        );
+        let errors = semantic_errors(&program);
+        assert_eq!(errors.len(), 1, "errors: {errors:#?}");
+        assert!(
+            errors[0].message.starts_with("Invalid match pattern"),
+            "errors: {errors:#?}"
+        );
+        assert_eq!(at(&errors[0]), (2, 3));
+    }
 }

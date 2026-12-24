@@ -3515,7 +3515,7 @@ fn test_fn_param_locations() {
 fn test_trailing_block_param_locations() {
     match parse_one("f { x, y -> x }\n") {
         Stmt::Expression {
-            expr: Expr::Call { arguments, .. },
+            expr: Expr::Call { ref arguments, .. },
             ..
         } => match &arguments[0] {
             Expr::Function { params, .. } => {
@@ -3568,9 +3568,9 @@ fn test_field_locations() {
     }
     match parse_one("a.m()\n") {
         Stmt::Expression {
-            expr: Expr::Call { callee, .. },
+            expr: Expr::Call { ref callee, .. },
             ..
-        } => match *callee {
+        } => match **callee {
             Expr::GetField { field_location, .. } => {
                 assert_eq!(line_col(&field_location), (1, 3))
             }
@@ -3587,7 +3587,7 @@ fn test_field_locations() {
     }
     match parse_one("match x {\n  Mod.A -> 1\n  Mod.B(y) -> 2\n}\n") {
         Stmt::Expression {
-            expr: Expr::Match { arms, .. },
+            expr: Expr::Match { ref arms, .. },
             ..
         } => {
             match &arms[0].patterns[0] {
@@ -3620,4 +3620,36 @@ fn test_struct_and_enum_locations() {
         Stmt::Enum { location, .. } => assert_eq!(line_col(&location), (1, 6)),
         _ => panic!("Expected Enum statement"),
     }
+}
+
+#[test]
+fn test_parse_and_drop_long_addition_chain() {
+    let source = format!("{}1\n", "1+".repeat(100_000));
+    let stmts = Parser::new(&source).parse().unwrap();
+    let Stmt::Expression { expr, .. } = &stmts[0] else {
+        panic!("Expected expression statement");
+    };
+    let mut links = 0;
+    let mut current = expr;
+    while let Expr::Binary { left, .. } = current {
+        links += 1;
+        current = left;
+    }
+    assert_eq!(links, 100_000);
+}
+
+#[test]
+fn test_parse_and_drop_long_call_chain() {
+    let source = format!("f{}\n", "()".repeat(100_000));
+    let stmts = Parser::new(&source).parse().unwrap();
+    let Stmt::Expression { expr, .. } = &stmts[0] else {
+        panic!("Expected expression statement");
+    };
+    let mut links = 0;
+    let mut current = expr;
+    while let Expr::Call { callee, .. } = current {
+        links += 1;
+        current = callee;
+    }
+    assert_eq!(links, 100_000);
 }

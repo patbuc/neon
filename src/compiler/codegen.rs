@@ -9,8 +9,8 @@ use crate::common::method_registry::{ASSERT_COMPARE, BUILTIN_TYPE_NAMES};
 use crate::common::opcodes::OpCode;
 use crate::common::{Chunk, ObjClosure, ObjFunction, ObjString, SourceLocation, Value};
 use crate::compiler::ast::{
-    BinaryOp, Binding, Expr, IfExprElse, MatchArm, MatchArmBody, MatchPattern, NodeId, PathStep,
-    Pattern, Stmt, UnaryOp,
+    BinaryOp, Binding, ChainLink, Expr, IfExprElse, MatchArm, MatchArmBody, MatchPattern, NodeId,
+    PathStep, Pattern, Stmt, UnaryOp,
 };
 use crate::compiler::global_env::GlobalEnv;
 use crate::compiler::resolutions::{Capture, DeclId, EnumVariantAccess, Res, Resolutions};
@@ -294,7 +294,7 @@ impl<'a> CodeGenerator<'a> {
                     continue;
                 };
                 let name = format!("{}.{}", r#struct.name, field.name);
-                let function = self.compile_function(field.default_id, &name, &body, true);
+                let function = self.compile_function(field.default_id, &name, body, true);
                 r#struct.set_default(index, ObjClosure::new(function));
             }
         }
@@ -1621,9 +1621,10 @@ impl<'a> CodeGenerator<'a> {
         }
     }
 
+    /// Emits `right` and `operator` for the left operand already on top of
+    /// the stack.
     fn generate_binary_expr(
         &mut self,
-        left: &Expr,
         operator: &BinaryOp,
         right: &Expr,
         location: SourceLocation,
@@ -1632,8 +1633,7 @@ impl<'a> CodeGenerator<'a> {
         match operator {
             BinaryOp::And => {
                 // For `a && b`:
-                // 1. Evaluate left operand
-                self.generate_expr(left);
+                // 1. Left operand is already on the stack
                 // 2. If false, skip right operand and result is false
                 let end_jump = self.emit_jump(OpCode::JumpIfFalse, location);
                 // 3. Left was true, pop it and evaluate right
@@ -1644,8 +1644,7 @@ impl<'a> CodeGenerator<'a> {
             }
             BinaryOp::Or => {
                 // For `a || b`:
-                // 1. Evaluate left operand
-                self.generate_expr(left);
+                // 1. Left operand is already on the stack
                 // 2. If false, jump to evaluate right operand
                 let else_jump = self.emit_jump(OpCode::JumpIfFalse, location);
                 // 3. Left was true, jump to end with true result
@@ -1660,8 +1659,7 @@ impl<'a> CodeGenerator<'a> {
             }
             BinaryOp::NilCoalesce => {
                 // For `a ?? b`:
-                // 1. Evaluate left operand
-                self.generate_expr(left);
+                // 1. Left operand is already on the stack
                 // 2. If not nil, jump to end with left result
                 let end_jump = self.emit_jump(OpCode::JumpIfNotNil, location);
                 // 3. Left was nil, pop it and evaluate right
@@ -1670,10 +1668,7 @@ impl<'a> CodeGenerator<'a> {
                 // 4. Patch end jump (left was not nil, skip right evaluation)
                 self.patch_jump(end_jump);
             }
-            _ => {
-                self.generate_expr(left);
-                self.generate_binary_op_tail(operator, right, location);
-            }
+            _ => self.generate_binary_op_tail(operator, right, location),
         }
     }
 
@@ -1832,6 +1827,15 @@ impl<'a> CodeGenerator<'a> {
 
         // Unified calling convention: [callable, args...]
         self.generate_expr(callee);
+        self.generate_call_arguments(arguments, call_op, location);
+    }
+
+    fn generate_call_arguments(
+        &mut self,
+        arguments: &[Expr],
+        call_op: OpCode,
+        location: SourceLocation,
+    ) {
         for arg in arguments {
             self.generate_expr(arg);
         }
@@ -2067,6 +2071,27 @@ impl<'a> CodeGenerator<'a> {
         self.emit_create_array(elements.len() as u16, location);
     }
 
+    /// Generates a left-deep chain in a loop: the start, then each link
+    /// applied to the value on top of the stack.
+    fn generate_chain(&mut self, expr: &Expr) {
+        let (start, links) = expr.split_chain();
+        self.generate_expr(start);
+        for link in links {
+            match link {
+                ChainLink::Binary {
+                    operator,
+                    right,
+                    location,
+                } => self.generate_binary_expr(operator, right, location),
+                ChainLink::Call {
+                    arguments,
+                    location,
+                    ..
+                } => self.generate_call_arguments(arguments, OpCode::Call, location),
+            }
+        }
+    }
+
     fn generate_expr(&mut self, expr: &Expr) {
         match expr {
             Expr::Yield { value, location } => {
@@ -2127,14 +2152,7 @@ impl<'a> CodeGenerator<'a> {
                 self.generate_compound_assign_value(*read_id, operator, value, *location);
                 self.emit_variable_set(*write_id, *location);
             }
-            Expr::Binary {
-                left,
-                operator,
-                right,
-                location,
-            } => {
-                self.generate_binary_expr(left, operator, right, *location);
-            }
+            Expr::Binary { .. } => self.generate_chain(expr),
             Expr::Unary {
                 operator,
                 operand,
@@ -2147,6 +2165,7 @@ impl<'a> CodeGenerator<'a> {
                     UnaryOp::BitwiseNot => self.emit_op_code(OpCode::BitwiseNot, *location),
                 }
             }
+            Expr::Call { .. } if expr.is_chain() => self.generate_chain(expr),
             Expr::Call {
                 callee,
                 arguments,

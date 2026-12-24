@@ -58,6 +58,38 @@ fn run_file_prints_only_program_output() {
     assert_eq!("hello\n", String::from_utf8_lossy(&output.stdout));
 }
 
+fn run_long_chain_file(name: &str, source: &str) -> std::process::Output {
+    let script_path = std::env::temp_dir().join(name);
+    fs::write(&script_path, source).expect("Failed to write test script");
+    let output = Command::new(env!("CARGO_BIN_EXE_neon"))
+        .arg(&script_path)
+        .output()
+        .expect("Failed to run neon binary");
+    fs::remove_file(&script_path).ok();
+    output
+}
+
+#[test]
+fn run_file_adds_a_100000_term_chain() {
+    let source = format!("print(1{})\n", "+1".repeat(99_999));
+    let output = run_long_chain_file("neon_cli_test_long_addition_chain.n", &source);
+
+    assert!(output.status.success(), "{:?}", output.status);
+    assert_eq!("100000\n", String::from_utf8_lossy(&output.stdout));
+}
+
+#[test]
+fn run_file_runs_a_100000_link_call_chain() {
+    let source = format!(
+        "var count = 0\nfn f() {{\n    count = count + 1\n    return f\n}}\nf(){}\nprint(count)\n",
+        "()".repeat(99_999)
+    );
+    let output = run_long_chain_file("neon_cli_test_long_call_chain.n", &source);
+
+    assert!(output.status.success(), "{:?}", output.status);
+    assert_eq!("100000\n", String::from_utf8_lossy(&output.stdout));
+}
+
 #[test]
 fn run_file_reports_missing_file_on_stderr() {
     let output = Command::new(env!("CARGO_BIN_EXE_neon"))

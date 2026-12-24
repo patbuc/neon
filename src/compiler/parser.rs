@@ -429,14 +429,14 @@ impl Parser {
                     parser.advance();
                     return parser.expression(false);
                 }
-                let value = parser.expression(false)?;
+                let mut value = parser.expression(false)?;
                 if parsed == 1 {
                     first_argument_span = (location.offset, parser.current_token.offset);
                 }
                 match value {
-                    Expr::Variable { name, .. } if parser.match_token(TokenType::Colon) => {
+                    Expr::Variable { ref mut name, .. } if parser.match_token(TokenType::Colon) => {
                         parser.skip_new_lines();
-                        named.push((name, location));
+                        named.push((std::mem::take(name), location));
                         parser.expression(false)
                     }
                     value => {
@@ -1008,7 +1008,10 @@ impl Parser {
                 let field_location = self.current_location();
                 let default = if self.match_token(TokenType::Equal) {
                     match self.expression(false) {
-                        Some(expr) => Some(expr),
+                        Some(expr) => Some(Stmt::Expression {
+                            expr,
+                            location: field_location,
+                        }),
                         None => break,
                     }
                 } else {
@@ -2285,18 +2288,23 @@ impl Parser {
     /// Appends a trailing-block lambda, already past its opening `{`, as
     /// the last argument of `callee`: `f(args) { params -> body }`,
     /// `o.m { body }`, or a bare `f { body }` (a zero-argument call).
-    fn trailing_block(&mut self, callee: Expr) -> Option<Expr> {
+    fn trailing_block(&mut self, mut callee: Expr) -> Option<Expr> {
         let location = self.current_location();
         let lambda = self.block_lambda()?;
 
         let (call_callee, mut arguments, named, call_location) = match callee {
             Expr::Call {
-                callee,
-                arguments,
-                named,
+                ref mut callee,
+                ref mut arguments,
+                ref mut named,
                 location,
                 ..
-            } => (callee, arguments, named, location),
+            } => (
+                std::mem::replace(callee, Box::new(Expr::Nil { location })),
+                std::mem::take(arguments),
+                std::mem::take(named),
+                location,
+            ),
             other => (Box::new(other), Vec::new(), Vec::new(), location),
         };
         if !named.is_empty() {
@@ -2565,9 +2573,15 @@ impl Parser {
         let expr = self.expression(false);
         self.in_match_pattern = false;
         match expr? {
-            Expr::Variable { name, id, location } => {
-                Some(MatchPattern::Binding(Binding { name, id, location }))
-            }
+            Expr::Variable {
+                ref mut name,
+                id,
+                location,
+            } => Some(MatchPattern::Binding(Binding {
+                name: std::mem::take(name),
+                id,
+                location,
+            })),
             target => match self.variant_pattern_fields.take() {
                 Some(fields) => Some(MatchPattern::Variant { target, fields }),
                 None => Some(MatchPattern::Expr(target)),

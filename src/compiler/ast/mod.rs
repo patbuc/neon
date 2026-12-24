@@ -20,21 +20,24 @@ pub struct StructField {
     pub name: String,
     pub mutable: bool,
     pub location: SourceLocation,
-    /// The `= expr` after the field name. It runs as the body of a
-    /// zero-parameter function recorded under `default_id`.
-    pub default: Option<Expr>,
+    /// The `= expr` after the field name, as a `Stmt::Expression`. It runs as
+    /// the body of a zero-parameter function recorded under `default_id`.
+    pub default: Option<Stmt>,
     pub default_id: NodeId,
 }
 
 impl StructField {
     /// The default as the body of its synthetic function.
-    pub fn default_body(&self) -> Option<Vec<Stmt>> {
-        self.default.as_ref().map(|expr| {
-            vec![Stmt::Expression {
-                expr: expr.clone(),
-                location: self.location,
-            }]
-        })
+    pub fn default_body(&self) -> Option<&[Stmt]> {
+        self.default.as_ref().map(std::slice::from_ref)
+    }
+
+    pub fn default_expr(&self) -> Option<&Expr> {
+        match &self.default {
+            Some(Stmt::Expression { expr, .. }) => Some(expr),
+            Some(_) => unreachable!("the parser builds a field default as a Stmt::Expression"),
+            None => None,
+        }
     }
 }
 
@@ -319,6 +322,96 @@ pub enum Expr {
         arms: Vec<MatchArm>,
         location: SourceLocation,
     },
+}
+
+/// One link of a left-deep chain, see `Expr::split_chain`.
+pub enum ChainLink<'a> {
+    Binary {
+        operator: &'a BinaryOp,
+        right: &'a Expr,
+        location: SourceLocation,
+    },
+    Call {
+        arguments: &'a [Expr],
+        named: &'a [NamedArgument],
+        location: SourceLocation,
+    },
+}
+
+impl Expr {
+    /// True for a link of a left-deep chain: a `Binary`, or a `Call` whose
+    /// callee is a `Call`.
+    pub fn is_chain(&self) -> bool {
+        match self {
+            Expr::Binary { .. } => true,
+            Expr::Call { callee, .. } => matches!(**callee, Expr::Call { .. }),
+            _ => false,
+        }
+    }
+
+    /// Splits a left-deep chain of `Binary`s, and of `Call`s whose callee is a
+    /// `Call`, into the expression it starts from and its links, innermost
+    /// first. A `Call` on any other callee is where a chain starts, not a link.
+    pub fn split_chain(&self) -> (&Expr, Vec<ChainLink<'_>>) {
+        let mut links = Vec::new();
+        let mut expr = self;
+        loop {
+            match expr {
+                Expr::Binary {
+                    left,
+                    operator,
+                    right,
+                    location,
+                } => {
+                    links.push(ChainLink::Binary {
+                        operator,
+                        right,
+                        location: *location,
+                    });
+                    expr = left;
+                }
+                Expr::Call {
+                    callee,
+                    arguments,
+                    named,
+                    location,
+                    ..
+                } if expr.is_chain() => {
+                    links.push(ChainLink::Call {
+                        arguments,
+                        named,
+                        location: *location,
+                    });
+                    expr = callee;
+                }
+                _ => break,
+            }
+        }
+        links.reverse();
+        (expr, links)
+    }
+
+    /// Takes out the child a left-deep chain continues through.
+    fn take_chain_child(&mut self) -> Option<Expr> {
+        let (Expr::Binary { left: child, .. } | Expr::Call { callee: child, .. }) = self else {
+            return None;
+        };
+        let leaf = Expr::Nil {
+            location: SourceLocation::default(),
+        };
+        Some(std::mem::replace(&mut **child, leaf))
+    }
+}
+
+/// Frees a long `a + b + c ...` or `f()()...` chain in a loop, so the
+/// drop does not recurse once per link.
+impl Drop for Expr {
+    fn drop(&mut self) {
+        let mut next = self.take_chain_child();
+        while let Some(mut expr) = next {
+            next = expr.take_chain_child();
+        }
+    }
 }
 
 /// One `pattern, pattern -> body` arm of a `match`.

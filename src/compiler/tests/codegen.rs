@@ -1368,3 +1368,87 @@ fn records_stack_heights_above_the_baseline() {
     assert_eq!(Some(Some(2)), height(&f.chunk, Instr::Constant(0)));
     assert_eq!(Some(Some(2)), height(&f.chunk, Instr::GetLocal(1)));
 }
+
+mod long_chains {
+    use super::run;
+
+    const TERMS: usize = 100_000;
+
+    #[test]
+    fn adds_a_long_chain() {
+        let program = format!("print(1{})\n", "+1".repeat(TERMS - 1));
+        assert_eq!(run(&program), "100000");
+    }
+
+    #[test]
+    fn runs_every_link_of_a_long_call_chain() {
+        let program = format!(
+            "var count = 0\nfn f() {{\n    count = count + 1\n    return f\n}}\nf(){}\nprint(count)\n",
+            "()".repeat(TERMS - 1)
+        );
+        assert_eq!(run(&program), "100000");
+    }
+
+    #[test]
+    fn compiles_a_long_struct_field_default() {
+        let program = format!(
+            "struct S {{\n    val x = 1{}\n}}\nprint(S().x)\n",
+            "+1".repeat(TERMS - 1)
+        );
+        assert_eq!(run(&program), "100000");
+    }
+
+    #[test]
+    fn long_and_chain_gives_the_last_operand() {
+        let program = format!("print(true{} && false)\n", " && true".repeat(TERMS));
+        assert_eq!(run(&program), "false");
+    }
+
+    #[test]
+    fn long_or_chain_gives_the_last_operand() {
+        let program = format!("print(false{} || 7)\n", " || false".repeat(TERMS));
+        assert_eq!(run(&program), "7");
+    }
+
+    #[test]
+    fn long_nil_coalesce_chain_gives_the_last_operand() {
+        let program = format!("print(nil{} ?? 9)\n", " ?? nil".repeat(TERMS));
+        assert_eq!(run(&program), "9");
+    }
+
+    #[test]
+    fn runs_a_long_call_chain_in_return_position() {
+        let program = format!(
+            "var count = 0\nfn f() {{\n    count = count + 1\n    return f\n}}\nfn g() {{\n    return f(){}\n}}\ng()\nprint(count)\n",
+            "()".repeat(TERMS - 1)
+        );
+        assert_eq!(run(&program), "100000");
+    }
+
+    #[test]
+    fn adds_after_a_call_chain() {
+        let program = format!(
+            "fn f() {{\n    return fn() {{ return 1 }}\n}}\nprint(f()() + 1{})\n",
+            "+1".repeat(TERMS)
+        );
+        assert_eq!(run(&program), "100002");
+    }
+
+    #[test]
+    fn passes_arguments_in_each_call_link() {
+        let program = "fn a(x) {\n    return fn(y) {\n        return fn(z) {\n            return x * 100 + y * 10 + z\n        }\n    }\n}\nprint(a(1)(2)(3))\n";
+        assert_eq!(run(program), "123");
+    }
+
+    #[test]
+    fn keeps_operand_order_in_a_chain() {
+        assert_eq!(run("print(10 - 3 - 2)\nprint(100 / 5 / 2)\n"), "5\n10");
+        assert_eq!(run("print(\"a\" + \"b\" + \"c\")\n"), "abc");
+    }
+
+    #[test]
+    fn mixes_operators_and_calls_in_a_chain() {
+        let program = "fn f(x) {\n    return fn(y) {\n        return x - y\n    }\n}\nprint(f(10)(3) - f(5)(1) * 2 + 1)\n";
+        assert_eq!(run(program), "0");
+    }
+}
