@@ -1,9 +1,12 @@
+import contextlib
 import functools
+import io
 import importlib.util
 import os
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 FUZZ_DIR = os.path.dirname(os.path.abspath(__file__))
 NEON_BIN = os.path.join(os.path.dirname(FUZZ_DIR), "target", "release", "neon")
@@ -255,6 +258,50 @@ class DifftestTest(unittest.TestCase):
         generator.scope.append(difftest.Entry("flag", "bool", False, 0))
         exprs = [generator.expr("bool", difftest.MAX_DEPTH) for _ in range(50)]
         self.assertTrue(any(n == ("var", "flag") for e in exprs for n in nodes(e)))
+
+    def run_main(self, *argv):
+        out = io.StringIO()
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(difftest, "FAILURES_DIR", tmp):
+            with contextlib.redirect_stdout(out):
+                status = difftest.main(list(argv))
+            saved = {d: sorted(os.listdir(os.path.join(tmp, d))) for d in os.listdir(tmp)}
+            contents = {}
+            for d in saved:
+                for name in saved[d]:
+                    with open(os.path.join(tmp, d, name)) as f:
+                        contents[d, name] = f.read()
+        return status, out.getvalue(), saved, contents
+
+    @needs_neon
+    def test_reports_mismatch_and_saves_programs(self):
+        real = difftest.render_python
+
+        def extra(program):
+            return real(program).replace("\ntry:\n", "\nprint('extra')\ntry:\n", 1)
+
+        with mock.patch.object(difftest, "render_python", extra):
+            status, out, saved, contents = self.run_main("--seed", "40", "--count", "2")
+        self.assertEqual(status, 1)
+        self.assertIn("MISMATCH seed 40,", out)
+        self.assertIn("MISMATCH seed 41,", out)
+        self.assertIn("0/2 matched", out)
+        self.assertEqual(sorted(saved), ["40", "41"])
+        for seed in ("40", "41"):
+            self.assertEqual(saved[seed], ["program.n", "program.py", "result.txt"])
+            program = difftest.generate(int(seed))
+            self.assertEqual(contents[seed, "program.n"], difftest.render_neon(program))
+            self.assertEqual(contents[seed, "program.py"], extra(program))
+            self.assertIn(f"seed: {seed}", contents[seed, "result.txt"])
+            self.assertIn("== python ==", contents[seed, "result.txt"].split("== neon ==")[1])
+            self.assertIn("extra\n", contents[seed, "result.txt"].split("== python ==")[1])
+            self.assertNotIn("extra", contents[seed, "result.txt"].split("== python ==")[0])
+
+    @needs_neon
+    def test_exits_zero_when_all_match(self):
+        status, out, saved, _ = self.run_main("--seed", "1", "--count", "5")
+        self.assertEqual(status, 0, out)
+        self.assertIn("5/5 matched", out)
+        self.assertEqual(saved, {})
 
 
 if __name__ == "__main__":

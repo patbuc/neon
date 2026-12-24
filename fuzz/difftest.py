@@ -1,11 +1,21 @@
 """Generate a random program tree from a seed and render it as Neon and as Python."""
 
+import argparse
 import json
 import os
 import random
+import re
+import subprocess
+import sys
+import tempfile
 from typing import NamedTuple
 
 FUZZ_DIR = os.path.dirname(os.path.abspath(__file__))
+REPO_ROOT = os.path.dirname(FUZZ_DIR)
+NEON_BIN = os.path.join(REPO_ROOT, "target", "release", "neon")
+FAILURES_DIR = os.path.join(FUZZ_DIR, "difftest-failures")
+TIMEOUT_SECONDS = 10
+LOCATION = re.compile(r"\A\[[^\]]*\] ")
 
 SMALL_INTS = [1, 2, 3, 7, 10, -1, -5, 100]
 EDGE_INTS = [0, 4611686018427387904, 9223372036854775807]
@@ -301,3 +311,66 @@ def _py_stmt(s, block):
         case ("for", var, lo, hi, inclusive, body):
             return [f"for {var} in range({lo}, {hi + 1 if inclusive else hi}):"] + block(body)
     raise ValueError(s)
+
+
+def fail(message):
+    print(message, file=sys.stderr)
+    sys.exit(1)
+
+
+def run_side(cmd):
+    try:
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=TIMEOUT_SECONDS)
+    except subprocess.TimeoutExpired:
+        return {"stdout": "", "error": f"timed out after {TIMEOUT_SECONDS}s", "status": None}
+    lines = result.stderr.splitlines()
+    error = LOCATION.sub("", lines[0]) if lines else ""
+    return {"stdout": result.stdout, "error": error, "status": result.returncode}
+
+
+def run_program(seed):
+    program = generate(seed)
+    neon_source, python_source = render_neon(program), render_python(program)
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, "program.n")
+        with open(path, "w") as f:
+            f.write(neon_source)
+        neon = run_side([NEON_BIN, path])
+    python = run_side(["python3", "-I", "-c", python_source])
+    return neon_source, python_source, neon, python
+
+
+def save_failure(seed, neon_source, python_source, neon, python):
+    directory = os.path.join(FAILURES_DIR, str(seed))
+    os.makedirs(directory, exist_ok=True)
+    report = f"seed: {seed}\n"
+    for name, side in (("neon", neon), ("python", python)):
+        report += f"\n== {name} ==\nstatus: {side['status']}\nerror: {side['error']}\nstdout:\n{side['stdout']}"
+    for name, text in (("program.n", neon_source), ("program.py", python_source), ("result.txt", report)):
+        with open(os.path.join(directory, name), "w") as f:
+            f.write(text)
+    return directory
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Run generated programs on Neon and Python and compare them.")
+    parser.add_argument("--seed", type=int, default=random.randrange(2**32), help="seed of the first program")
+    parser.add_argument("--count", type=int, default=100, help="number of programs")
+    args = parser.parse_args(argv)
+    if not os.path.exists(NEON_BIN):
+        fail(f"{NEON_BIN} not found; run `cargo build --release` first")
+    print(f"seed {args.seed}, count {args.count}")
+    matched = 0
+    for seed in range(args.seed, args.seed + args.count):
+        neon_source, python_source, neon, python = run_program(seed)
+        if neon == python:
+            matched += 1
+            continue
+        directory = save_failure(seed, neon_source, python_source, neon, python)
+        print(f"MISMATCH seed {seed}, saved to {directory}")
+    print(f"{matched}/{args.count} matched")
+    return 0 if matched == args.count else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

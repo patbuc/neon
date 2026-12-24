@@ -104,6 +104,17 @@ gitignored `eval-results/`, which each run clears first and which is the cwd of 
 whatever the score, 1 if a claude call fails. CI does not run it, since it spends tokens. Test the runner with
 `python3 -m unittest evals.test_run` (no model calls; needs the release binary).
 
+### Differential testing
+
+`fuzz/difftest.py` generates random Neon programs, renders each as Neon and as Python (with the Neon semantics in
+`fuzz/prelude.py`), runs `target/release/neon` and `python3` on it, and compares stdout, the runtime error message
+(Neon's stderr first line minus its `[file:line:col] ` prefix) and the exit status. Run `cargo build --release` first,
+then `python3 fuzz/difftest.py [--seed S] [--count N]` (defaults: random seed, printed at the start; 100 programs).
+Program `i` uses seed `S + i`, so `--seed <failing seed> --count 1` reproduces one. Every mismatch (including a Neon
+compile error, a Python exception other than the prelude's `NeonError`, or a 10 s timeout) is saved to
+`fuzz/difftest-failures/<seed>/` (gitignored) as `program.n`, `program.py` and `result.txt`; the run prints a
+`N/M matched` line and exits 1 if any mismatched. CI does not run it. Test it with `python3 -m unittest fuzz.test_difftest`.
+
 ### Profiling
 
 Build a release binary with line tables first: `CARGO_PROFILE_RELEASE_DEBUG=line-tables-only cargo build --release`.
