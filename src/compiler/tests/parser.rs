@@ -3655,8 +3655,7 @@ fn test_parse_and_drop_long_call_chain() {
     assert_eq!(links, 100_000);
 }
 
-/// Parses `print` of `depth` nested parens on a thread with the 8 MB stack the
-/// binary's main thread gets; a debug build needs more than a test thread's 2 MB.
+/// Runs on an 8 MB stack because a 2 MB test thread overflows at this depth on an aarch64 debug build.
 fn parse_nested_parens(depth: usize) -> CompilationResult<Vec<Stmt>> {
     let source = format!("print({}1{})\n", "(".repeat(depth), ")".repeat(depth));
     std::thread::Builder::new()
@@ -3669,7 +3668,8 @@ fn parse_nested_parens(depth: usize) -> CompilationResult<Vec<Stmt>> {
 
 #[test]
 fn test_parses_deepest_paren_nesting_allowed() {
-    assert!(parse_nested_parens(597).is_ok());
+    let result = parse_nested_parens(597);
+    assert!(result.is_ok(), "{:?}", result.unwrap_err());
 }
 
 #[test]
