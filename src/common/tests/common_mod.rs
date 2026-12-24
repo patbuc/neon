@@ -410,34 +410,45 @@ fn struct_field_index_resolves_non_contiguous_symbols() {
 
 #[test]
 fn enum_variant_display() {
-    let value = Value::new_enum_variant("Color".to_string(), "Red".to_string(), 0);
+    let value = Value::new_enum_variant(1, "Color".to_string(), "Red".to_string(), 0);
     assert_eq!(format!("{}", value), "Color.Red");
 }
 
 #[test]
 fn enum_variant_equality_same_enum_and_ordinal() {
-    let a = Value::new_enum_variant("Color".to_string(), "Red".to_string(), 0);
-    let b = Value::new_enum_variant("Color".to_string(), "Red".to_string(), 0);
+    let a = Value::new_enum_variant(1, "Color".to_string(), "Red".to_string(), 0);
+    let b = Value::new_enum_variant(1, "Color".to_string(), "Red".to_string(), 0);
     assert_eq!(a, b);
 }
 
 #[test]
 fn enum_variant_inequality_different_ordinal() {
-    let a = Value::new_enum_variant("Color".to_string(), "Red".to_string(), 0);
-    let b = Value::new_enum_variant("Color".to_string(), "Green".to_string(), 1);
+    let a = Value::new_enum_variant(1, "Color".to_string(), "Red".to_string(), 0);
+    let b = Value::new_enum_variant(1, "Color".to_string(), "Green".to_string(), 1);
     assert_ne!(a, b);
 }
 
 #[test]
 fn enum_variant_inequality_different_enum_same_name() {
-    let a = Value::new_enum_variant("Color".to_string(), "Red".to_string(), 0);
-    let b = Value::new_enum_variant("Status".to_string(), "Red".to_string(), 0);
+    let a = Value::new_enum_variant(1, "Color".to_string(), "Red".to_string(), 0);
+    let b = Value::new_enum_variant(2, "Status".to_string(), "Red".to_string(), 0);
     assert_ne!(a, b);
 }
 
 #[test]
+fn enum_variant_same_names_different_enum_ids() {
+    let a = Value::new_enum_variant(1, "Color".to_string(), "Red".to_string(), 0);
+    let b = Value::new_enum_variant(2, "Color".to_string(), "Red".to_string(), 0);
+    assert_ne!(a, b);
+
+    let key_a = MapKey::from_value(&a, "map key").unwrap();
+    let key_b = MapKey::from_value(&b, "map key").unwrap();
+    assert_ne!(key_a, key_b);
+}
+
+#[test]
 fn enum_variant_inequality_other_value_kinds() {
-    let variant = Value::new_enum_variant("Color".to_string(), "Red".to_string(), 0);
+    let variant = Value::new_enum_variant(1, "Color".to_string(), "Red".to_string(), 0);
     assert_ne!(variant, Value::Number(0.0));
     assert_ne!(variant, string!("Color.Red"));
 }
@@ -668,9 +679,9 @@ fn map_key_from_value_array_diamond() {
 
 #[test]
 fn map_key_enum_variant_eq() {
-    let red1 = Value::new_enum_variant("Color".to_string(), "Red".to_string(), 0);
-    let red2 = Value::new_enum_variant("Color".to_string(), "Red".to_string(), 0);
-    let green = Value::new_enum_variant("Color".to_string(), "Green".to_string(), 1);
+    let red1 = Value::new_enum_variant(1, "Color".to_string(), "Red".to_string(), 0);
+    let red2 = Value::new_enum_variant(1, "Color".to_string(), "Red".to_string(), 0);
+    let green = Value::new_enum_variant(1, "Color".to_string(), "Green".to_string(), 1);
 
     let key1 = MapKey::from_value(&red1, "map key").unwrap();
     let key2 = MapKey::from_value(&red2, "map key").unwrap();
@@ -688,7 +699,7 @@ fn map_key_array_display_matches_value_array() {
 
 #[test]
 fn shares_one_frozen_key_across_conversions_of_the_same_unit_variant() {
-    let red = Value::new_enum_variant("Color".to_string(), "Red".to_string(), 0);
+    let red = Value::new_enum_variant(1, "Color".to_string(), "Red".to_string(), 0);
 
     let first = MapKey::from_value(&red, "map key").unwrap();
     let second = MapKey::from_value(&red, "map key").unwrap();

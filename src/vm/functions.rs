@@ -175,7 +175,7 @@ impl VirtualMachine {
         };
         let slot = self.stack.last_mut().expect("operand is on the stack");
         let matches = matches!(slot, Value::EnumVariant(variant)
-            if variant.ordinal == template.ordinal && variant.enum_name == template.enum_name);
+            if variant.ordinal == template.ordinal && variant.enum_id == template.enum_id);
         *slot = boolean!(matches);
         Ok(())
     }

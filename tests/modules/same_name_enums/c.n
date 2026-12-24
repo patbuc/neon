@@ -1,0 +1,3 @@
+use "a"
+
+pub val red = a.Color.Red

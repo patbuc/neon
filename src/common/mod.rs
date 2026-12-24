@@ -202,9 +202,10 @@ impl std::hash::Hash for InstanceKey {
 
 /// A variant frozen as a key: its identity plus every field converted to
 /// key form. A unit variant has no fields. Compared and hashed by
-/// `enum_name`, `ordinal`, and `fields`, which determine the rest.
+/// `enum_id`, `ordinal`, and `fields`, which determine the rest.
 #[derive(Debug, Clone)]
 pub struct EnumKey {
+    enum_id: u32,
     enum_name: Rc<str>,
     variant_name: Rc<str>,
     ordinal: u16,
@@ -215,7 +216,7 @@ pub struct EnumKey {
 impl PartialEq for EnumKey {
     fn eq(&self, other: &Self) -> bool {
         self.ordinal == other.ordinal
-            && self.enum_name == other.enum_name
+            && self.enum_id == other.enum_id
             && self.fields == other.fields
     }
 }
@@ -224,7 +225,7 @@ impl Eq for EnumKey {}
 
 impl std::hash::Hash for EnumKey {
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
-        self.enum_name.hash(state);
+        self.enum_id.hash(state);
         self.ordinal.hash(state);
         self.fields.hash(state);
     }
@@ -271,6 +272,7 @@ impl MapKey {
                     .map(|field| MapKey::from_value_with_seen(field, kind, seen))
                     .collect::<Result<Vec<_>, _>>()?;
                 Ok(MapKey::EnumVariant(Rc::new(EnumKey {
+                    enum_id: variant.enum_id,
                     enum_name: Rc::clone(&variant.enum_name),
                     variant_name: Rc::clone(&variant.variant_name),
                     ordinal: variant.ordinal,
@@ -298,6 +300,7 @@ impl MapKey {
             MapKey::Array(items) => Value::new_array(items.iter().map(MapKey::to_value).collect()),
             MapKey::Instance(key) => Value::Instance(Rc::clone(&key.0)),
             MapKey::EnumVariant(key) => Value::EnumVariant(Rc::new(ObjEnumVariant {
+                enum_id: key.enum_id,
                 enum_name: Rc::clone(&key.enum_name),
                 variant_name: Rc::clone(&key.variant_name),
                 ordinal: key.ordinal,
@@ -846,6 +849,8 @@ impl ObjStruct {
 
 #[derive(Debug, Clone)]
 pub struct ObjEnumVariant {
+    /// `DeclId` of the enum's declaration; tells same-named enums apart.
+    pub enum_id: u32,
     pub enum_name: Rc<str>,
     pub variant_name: Rc<str>,
     pub ordinal: u16,
@@ -874,6 +879,7 @@ impl ObjEnumVariant {
 
     pub(crate) fn with_fields(&self, fields: Vec<Value>) -> ObjEnumVariant {
         ObjEnumVariant {
+            enum_id: self.enum_id,
             enum_name: Rc::clone(&self.enum_name),
             variant_name: Rc::clone(&self.variant_name),
             ordinal: self.ordinal,
@@ -955,11 +961,17 @@ impl Value {
         }))
     }
 
-    pub(crate) fn new_enum_variant(enum_name: String, variant_name: String, ordinal: u16) -> Self {
+    pub(crate) fn new_enum_variant(
+        enum_id: u32,
+        enum_name: String,
+        variant_name: String,
+        ordinal: u16,
+    ) -> Self {
         let enum_name: Rc<str> = Rc::from(enum_name);
         let variant_name: Rc<str> = Rc::from(variant_name);
         let field_symbols: Rc<[u16]> = Rc::from([]);
         let unit_key = Rc::new(EnumKey {
+            enum_id,
             enum_name: Rc::clone(&enum_name),
             variant_name: Rc::clone(&variant_name),
             ordinal,
@@ -967,6 +979,7 @@ impl Value {
             fields: Vec::new(),
         });
         Value::EnumVariant(Rc::new(ObjEnumVariant {
+            enum_id,
             enum_name,
             variant_name,
             ordinal,
@@ -979,12 +992,14 @@ impl Value {
     /// A payload variant's constant-pool template: it declares the fields
     /// but holds no values yet.
     pub(crate) fn new_enum_variant_template(
+        enum_id: u32,
         enum_name: String,
         variant_name: String,
         ordinal: u16,
         field_symbols: Vec<u16>,
     ) -> Self {
         Value::EnumVariant(Rc::new(ObjEnumVariant {
+            enum_id,
             enum_name: Rc::from(enum_name),
             variant_name: Rc::from(variant_name),
             ordinal,
@@ -1256,7 +1271,7 @@ impl Value {
             (Value::NativeFunction(a), Value::NativeFunction(b)) => a == b,
             (Value::Struct(a), Value::Struct(b)) => a == b,
             (Value::EnumVariant(a), Value::EnumVariant(b)) => {
-                a.enum_name == b.enum_name
+                a.enum_id == b.enum_id
                     && a.ordinal == b.ordinal
                     && a.fields.len() == b.fields.len()
                     && a.fields
