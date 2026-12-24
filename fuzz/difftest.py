@@ -17,12 +17,11 @@ CMPS = ["<", "<=", ">", ">=", "==", "!="]
 MAX_DEPTH = 3
 
 
-
 class Entry(NamedTuple):
     name: str
     kind: str
     mutable: bool
-    size: int  # an array's length
+    size: int
 
 
 class Generator:
@@ -138,10 +137,7 @@ class Generator:
         r = self.rng
         if depth <= 0 or r.random() < 0.5:
             if r.random() < 0.2:
-                names = self.names("bool")
-                if names and r.random() < 0.5:
-                    return ("var", r.choice(names).name)
-                return ("bool", r.random() < 0.5)
+                return self.leaf("bool")
             if r.random() < 0.2:
                 return ("cmp", r.choice(["==", "!="]), self.expr("str", 1), self.expr("str", 1))
             kind = r.choice(["int", "float"])
@@ -163,6 +159,8 @@ class Generator:
             return ("int", r.choice(EDGE_INTS if r.random() < EDGE_RATE else SMALL_INTS))
         if kind == "float":
             return ("float", r.choice(FLOATS))
+        if kind == "bool":
+            return ("bool", r.random() < 0.5)
         return ("str", r.choice(WORDS))
 
 
