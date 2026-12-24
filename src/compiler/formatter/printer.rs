@@ -1,8 +1,8 @@
 use crate::common::SourceLocation;
 use crate::common::errors::{CompilationError, CompilationErrorKind, CompilationPhase};
 use crate::compiler::ast::{
-    BinaryOp, Expr, IfExprElse, InterpolationPart, MatchArm, MatchArmBody, MatchPattern, Param,
-    Pattern, Stmt, TUPLE_PARAM_PREFIX, UnaryOp,
+    BinaryOp, Expr, IfExprElse, InterpolationPart, MatchArm, MatchArmBody, MatchPattern,
+    NamedArgument, Param, Pattern, Stmt, TUPLE_PARAM_PREFIX, UnaryOp,
 };
 use crate::compiler::formatter::source_map::SourceMap;
 use crate::compiler::{Comment, CommentKind, Trivia};
@@ -788,6 +788,57 @@ impl<'a> Printer<'a> {
         }
     }
 
+    fn print_call_arguments(
+        &mut self,
+        arguments: &[Expr],
+        named: &[NamedArgument],
+        location: &SourceLocation,
+    ) {
+        let trailing_block = match arguments.last() {
+            Some(Expr::Function {
+                location: fn_location,
+                ..
+            }) if self.map.is_block_lambda(fn_location) => Some(fn_location),
+            _ => None,
+        };
+        let regular_args = match trailing_block {
+            Some(_) => &arguments[..arguments.len() - 1],
+            None => arguments,
+        };
+
+        if trailing_block.is_none() || !regular_args.is_empty() {
+            let open = self.map.at(location);
+            let close = self.map.partner(open);
+            let spans: Vec<(u32, u32)> = regular_args
+                .iter()
+                .map(|arg| (self.map.first_line(arg), self.map.last_line(arg)))
+                .collect();
+            let brackets = Brackets {
+                open: "(",
+                close: ")",
+                open_line: self.map.line(open),
+                close_line: self.map.line(close),
+            };
+            let first_named = regular_args.len().saturating_sub(named.len());
+            self.bracket_list(brackets, &spans, |printer, i| {
+                if i >= first_named {
+                    printer.write(&named[i - first_named].0);
+                    printer.write(": ");
+                }
+                printer.print_expr(&regular_args[i])
+            });
+        }
+
+        if let (Some(fn_location), Some(Expr::Function { params, body, .. })) =
+            (trailing_block, arguments.last())
+        {
+            self.write(" ");
+            let open = self.map.at(fn_location);
+            let close = self.map.partner(open);
+            self.print_trailing_block(params, body, open, close);
+        }
+    }
+
     fn print_expr(&mut self, expr: &Expr) {
         match expr {
             Expr::Number { raw, .. } | Expr::Int { raw, .. } => self.write_raw(raw),
@@ -882,50 +933,7 @@ impl<'a> Printer<'a> {
                 ..
             } => {
                 self.print_expr(callee);
-
-                let trailing_block = match arguments.last() {
-                    Some(Expr::Function {
-                        location: fn_location,
-                        ..
-                    }) if self.map.is_block_lambda(fn_location) => Some(fn_location),
-                    _ => None,
-                };
-                let regular_args = match trailing_block {
-                    Some(_) => &arguments[..arguments.len() - 1],
-                    None => arguments.as_slice(),
-                };
-
-                if trailing_block.is_none() || !regular_args.is_empty() {
-                    let open = self.map.at(location);
-                    let close = self.map.partner(open);
-                    let spans: Vec<(u32, u32)> = regular_args
-                        .iter()
-                        .map(|arg| (self.map.first_line(arg), self.map.last_line(arg)))
-                        .collect();
-                    let brackets = Brackets {
-                        open: "(",
-                        close: ")",
-                        open_line: self.map.line(open),
-                        close_line: self.map.line(close),
-                    };
-                    let first_named = regular_args.len().saturating_sub(named.len());
-                    self.bracket_list(brackets, &spans, |printer, i| {
-                        if i >= first_named {
-                            printer.write(&named[i - first_named].0);
-                            printer.write(": ");
-                        }
-                        printer.print_expr(&regular_args[i])
-                    });
-                }
-
-                if let (Some(fn_location), Some(Expr::Function { params, body, .. })) =
-                    (trailing_block, arguments.last())
-                {
-                    self.write(" ");
-                    let open = self.map.at(fn_location);
-                    let close = self.map.partner(open);
-                    self.print_trailing_block(params, body, open, close);
-                }
+                self.print_call_arguments(arguments, named, location);
             }
             Expr::StructUpdate {
                 callee,
