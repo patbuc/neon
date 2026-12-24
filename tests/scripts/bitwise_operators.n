@@ -8,6 +8,8 @@
 // 6
 // 1
 // true
+// 0
+// 0
 
 // Basic bitwise AND
 print(5 & 3) // 1 (101 & 011 = 001)
@@ -36,3 +38,7 @@ print(x) // 1
 
 // Combined with comparison
 print((5 & 3) == 1) // true
+
+// Infinity counts as 0
+print(1 / 0 | 0)
+print(-1 / 0 | 0)
