@@ -1,0 +1,2 @@
+platform: linux
+dockerfile: ci/runner.Dockerfile
