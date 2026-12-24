@@ -1,7 +1,7 @@
 use crate::common::SourceLocation;
 use crate::common::errors::{CompilationError, CompilationErrorKind, CompilationPhase};
 use crate::compiler::ast::{
-    BinaryOp, Expr, IfExprElse, InterpolationPart, MatchArm, MatchArmBody, MatchPattern,
+    BinaryOp, ChainLink, Expr, IfExprElse, InterpolationPart, MatchArm, MatchArmBody, MatchPattern,
     NamedArgument, Param, Pattern, Stmt, TUPLE_PARAM_PREFIX, UnaryOp,
 };
 use crate::compiler::formatter::source_map::SourceMap;
@@ -751,6 +751,10 @@ impl<'a> Printer<'a> {
     /// crossing its own `(...)` or `[...]`.
     fn has_top_level_trailing_block(&self, expr: &Expr) -> bool {
         match expr {
+            Expr::Binary { .. } => self.chain_has_top_level_trailing_block(expr),
+            Expr::Call { callee, .. } if matches!(**callee, Expr::Call { .. }) => {
+                self.chain_has_top_level_trailing_block(expr)
+            }
             Expr::Call {
                 callee, arguments, ..
             } => self.has_trailing_block(arguments) || self.has_top_level_trailing_block(callee),
@@ -758,9 +762,6 @@ impl<'a> Printer<'a> {
                 self.has_top_level_trailing_block(object)
             }
             Expr::Index { object, .. } => self.has_top_level_trailing_block(object),
-            Expr::Binary { left, right, .. } => {
-                self.has_top_level_trailing_block(left) || self.has_top_level_trailing_block(right)
-            }
             Expr::Unary { operand, .. } => self.has_top_level_trailing_block(operand),
             Expr::Yield { value, .. } => value
                 .as_ref()
@@ -787,6 +788,39 @@ impl<'a> Printer<'a> {
             arguments.last(),
             Some(Expr::Function { location, .. }) if self.map.is_block_lambda(location)
         )
+    }
+
+    fn chain_has_top_level_trailing_block(&self, expr: &Expr) -> bool {
+        let (start, links) = expr.split_chain();
+        self.has_top_level_trailing_block(start)
+            || links.iter().any(|link| match link {
+                ChainLink::Binary { right, .. } => self.has_top_level_trailing_block(right),
+                ChainLink::Call { arguments, .. } => self.has_trailing_block(arguments),
+            })
+    }
+
+    fn print_chain(&mut self, expr: &Expr) {
+        let (start, links) = expr.split_chain();
+        self.print_expr(start);
+        for link in links {
+            match link {
+                ChainLink::Binary {
+                    operator,
+                    right,
+                    location,
+                } => {
+                    self.write(" ");
+                    self.write(binary_op_text(operator));
+                    self.write_space_or_continuation(location.line, self.map.first_line(right));
+                    self.print_expr(right);
+                }
+                ChainLink::Call {
+                    arguments,
+                    named,
+                    location,
+                } => self.print_call_arguments(arguments, named, &location),
+            }
+        }
     }
 
     fn print_call_arguments(
@@ -889,18 +923,9 @@ impl<'a> Printer<'a> {
                 self.write_space_or_continuation(location.line, self.map.first_line(value));
                 self.print_expr(value);
             }
-            Expr::Binary {
-                left,
-                operator,
-                right,
-                location,
-                ..
-            } => {
-                self.print_expr(left);
-                self.write(" ");
-                self.write(binary_op_text(operator));
-                self.write_space_or_continuation(location.line, self.map.first_line(right));
-                self.print_expr(right);
+            Expr::Binary { .. } => self.print_chain(expr),
+            Expr::Call { callee, .. } if matches!(**callee, Expr::Call { .. }) => {
+                self.print_chain(expr)
             }
             Expr::Yield { value, .. } => match value {
                 Some(value) => {

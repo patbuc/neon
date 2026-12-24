@@ -116,46 +116,49 @@ impl SourceMap {
         self.partners[token].expect("token has a matching bracket")
     }
 
-    pub(crate) fn first_token(&self, expr: &Expr) -> usize {
-        match expr {
-            Expr::Number { location, .. }
-            | Expr::Int { location, .. }
-            | Expr::String { location, .. }
-            | Expr::StringInterpolation { location, .. }
-            | Expr::Boolean { location, .. }
-            | Expr::Nil { location }
-            | Expr::Variable { location, .. }
-            | Expr::Assign { location, .. }
-            | Expr::CompoundAssign { location, .. }
-            | Expr::Unary { location, .. }
-            | Expr::MapLiteral { location, .. }
-            | Expr::ArrayLiteral { location, .. }
-            | Expr::SetLiteral { location, .. }
-            | Expr::Function { location, .. }
-            | Expr::If { location, .. }
-            | Expr::Yield { location, .. }
-            | Expr::OpenRange {
-                start: None,
-                location,
-                ..
-            }
-            | Expr::Match { location, .. } => self.at(location),
-            Expr::Binary { left, .. } => self.first_token(left),
-            Expr::Range { start, .. } => self.first_token(start),
-            Expr::OpenRange {
-                start: Some(start), ..
-            } => self.first_token(start),
-            Expr::Call { callee, .. } | Expr::StructUpdate { callee, .. } => {
-                self.first_token(callee)
-            }
-            Expr::GetField { object, .. }
-            | Expr::SetField { object, .. }
-            | Expr::CompoundAssignField { object, .. }
-            | Expr::Index { object, .. }
-            | Expr::IndexAssign { object, .. }
-            | Expr::CompoundAssignIndex { object, .. } => self.first_token(object),
-            Expr::Conditional { condition, .. } => self.first_token(condition),
-            Expr::Grouping { location, .. } => self.partner(self.at(location)),
+    pub(crate) fn first_token(&self, mut expr: &Expr) -> usize {
+        loop {
+            return match expr {
+                Expr::Number { location, .. }
+                | Expr::Int { location, .. }
+                | Expr::String { location, .. }
+                | Expr::StringInterpolation { location, .. }
+                | Expr::Boolean { location, .. }
+                | Expr::Nil { location }
+                | Expr::Variable { location, .. }
+                | Expr::Assign { location, .. }
+                | Expr::CompoundAssign { location, .. }
+                | Expr::Unary { location, .. }
+                | Expr::MapLiteral { location, .. }
+                | Expr::ArrayLiteral { location, .. }
+                | Expr::SetLiteral { location, .. }
+                | Expr::Function { location, .. }
+                | Expr::If { location, .. }
+                | Expr::Yield { location, .. }
+                | Expr::OpenRange {
+                    start: None,
+                    location,
+                    ..
+                }
+                | Expr::Match { location, .. } => self.at(location),
+                Expr::Binary { left: next, .. } | Expr::Call { callee: next, .. } => {
+                    expr = next;
+                    continue;
+                }
+                Expr::Range { start, .. } => self.first_token(start),
+                Expr::OpenRange {
+                    start: Some(start), ..
+                } => self.first_token(start),
+                Expr::StructUpdate { callee, .. } => self.first_token(callee),
+                Expr::GetField { object, .. }
+                | Expr::SetField { object, .. }
+                | Expr::CompoundAssignField { object, .. }
+                | Expr::Index { object, .. }
+                | Expr::IndexAssign { object, .. }
+                | Expr::CompoundAssignIndex { object, .. } => self.first_token(object),
+                Expr::Conditional { condition, .. } => self.first_token(condition),
+                Expr::Grouping { location, .. } => self.partner(self.at(location)),
+            };
         }
     }
 

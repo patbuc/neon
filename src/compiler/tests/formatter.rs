@@ -1062,3 +1062,85 @@ fn test_try_catch_comment_inside_kept() {
         "try {\n    // before\n    throw 1\n} catch (e) {\n    // handled\n}\n",
     );
 }
+
+const CHAIN_LINKS: usize = 100_000;
+
+#[test]
+fn test_formats_a_long_addition_chain() {
+    let input = format!("print(1{})\n", "+1".repeat(CHAIN_LINKS - 1));
+    let expected = format!("print(1{})\n", " + 1".repeat(CHAIN_LINKS - 1));
+    assert!(format(&input).unwrap() == expected);
+}
+
+#[test]
+fn test_formats_a_long_call_chain() {
+    let input = format!("f{}\n", "()".repeat(CHAIN_LINKS));
+    assert!(format(&input).unwrap() == input);
+}
+
+#[test]
+fn test_formats_a_long_chain_as_an_assigned_value() {
+    let input = format!("var x = 0\nx = 1 +\n1{}\n", "+1".repeat(CHAIN_LINKS - 2));
+    let expected = format!(
+        "var x = 0\nx = 1 +\n    1{}\n",
+        " + 1".repeat(CHAIN_LINKS - 2)
+    );
+    assert!(format(&input).unwrap() == expected);
+}
+
+#[test]
+fn test_formats_a_long_chain_in_a_grouped_condition() {
+    let input = format!(
+        "if (1{} + f() {{ x -> x }} + 1) {{ y() }}\n",
+        "+1".repeat(CHAIN_LINKS)
+    );
+    assert!(format(&input).unwrap().starts_with("if (1 + 1"));
+}
+
+#[test]
+fn test_formats_a_long_call_chain_in_a_grouped_condition() {
+    let input = format!(
+        "if (f(1) {{ x -> x }}{}) {{ y() }}\n",
+        "()".repeat(CHAIN_LINKS)
+    );
+    assert!(format(&input).unwrap().starts_with("if (f(1) { x -> x }()"));
+}
+
+#[test]
+fn test_call_chain_links_keep_arguments() {
+    check("f(1)(a, b: 2)()\n", "f(1)(a, b: 2)()\n");
+}
+
+#[test]
+fn test_call_chain_link_keeps_trailing_block() {
+    check("f()(1)  {  x  ->  x  }\n", "f()(1) { x -> x }\n");
+}
+
+#[test]
+fn test_call_chain_trailing_block_in_a_middle_link_keeps_grouping() {
+    check(
+        "if (f()(1) { x -> x }()) { y() }\n",
+        "if (f()(1) { x -> x }()) {\n    y()\n}\n",
+    );
+}
+
+#[test]
+fn test_trailing_block_in_a_middle_binary_link_keeps_grouping() {
+    check(
+        "if (1 + f { x -> x } + 2) { y() }\n",
+        "if (1 + f { x -> x } + 2) {\n    y()\n}\n",
+    );
+}
+
+#[test]
+fn test_trailing_block_in_a_binary_chain_start_keeps_grouping() {
+    check(
+        "if (f { x -> x } + 1) { y() }\n",
+        "if (f { x -> x } + 1) {\n    y()\n}\n",
+    );
+}
+
+#[test]
+fn test_mixed_chain_keeps_order_and_line_break() {
+    check("1 + 2*3 -\n4 - f(5)(6)\n", "1 + 2 * 3 -\n    4 - f(5)(6)\n");
+}
