@@ -1827,6 +1827,15 @@ impl<'a> CodeGenerator<'a> {
 
         // Unified calling convention: [callable, args...]
         self.generate_expr(callee);
+        self.generate_call_arguments(arguments, call_op, location);
+    }
+
+    fn generate_call_arguments(
+        &mut self,
+        arguments: &[Expr],
+        call_op: OpCode,
+        location: SourceLocation,
+    ) {
         for arg in arguments {
             self.generate_expr(arg);
         }
@@ -2078,12 +2087,7 @@ impl<'a> CodeGenerator<'a> {
                     arguments,
                     location,
                     ..
-                } => {
-                    for arg in arguments {
-                        self.generate_expr(arg);
-                    }
-                    self.emit_call(OpCode::Call, arguments.len() as u8, location);
-                }
+                } => self.generate_call_arguments(arguments, OpCode::Call, location),
             }
         }
     }
