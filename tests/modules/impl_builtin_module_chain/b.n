@@ -1,0 +1,6 @@
+use "a"
+
+pub fn second_of(xs) {
+    // An array literal has a known type, so the analyzer checks the call against a's methods.
+    return [xs[0], xs[1]].second()
+}

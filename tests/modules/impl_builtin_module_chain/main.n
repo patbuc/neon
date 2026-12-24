@@ -1,0 +1,9 @@
+// Expected:
+// 2
+// 5
+
+use "a"
+use "b"
+
+print(b.second_of([1, 2, 3]))
+print([4, 5].second())
