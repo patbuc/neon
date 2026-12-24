@@ -1008,7 +1008,10 @@ impl Parser {
                 let field_location = self.current_location();
                 let default = if self.match_token(TokenType::Equal) {
                     match self.expression(false) {
-                        Some(expr) => Some(expr),
+                        Some(expr) => Some(Stmt::Expression {
+                            expr,
+                            location: field_location,
+                        }),
                         None => break,
                     }
                 } else {

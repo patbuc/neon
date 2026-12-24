@@ -1283,7 +1283,7 @@ impl SemanticAnalyzer {
                             self.resolve_function_body(
                                 field.default_id,
                                 &[],
-                                &body,
+                                body,
                                 field.location,
                                 None,
                                 false,

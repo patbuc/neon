@@ -20,21 +20,24 @@ pub struct StructField {
     pub name: String,
     pub mutable: bool,
     pub location: SourceLocation,
-    /// The `= expr` after the field name. It runs as the body of a
-    /// zero-parameter function recorded under `default_id`.
-    pub default: Option<Expr>,
+    /// The `= expr` after the field name, as a `Stmt::Expression`. It runs as
+    /// the body of a zero-parameter function recorded under `default_id`.
+    pub default: Option<Stmt>,
     pub default_id: NodeId,
 }
 
 impl StructField {
     /// The default as the body of its synthetic function.
-    pub fn default_body(&self) -> Option<Vec<Stmt>> {
-        self.default.as_ref().map(|expr| {
-            vec![Stmt::Expression {
-                expr: expr.clone(),
-                location: self.location,
-            }]
-        })
+    pub fn default_body(&self) -> Option<&[Stmt]> {
+        self.default.as_ref().map(std::slice::from_ref)
+    }
+
+    pub fn default_expr(&self) -> Option<&Expr> {
+        match &self.default {
+            Some(Stmt::Expression { expr, .. }) => Some(expr),
+            Some(_) => unreachable!("the parser builds a field default as a Stmt::Expression"),
+            None => None,
+        }
     }
 }
 

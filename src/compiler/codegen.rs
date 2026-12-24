@@ -294,7 +294,7 @@ impl<'a> CodeGenerator<'a> {
                     continue;
                 };
                 let name = format!("{}.{}", r#struct.name, field.name);
-                let function = self.compile_function(field.default_id, &name, &body, true);
+                let function = self.compile_function(field.default_id, &name, body, true);
                 r#struct.set_default(index, ObjClosure::new(function));
             }
         }

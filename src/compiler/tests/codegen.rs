@@ -1390,6 +1390,15 @@ mod long_chains {
     }
 
     #[test]
+    fn compiles_a_long_struct_field_default() {
+        let program = format!(
+            "struct S {{\n    val x = 1{}\n}}\nprint(S().x)\n",
+            "+1".repeat(TERMS - 1)
+        );
+        assert_eq!(run(&program), "100000");
+    }
+
+    #[test]
     fn long_and_chain_gives_the_last_operand() {
         let program = format!("print(true{} && false)\n", " && true".repeat(TERMS));
         assert_eq!(run(&program), "false");

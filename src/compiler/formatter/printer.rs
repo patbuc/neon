@@ -490,7 +490,7 @@ impl<'a> Printer<'a> {
                 let spans: Vec<(u32, u32)> = fields
                     .iter()
                     .map(|field| {
-                        let last = match &field.default {
+                        let last = match field.default_expr() {
                             Some(default) => self.map.last_line(default),
                             None => field.location.line,
                         };
@@ -505,7 +505,7 @@ impl<'a> Printer<'a> {
                         let field = &fields[i];
                         printer.write(if field.mutable { "var " } else { "val " });
                         printer.write(&field.name);
-                        if let Some(default) = &field.default {
+                        if let Some(default) = field.default_expr() {
                             printer.write(" = ");
                             printer.print_expr(default);
                         }
