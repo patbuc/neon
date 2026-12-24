@@ -15,6 +15,9 @@
 // 1
 // 2
 // 3
+// 1
+// 2
+// 3
 
 print([1, 2, 3].map {
     it * 2
@@ -66,5 +69,11 @@ call {
 [[1, 2], [3]].forEach {
     for x in it {
         print(x)
+    }
+}
+
+[[1, 2], [3]].forEach {
+    for it in it {
+        print(it)
     }
 }
