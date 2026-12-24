@@ -1,0 +1,43 @@
+// Expected:
+// false
+// true
+// false
+// false
+// true
+// 2
+// 2
+// fallback
+// circle 3
+// true
+// Color.Red
+// Shape.Circle(1)
+
+use "a"
+use "b"
+use "c"
+
+print(a.Color.Red == b.Color.Red)
+print(a.Color.Red == a.Color.Red)
+print(a.Shape.Circle(1) == b.Shape.Circle(1))
+
+val m = {a.Color.Red: 1}
+print(m[b.Color.Red] != nil)
+print(m[a.Color.Red] == 1)
+m[b.Color.Red] = 2
+print(m.size())
+
+val s = #{a.Color.Red, b.Color.Red, a.Color.Red}
+print(s.size())
+
+fn describe(v) {
+    match v {
+        a.Shape.Circle(r) -> "circle ${r}"
+        _ -> "fallback"
+    }
+}
+
+print(describe(b.Shape.Square(5)))
+print(describe(a.Shape.Circle(3)))
+print(c.red == a.Color.Red)
+print(a.Color.Red)
+print(b.Shape.Circle(1))

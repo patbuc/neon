@@ -168,6 +168,7 @@ struct ModuleEnum<'a> {
     module_location: SourceLocation,
     name: &'a str,
     name_location: SourceLocation,
+    enum_id: u32,
     variants: Vec<EnumVariant>,
 }
 
@@ -2305,7 +2306,7 @@ impl SemanticAnalyzer {
     fn resolve_enum_static_call(
         &mut self,
         id: NodeId,
-        name: &str,
+        (enum_id, name): (u32, &str),
         variants: &[EnumVariant],
         method: &str,
         arguments: &[Expr],
@@ -2328,6 +2329,7 @@ impl SemanticAnalyzer {
             self.resolutions.record_enum_values_access(
                 id,
                 EnumValuesAccess {
+                    enum_id,
                     enum_name: Rc::from(name),
                     variants: variants.iter().map(|v| Rc::from(v.name.as_str())).collect(),
                 },
@@ -2351,7 +2353,7 @@ impl SemanticAnalyzer {
                 location,
             );
             self.resolutions
-                .record_enum_construct(id, EnumVariantAccess::new(name, variant, ordinal));
+                .record_enum_construct(id, EnumVariantAccess::new(enum_id, name, variant, ordinal));
         } else {
             let mut candidates: Vec<&str> = variants
                 .iter()
@@ -2403,7 +2405,7 @@ impl SemanticAnalyzer {
             self.record_variant_use(&module_enum.variants, method, method_location);
             self.resolve_enum_static_call(
                 id,
-                module_enum.name,
+                (module_enum.enum_id, module_enum.name),
                 &module_enum.variants,
                 method,
                 arguments,
@@ -2500,10 +2502,17 @@ impl SemanticAnalyzer {
             }
 
             // A static call on an enum's own name, e.g. Color.values().
-            if let Some(variants) = self.enum_variants(name) {
+            if let Some((enum_id, variants)) = self.enum_decl(name) {
                 self.record_name_use(name, *name_location);
                 self.record_variant_use(&variants, method, method_location);
-                self.resolve_enum_static_call(id, name, &variants, method, arguments, location);
+                self.resolve_enum_static_call(
+                    id,
+                    (enum_id, name),
+                    &variants,
+                    method,
+                    arguments,
+                    location,
+                );
                 return;
             }
 
@@ -2899,11 +2908,11 @@ impl SemanticAnalyzer {
                 return;
             }
 
-            if let Some(variants) = self.enum_variants(name) {
+            if let Some((enum_id, variants)) = self.enum_decl(name) {
                 self.record_name_use(name, *name_location);
                 self.resolve_enum_variant_access(
                     *id,
-                    name,
+                    (enum_id, name),
                     &variants,
                     field,
                     field_location,
@@ -2937,7 +2946,7 @@ impl SemanticAnalyzer {
             self.record_module_enum_use(&module_enum);
             self.resolve_enum_variant_access(
                 module_enum.module_id,
-                module_enum.name,
+                (module_enum.enum_id, module_enum.name),
                 &module_enum.variants,
                 field,
                 field_location,
@@ -2958,7 +2967,7 @@ impl SemanticAnalyzer {
     fn resolve_enum_variant_access(
         &mut self,
         id: NodeId,
-        enum_name: &str,
+        (enum_id, enum_name): (u32, &str),
         variants: &[EnumVariant],
         variant: &str,
         variant_location: SourceLocation,
@@ -2976,7 +2985,7 @@ impl SemanticAnalyzer {
         };
         self.resolutions.record_enum_variant_access(
             id,
-            EnumVariantAccess::new(enum_name, &variants[ordinal], ordinal),
+            EnumVariantAccess::new(enum_id, enum_name, &variants[ordinal], ordinal),
         );
     }
 
@@ -3014,12 +3023,13 @@ impl SemanticAnalyzer {
             return None;
         };
         match self.module_export(name, field)? {
-            Export::Enum { variants } => Some(ModuleEnum {
+            Export::Enum { decl_id, variants } => Some(ModuleEnum {
                 module_id: *id,
                 module: name,
                 module_location: *location,
                 name: field,
                 name_location: *field_location,
+                enum_id: *decl_id,
                 variants: variants.clone(),
             }),
             _ => None,
@@ -3286,11 +3296,17 @@ impl SemanticAnalyzer {
     /// `name` resolves (lexically - a local of the same name shadows it) to
     /// an enum.
     fn enum_variants(&self, name: &str) -> Option<Vec<EnumVariant>> {
+        self.enum_decl(name).map(|(_, variants)| variants)
+    }
+
+    /// Like `enum_variants`, with the `DeclId` of the enum's declaration.
+    fn enum_decl(&self, name: &str) -> Option<(u32, Vec<EnumVariant>)> {
         match self.symbol_table.resolve(name) {
             Some(Symbol {
                 kind: SymbolKind::Enum { variants },
+                decl_id,
                 ..
-            }) => Some(variants.clone()),
+            }) => Some((decl_id.0, variants.clone())),
             _ => None,
         }
     }

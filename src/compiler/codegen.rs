@@ -618,18 +618,20 @@ impl<'a> CodeGenerator<'a> {
 
     fn emit_enum_variant_constant(
         &mut self,
+        enum_id: u32,
         enum_name: &str,
         variant_name: &str,
         ordinal: u16,
         fields: &[Rc<str>],
         location: SourceLocation,
     ) {
-        let value = self.enum_variant_value(enum_name, variant_name, ordinal, fields);
+        let value = self.enum_variant_value(enum_id, enum_name, variant_name, ordinal, fields);
         self.emit_constant(value, location);
     }
 
     fn enum_variant_value(
         &self,
+        enum_id: u32,
         enum_name: &str,
         variant_name: &str,
         ordinal: u16,
@@ -637,6 +639,7 @@ impl<'a> CodeGenerator<'a> {
     ) -> Value {
         if fields.is_empty() {
             return Value::new_enum_variant(
+                enum_id,
                 enum_name.to_string(),
                 variant_name.to_string(),
                 ordinal,
@@ -644,6 +647,7 @@ impl<'a> CodeGenerator<'a> {
         }
         let field_symbols = fields.iter().map(|f| self.resolutions.symbol(f)).collect();
         Value::new_enum_variant_template(
+            enum_id,
             enum_name.to_string(),
             variant_name.to_string(),
             ordinal,
@@ -655,6 +659,7 @@ impl<'a> CodeGenerator<'a> {
     /// pushing the variant.
     fn emit_enum_construct(&mut self, access: &EnumVariantAccess, location: SourceLocation) {
         let template = self.enum_variant_value(
+            access.enum_id,
             &access.enum_name,
             &access.variant_name,
             access.ordinal,
@@ -1978,6 +1983,7 @@ impl<'a> CodeGenerator<'a> {
         if let Some(access) = self.resolutions.enum_values_access(id) {
             for (ordinal, variant_name) in access.variants.iter().enumerate() {
                 self.emit_enum_variant_constant(
+                    access.enum_id,
                     &access.enum_name,
                     variant_name,
                     ordinal as u16,
@@ -2239,6 +2245,7 @@ impl<'a> CodeGenerator<'a> {
                     }
                     if let Some(access) = self.resolutions.enum_variant_access(*id) {
                         self.emit_enum_variant_constant(
+                            access.enum_id,
                             &access.enum_name,
                             &access.variant_name,
                             access.ordinal,
@@ -2255,6 +2262,7 @@ impl<'a> CodeGenerator<'a> {
                     && let Some(access) = self.resolutions.enum_variant_access(*id)
                 {
                     self.emit_enum_variant_constant(
+                        access.enum_id,
                         &access.enum_name,
                         &access.variant_name,
                         access.ordinal,
@@ -2807,6 +2815,7 @@ impl<'a> CodeGenerator<'a> {
                 };
                 self.emit_match_subject(hidden_slot, path, *location);
                 let template = self.enum_variant_value(
+                    access.enum_id,
                     &access.enum_name,
                     &access.variant_name,
                     access.ordinal,

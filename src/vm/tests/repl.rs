@@ -614,3 +614,17 @@ fn exit_rolls_back_the_line() {
         vm.interpret_line("f(1)".to_string())
     );
 }
+
+#[test]
+fn enum_variant_equal_across_lines() {
+    let mut vm = VirtualMachine::new();
+    for line in [
+        "enum Color {\n    Red\n    Green\n}",
+        "val c = Color.Green",
+        "print(c == Color.Green)",
+        "print(c == Color.Red)",
+    ] {
+        assert_eq!(InterpretResult::Ok, vm.interpret_line(line.to_string()));
+    }
+    assert_eq!("true\nfalse", vm.get_output());
+}
