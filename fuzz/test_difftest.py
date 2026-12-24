@@ -292,9 +292,66 @@ class DifftestTest(unittest.TestCase):
             self.assertEqual(contents[seed, "program.n"], difftest.render_neon(program))
             self.assertEqual(contents[seed, "program.py"], extra(program))
             self.assertIn(f"seed: {seed}", contents[seed, "result.txt"])
+            for section in contents[seed, "result.txt"].split("== ")[1:]:
+                self.assertRegex(section, r"\nstatus: (0|70)\nerror: .*\nstdout:\n")
             self.assertIn("== python ==", contents[seed, "result.txt"].split("== neon ==")[1])
             self.assertIn("extra\n", contents[seed, "result.txt"].split("== python ==")[1])
             self.assertNotIn("extra", contents[seed, "result.txt"].split("== python ==")[0])
+
+    def check_mismatch(self, neon_source, python_source, neon_report, python_report):
+        with mock.patch.object(difftest, "render_neon", lambda program: neon_source):
+            with mock.patch.object(difftest, "render_python", lambda program: python_source):
+                with mock.patch.object(difftest, "TIMEOUT_SECONDS", 1):
+                    status, out, saved, contents = self.run_main("--seed", "5", "--count", "1")
+        self.assertEqual(status, 1)
+        self.assertIn("MISMATCH seed 5,", out)
+        self.assertIn("0/1 matched", out)
+        self.assertEqual(saved, {"5": ["program.n", "program.py", "result.txt"]})
+        self.assertEqual(contents["5", "program.n"], neon_source)
+        self.assertEqual(contents["5", "program.py"], python_source)
+        report = contents["5", "result.txt"]
+        self.assertIn(f"== neon ==\n{neon_report}", report)
+        self.assertIn(f"== python ==\n{python_report}", report)
+
+    @needs_neon
+    def test_mismatch_on_error_message(self):
+        python = "import sys\nsys.stderr.write('boom\\n')\nsys.exit(70)\n"
+        self.check_mismatch(
+            "print(5 % 0)\n", python, "status: 70\nerror: modulo by zero\nstdout:\n", "status: 70\nerror: boom\nstdout:\n"
+        )
+
+    @needs_neon
+    def test_mismatch_on_exit_status(self):
+        python = "import sys\nsys.stderr.write('modulo by zero\\n')\nsys.exit(1)\n"
+        self.check_mismatch(
+            "print(5 % 0)\n",
+            python,
+            "status: 70\nerror: modulo by zero\nstdout:\n",
+            "status: 1\nerror: modulo by zero\nstdout:\n",
+        )
+
+    @needs_neon
+    def test_mismatch_on_neon_compile_error(self):
+        self.check_mismatch(
+            "print(\n",
+            "pass\n",
+            "status: 65\nerror: error[E0006]: expect expression\nstdout:\n",
+            "status: 0\nerror: \nstdout:\n",
+        )
+
+    @needs_neon
+    def test_mismatch_on_python_traceback(self):
+        self.check_mismatch(
+            "print(1)\n",
+            "print(1)\nraise ValueError('x')\n",
+            "status: 0\nerror: \nstdout:\n1\n",
+            "status: 1\nerror: Traceback (most recent call last):\nstdout:\n1\n",
+        )
+
+    @needs_neon
+    def test_timeout_on_both_sides_is_mismatch(self):
+        report = "status: None\nerror: timed out after 1s\nstdout:\n"
+        self.check_mismatch("while true {\n}\n", "while True:\n    pass\n", report, report)
 
     @needs_neon
     def test_exits_zero_when_all_match(self):

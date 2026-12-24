@@ -363,7 +363,7 @@ def main(argv=None):
     matched = 0
     for seed in range(args.seed, args.seed + args.count):
         neon_source, python_source, neon, python = run_program(seed)
-        if neon == python:
+        if neon == python and neon["status"] is not None:
             matched += 1
             continue
         directory = save_failure(seed, neon_source, python_source, neon, python)
