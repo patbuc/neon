@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798108574826,
+  "lastUpdate": 1798111777569,
   "repoUrl": "https://github.com/patbuc/neon",
   "entries": {
     "Benchmark": [
@@ -61418,6 +61418,530 @@ window.BENCHMARK_DATA = {
           {
             "name": "json neon/python",
             "value": 2.418630336694282,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "patricbucher@icloud.com",
+            "name": "Patric Bucher",
+            "username": "patbuc"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "7fcdda35b8a0f5bfe7a8751facb09349cc745075",
+          "message": "Merge pull request #769 from patbuc/fabrica/760-fast-deep-captures-f8512af3\n\n760: Keep open upvalues ordered by stack slot",
+          "timestamp": "2026-12-24T12:26:58+01:00",
+          "tree_id": "de4b0ebcb078a18607f4ab075a6aec0f260d8560",
+          "url": "https://github.com/patbuc/neon/commit/7fcdda35b8a0f5bfe7a8751facb09349cc745075"
+        },
+        "date": 1798111776444,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "fib neon (ms)",
+            "value": 144.69650380000303,
+            "range": "± 0.45",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "fib python (ms)",
+            "value": 105.34441679999418,
+            "range": "± 1.2",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "fib neon/python",
+            "value": 1.3735564560077476,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "loop_arith neon (ms)",
+            "value": 107.10782759999802,
+            "range": "± 0.932",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "loop_arith python (ms)",
+            "value": 326.3084711999909,
+            "range": "± 1.682",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "loop_arith neon/python",
+            "value": 0.3282410266767264,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "closures neon (ms)",
+            "value": 113.4975590000181,
+            "range": "± 0.36",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "closures python (ms)",
+            "value": 196.43399420000378,
+            "range": "± 6.545",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "closures neon/python",
+            "value": 0.5777898039606014,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "structs neon (ms)",
+            "value": 61.88815520000617,
+            "range": "± 0.875",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "structs python (ms)",
+            "value": 120.70225019999725,
+            "range": "± 4.425",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "structs neon/python",
+            "value": 0.5127340633456358,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "nbody neon (ms)",
+            "value": 72.40119139999024,
+            "range": "± 0.238",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "nbody python (ms)",
+            "value": 60.36597980000806,
+            "range": "± 0.549",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "nbody neon/python",
+            "value": 1.1993707654519106,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "binary_trees neon (ms)",
+            "value": 219.1722028000072,
+            "range": "± 2.339",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "binary_trees python (ms)",
+            "value": 275.3215017999878,
+            "range": "± 1.199",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "binary_trees neon/python",
+            "value": 0.7960591576288464,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "sieve neon (ms)",
+            "value": 204.81336340000098,
+            "range": "± 1.455",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "sieve python (ms)",
+            "value": 263.8764212000069,
+            "range": "± 9.459",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "sieve neon/python",
+            "value": 0.7761715217623074,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "collections neon (ms)",
+            "value": 135.9318319999943,
+            "range": "± 2.077",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "collections python (ms)",
+            "value": 149.455183200007,
+            "range": "± 1.53",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "collections neon/python",
+            "value": 0.9095156761347298,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "callbacks neon (ms)",
+            "value": 182.1907947999989,
+            "range": "± 0.749",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "callbacks python (ms)",
+            "value": 186.24206720000984,
+            "range": "± 0.725",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "callbacks neon/python",
+            "value": 0.9782472753824184,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "strings neon (ms)",
+            "value": 127.10212079998655,
+            "range": "± 0.874",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "strings python (ms)",
+            "value": 154.04347480000524,
+            "range": "± 2.228",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "strings neon/python",
+            "value": 0.8251055162511968,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "towers neon (ms)",
+            "value": 400.18324740000253,
+            "range": "± 3.843",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "towers python (ms)",
+            "value": 135.82479400000693,
+            "range": "± 0.521",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "towers neon/python",
+            "value": 2.946319560771667,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "queens neon (ms)",
+            "value": 382.6661532000003,
+            "range": "± 1.468",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "queens python (ms)",
+            "value": 144.08557240000164,
+            "range": "± 0.935",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "queens neon/python",
+            "value": 2.6558256099206496,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "permute neon (ms)",
+            "value": 402.9977098000131,
+            "range": "± 6.955",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "permute python (ms)",
+            "value": 176.57305819999465,
+            "range": "± 0.88",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "permute neon/python",
+            "value": 2.2823284248923166,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "storage neon (ms)",
+            "value": 402.28804500000024,
+            "range": "± 2.174",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "storage python (ms)",
+            "value": 360.33069940001496,
+            "range": "± 0.501",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "storage neon/python",
+            "value": 1.1164412182193975,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "bounce neon (ms)",
+            "value": 354.046944799984,
+            "range": "± 2.407",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "bounce python (ms)",
+            "value": 264.81629200000043,
+            "range": "± 0.472",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "bounce neon/python",
+            "value": 1.3369530330859833,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "list neon (ms)",
+            "value": 400.9238218000064,
+            "range": "± 0.903",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "list python (ms)",
+            "value": 113.2691148000049,
+            "range": "± 3.715",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "list neon/python",
+            "value": 3.5395687739583983,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "richards neon (ms)",
+            "value": 427.90535200000477,
+            "range": "± 1.289",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "richards python (ms)",
+            "value": 192.45072919999302,
+            "range": "± 0.349",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "richards neon/python",
+            "value": 2.22345404342599,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "deltablue neon (ms)",
+            "value": 409.7931312000128,
+            "range": "± 15.806",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "deltablue python (ms)",
+            "value": 176.92828780001264,
+            "range": "± 0.936",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "deltablue neon/python",
+            "value": 2.316153828737744,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "havlak neon (ms)",
+            "value": 208.43926120001015,
+            "range": "± 1.025",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "havlak python (ms)",
+            "value": 108.27585499999941,
+            "range": "± 0.358",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "havlak neon/python",
+            "value": 1.9250761049174931,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "mandelbrot neon (ms)",
+            "value": 566.5818925999929,
+            "range": "± 1.77",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "mandelbrot python (ms)",
+            "value": 653.7301212000102,
+            "range": "± 5.457",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "mandelbrot neon/python",
+            "value": 0.866690816632336,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "bfs neon (ms)",
+            "value": 335.70811460000414,
+            "range": "± 1.76",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "bfs python (ms)",
+            "value": 286.7175216000078,
+            "range": "± 1.102",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "bfs neon/python",
+            "value": 1.1708671054583886,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "string_index neon (ms)",
+            "value": 211.43627720000495,
+            "range": "± 4.175",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "string_index python (ms)",
+            "value": 283.0212125999992,
+            "range": "± 3.526",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "string_index neon/python",
+            "value": 0.747068657001456,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "grid_keys neon (ms)",
+            "value": 374.50288960001217,
+            "range": "± 7.274",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "grid_keys python (ms)",
+            "value": 339.5379317999982,
+            "range": "± 3.746",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "grid_keys neon/python",
+            "value": 1.1029780608447888,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "cd neon (ms)",
+            "value": 964.1046274000132,
+            "range": "± 2.657",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "cd python (ms)",
+            "value": 604.3909231999805,
+            "range": "± 2.972",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "cd neon/python",
+            "value": 1.5951672839418385,
+            "unit": "ratio",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "json neon (ms)",
+            "value": 364.39322500000344,
+            "range": "± 1.007",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "json python (ms)",
+            "value": 147.9718612000056,
+            "range": "± 0.823",
+            "unit": "ms",
+            "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
+          },
+          {
+            "name": "json neon/python",
+            "value": 2.4625845890217786,
             "unit": "ratio",
             "extra": "CPU: Intel(R) Xeon(R) 6975P-C"
           }
