@@ -1,4 +1,5 @@
 use super::helpers::run;
+use crate::common::errors::{CompilationErrorKind, CompilationResult};
 use crate::compiler::ast::{BinaryOp, Expr, InterpolationPart, Stmt, UnaryOp};
 use crate::compiler::parser::Parser;
 use std::collections::HashSet;
@@ -3652,4 +3653,27 @@ fn test_parse_and_drop_long_call_chain() {
         current = callee;
     }
     assert_eq!(links, 100_000);
+}
+
+/// Runs on an 8 MB stack because a 2 MB test thread overflows at this depth on an aarch64 debug build.
+fn parse_nested_parens(depth: usize) -> CompilationResult<Vec<Stmt>> {
+    let source = format!("print({}1{})\n", "(".repeat(depth), ")".repeat(depth));
+    std::thread::Builder::new()
+        .stack_size(8 * 1024 * 1024)
+        .spawn(move || Parser::new(&source).parse())
+        .unwrap()
+        .join()
+        .unwrap()
+}
+
+#[test]
+fn test_parses_deepest_paren_nesting_allowed() {
+    let result = parse_nested_parens(597);
+    assert!(result.is_ok(), "{:?}", result.unwrap_err());
+}
+
+#[test]
+fn test_reports_nesting_too_deep_one_paren_over() {
+    let errors = parse_nested_parens(598).unwrap_err();
+    assert_eq!(errors[0].kind, CompilationErrorKind::NestingTooDeep);
 }
