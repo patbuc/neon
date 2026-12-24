@@ -75,14 +75,7 @@ def neon_rem(a, b):
 
 
 def n_pow(a, b):
-    if _ints(a, b) and b >= 0:
-        return _checked(a**b, "**")
-    try:
-        return float(a) ** b
-    except ZeroDivisionError:
-        return math.inf
-    except OverflowError:
-        return math.inf
+    return _checked(a**b, "**")
 
 
 def n_div(a, b):

@@ -3,6 +3,7 @@
 import json
 import os
 import random
+from typing import NamedTuple
 
 FUZZ_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -13,7 +14,13 @@ KEYS = ["a", "b", "c"]
 CMPS = ["<", "<=", ">", ">=", "==", "!="]
 MAX_DEPTH = 3
 
-# A scope entry is (name, kind, mutable, size); size is an array's length.
+
+
+class Entry(NamedTuple):
+    name: str
+    kind: str
+    mutable: bool
+    size: int  # an array's length
 
 
 class Generator:
@@ -26,8 +33,8 @@ class Generator:
         self.counter += 1
         return f"{prefix}{self.counter}"
 
-    def names(self, kind, mutable=False):
-        return [e for e in self.scope if e[1] == kind and (e[2] or not mutable)]
+    def names(self, kind):
+        return [e for e in self.scope if e.kind == kind]
 
     def program(self):
         return self.block(self.rng.randint(4, 10), 0)
@@ -43,26 +50,26 @@ class Generator:
         choice = r.choice(["decl", "decl", "print", "print", "assign", "array", "map", "set", "if", "for"])
         if nesting >= 2 and choice in ("if", "for"):
             choice = "print"
-        mutables = [e for e in self.scope if e[2] and e[1] in ("int", "float", "str")]
+        mutables = [e for e in self.scope if e.mutable]
         arrays, maps = self.names("array"), self.names("map")
         if choice == "assign" and mutables:
-            name, kind, _, _ = r.choice(mutables)
-            return ("assign", name, self.expr(kind, MAX_DEPTH))
+            e = r.choice(mutables)
+            return ("assign", e.name, self.expr(e.kind, MAX_DEPTH))
         if choice == "set" and arrays:
-            name, _, _, size = r.choice(arrays)
-            return ("aset", name, self.index(size), self.expr("int", 2))
+            e = r.choice(arrays)
+            return ("aset", e.name, self.index(e.size), self.expr("int", 2))
         if choice == "set" and maps:
-            return ("mset", r.choice(maps)[0], r.choice(KEYS), self.expr("int", 2))
+            return ("mset", r.choice(maps).name, r.choice(KEYS), self.expr("int", 2))
         if choice == "array":
             size = r.randint(1, 4)
             name = self.name("a")
             elems = [self.expr("int", 1) for _ in range(size)]
-            self.scope.append((name, "array", False, size))
+            self.scope.append(Entry(name, "array", False, size))
             return ("decl", "val", name, ("array", elems))
         if choice == "map":
             name = self.name("m")
             pairs = [(k, self.expr("int", 1)) for k in r.sample(KEYS, r.randint(1, 3))]
-            self.scope.append((name, "map", False, 0))
+            self.scope.append(Entry(name, "map", False, 0))
             return ("decl", "val", name, ("map", pairs))
         if choice == "if":
             cond = self.expr("bool", MAX_DEPTH)
@@ -74,7 +81,7 @@ class Generator:
             hi = r.randint(lo, lo + 4)
             var = self.name("i")
             mark = len(self.scope)
-            self.scope.append((var, "int", False, 0))
+            self.scope.append(Entry(var, "int", False, 0))
             body = self.block(r.randint(1, 3), nesting + 1)
             del self.scope[mark:]
             return ("for", var, lo, hi, r.random() < 0.5, body)
@@ -84,7 +91,7 @@ class Generator:
         mutable = r.random() < 0.5 and kind != "bool"
         value = self.expr(kind, MAX_DEPTH)
         name = self.name("v")
-        self.scope.append((name, kind, mutable, 0))
+        self.scope.append(Entry(name, kind, mutable, 0))
         return ("decl", "var" if mutable else "val", name, value)
 
     def index(self, size):
@@ -97,11 +104,11 @@ class Generator:
         arrays, maps = self.names("array"), self.names("map")
         pick = r.random()
         if arrays and pick < 0.15:
-            return ("var", r.choice(arrays)[0])
+            return ("var", r.choice(arrays).name)
         if maps and pick < 0.3:
-            return ("var", r.choice(maps)[0])
+            return ("var", r.choice(maps).name)
         if maps and pick < 0.4:
-            return ("mget", r.choice(maps)[0], r.choice(KEYS + ["z"]))
+            return ("mget", r.choice(maps).name, r.choice(KEYS + ["z"]))
         return self.expr(r.choice(["int", "float", "str", "bool"]), MAX_DEPTH)
 
     def expr(self, kind, depth):
@@ -142,11 +149,11 @@ class Generator:
         r = self.rng
         names = self.names(kind)
         if names and r.random() < 0.5:
-            return ("var", r.choice(names)[0])
+            return ("var", r.choice(names).name)
         arrays = self.names("array")
         if kind == "int" and arrays and r.random() < 0.3:
-            name, _, _, size = r.choice(arrays)
-            return ("idx", name, self.index(size))
+            e = r.choice(arrays)
+            return ("idx", e.name, self.index(e.size))
         if kind == "int":
             return ("int", r.choice(INTS))
         if kind == "float":
@@ -159,13 +166,13 @@ def generate(seed):
 
 
 def render_neon(program):
-    return "\n".join(_stmts(program, 0, _neon_expr, _neon_stmt)) + "\n"
+    return "\n".join(_stmts(program, 0, _neon_stmt)) + "\n"
 
 
 def render_python(program):
     with open(os.path.join(FUZZ_DIR, "prelude.py")) as f:
         prelude = f.read()
-    body = _stmts(program, 1, _py_expr, _py_stmt)
+    body = _stmts(program, 1, _py_stmt)
     return (
         prelude
         + "\n\ntry:\n"
@@ -174,10 +181,10 @@ def render_python(program):
     )
 
 
-def _stmts(stmts, indent, expr, stmt):
+def _stmts(stmts, indent, stmt):
     lines = []
     for s in stmts:
-        lines += ["    " * indent + line for line in stmt(s, expr, lambda b: _stmts(b, 1, expr, stmt))]
+        lines += ["    " * indent + line for line in stmt(s, lambda b: _stmts(b, 1, stmt))]
     return lines
 
 
@@ -251,20 +258,20 @@ def _py_expr(e):
     raise ValueError(e)
 
 
-def _neon_stmt(s, expr, block):
+def _neon_stmt(s, block):
     match s:
         case ("decl", kw, name, e):
-            return [f"{kw} {name} = {expr(e)}"]
+            return [f"{kw} {name} = {_neon_expr(e)}"]
         case ("assign", name, e):
-            return [f"{name} = {expr(e)}"]
+            return [f"{name} = {_neon_expr(e)}"]
         case ("aset", name, i, e):
-            return [f"{name}[{expr(('int', i))}] = {expr(e)}"]
+            return [f"{name}[{_neon_expr(('int', i))}] = {_neon_expr(e)}"]
         case ("mset", name, key, e):
-            return [f"{name}[{json.dumps(key)}] = {expr(e)}"]
+            return [f"{name}[{json.dumps(key)}] = {_neon_expr(e)}"]
         case ("print", e):
-            return [f"print({expr(e)})"]
+            return [f"print({_neon_expr(e)})"]
         case ("if", cond, then, other):
-            lines = [f"if {expr(cond)} {{"] + block(then)
+            lines = [f"if {_neon_expr(cond)} {{"] + block(then)
             if other:
                 lines += ["} else {"] + block(other)
             return lines + ["}"]
@@ -273,21 +280,21 @@ def _neon_stmt(s, expr, block):
     raise ValueError(s)
 
 
-def _py_stmt(s, expr, block):
+def _py_stmt(s, block):
     match s:
         case ("decl", _, name, e) | ("assign", name, e):
-            return [f"{name} = {expr(e)}"]
+            return [f"{name} = {_py_expr(e)}"]
         case ("aset", name, i, e):
-            return [f"n_set({name}, {i}, {expr(e)})"]
+            return [f"n_set({name}, {i}, {_py_expr(e)})"]
         case ("mset", name, key, e):
-            return [f"{name}[{json.dumps(key)}] = {expr(e)}"]
+            return [f"{name}[{json.dumps(key)}] = {_py_expr(e)}"]
         case ("print", e):
-            return [f"print(neon_str({expr(e)}))"]
+            return [f"print(neon_str({_py_expr(e)}))"]
         case ("if", cond, then, other):
-            lines = [f"if {expr(cond)}:"] + block(then)
+            lines = [f"if {_py_expr(cond)}:"] + block(then)
             if other:
                 lines += ["else:"] + block(other)
             return lines
         case ("for", var, lo, hi, inclusive, body):
-            return [f"for {var} in range({lo}, {hi + inclusive}):"] + block(body)
+            return [f"for {var} in range({lo}, {hi + 1 if inclusive else hi}):"] + block(body)
     raise ValueError(s)
