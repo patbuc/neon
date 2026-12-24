@@ -11,6 +11,9 @@
 // true
 // Color.Red
 // Shape.Circle(1)
+// true
+// false
+// true
 
 use "a"
 use "b"
@@ -36,8 +39,17 @@ fn describe(v) {
     }
 }
 
-print(describe(b.Shape.Square(5)))
+print(describe(b.Shape.Circle(5)))
 print(describe(a.Shape.Circle(3)))
 print(c.red == a.Color.Red)
 print(a.Color.Red)
 print(b.Shape.Circle(1))
+print(a.Color.values()[1] == a.Color.Green)
+print(a.Color.values()[1] == b.Color.Green)
+
+enum Local {
+    One
+    Two
+}
+
+print(Local.values()[0] == Local.One)

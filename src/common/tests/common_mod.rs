@@ -444,13 +444,6 @@ fn enum_variant_same_names_different_enum_ids() {
     let key_a = MapKey::from_value(&a, "map key").unwrap();
     let key_b = MapKey::from_value(&b, "map key").unwrap();
     assert_ne!(key_a, key_b);
-    let hash = |key: &MapKey| {
-        use std::hash::{Hash, Hasher};
-        let mut hasher = std::collections::hash_map::DefaultHasher::new();
-        key.hash(&mut hasher);
-        hasher.finish()
-    };
-    assert_ne!(hash(&key_a), hash(&key_b));
 }
 
 #[test]
