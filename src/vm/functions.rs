@@ -471,9 +471,7 @@ impl VirtualMachine {
             };
             if let Some((_native_index, native)) = native {
                 #[cfg(feature = "opcode-stats")]
-                {
-                    self.native_call_counts[_native_index] += 1;
-                }
+                self.count_native_call(_native_index);
                 if let (NativeCallable::ResumeGenerator, Value::Generator(generator)) =
                     (native, receiver)
                 {
@@ -699,6 +697,11 @@ impl VirtualMachine {
         }
     }
 
+    #[cfg(feature = "opcode-stats")]
+    fn count_native_call(&mut self, native_index: usize) {
+        self.native_call_counts[native_index] += 1;
+    }
+
     fn call_native_function(
         &mut self,
         arg_count: usize,
@@ -709,9 +712,7 @@ impl VirtualMachine {
             .map_err(NativeCallError::Message)?;
 
         #[cfg(feature = "opcode-stats")]
-        {
-            self.native_call_counts[callable.method_index as usize] += 1;
-        }
+        self.count_native_call(callable.method_index as usize);
 
         let stack_len = self.stack.len();
         let args_start = stack_len - arg_count;
