@@ -1621,9 +1621,10 @@ impl<'a> CodeGenerator<'a> {
         }
     }
 
+    /// Emits `right` and `operator` for the left operand already on top of
+    /// the stack.
     fn generate_binary_expr(
         &mut self,
-        left: &Expr,
         operator: &BinaryOp,
         right: &Expr,
         location: SourceLocation,
@@ -1632,8 +1633,7 @@ impl<'a> CodeGenerator<'a> {
         match operator {
             BinaryOp::And => {
                 // For `a && b`:
-                // 1. Evaluate left operand
-                self.generate_expr(left);
+                // 1. Left operand is already on the stack
                 // 2. If false, skip right operand and result is false
                 let end_jump = self.emit_jump(OpCode::JumpIfFalse, location);
                 // 3. Left was true, pop it and evaluate right
@@ -1644,8 +1644,7 @@ impl<'a> CodeGenerator<'a> {
             }
             BinaryOp::Or => {
                 // For `a || b`:
-                // 1. Evaluate left operand
-                self.generate_expr(left);
+                // 1. Left operand is already on the stack
                 // 2. If false, jump to evaluate right operand
                 let else_jump = self.emit_jump(OpCode::JumpIfFalse, location);
                 // 3. Left was true, jump to end with true result
@@ -1660,8 +1659,7 @@ impl<'a> CodeGenerator<'a> {
             }
             BinaryOp::NilCoalesce => {
                 // For `a ?? b`:
-                // 1. Evaluate left operand
-                self.generate_expr(left);
+                // 1. Left operand is already on the stack
                 // 2. If not nil, jump to end with left result
                 let end_jump = self.emit_jump(OpCode::JumpIfNotNil, location);
                 // 3. Left was nil, pop it and evaluate right
@@ -1670,10 +1668,7 @@ impl<'a> CodeGenerator<'a> {
                 // 4. Patch end jump (left was not nil, skip right evaluation)
                 self.patch_jump(end_jump);
             }
-            _ => {
-                self.generate_expr(left);
-                self.generate_binary_op_tail(operator, right, location);
-            }
+            _ => self.generate_binary_op_tail(operator, right, location),
         }
     }
 
@@ -2133,7 +2128,8 @@ impl<'a> CodeGenerator<'a> {
                 right,
                 location,
             } => {
-                self.generate_binary_expr(left, operator, right, *location);
+                self.generate_expr(left);
+                self.generate_binary_expr(operator, right, *location);
             }
             Expr::Unary {
                 operator,
