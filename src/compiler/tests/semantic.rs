@@ -2276,12 +2276,17 @@ fn string_method_on_or_default() {
 
 #[test]
 fn array_method_on_parenthesized_or() {
-    assert!(compile("print((nil || [1, 2]).len())").is_ok());
+    assert!(compile("print((nil || [1, 2]).size())").is_ok());
 }
 
 #[test]
 fn string_method_on_and_result() {
     assert!(compile("val s = true && \"yes\"\nprint(s.toUpperCase())").is_ok());
+}
+
+#[test]
+fn or_keeps_left_operand_type() {
+    assert!(compile("val s = \"guest\" || 0\nprint(s.toUpperCase())").is_ok());
 }
 
 #[test]
