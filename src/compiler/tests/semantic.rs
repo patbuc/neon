@@ -1,4 +1,4 @@
-use super::helpers::compile_errors;
+use super::helpers::{compile, compile_errors};
 use crate::common::errors::CompilationErrorKind;
 use crate::compiler::parser::Parser;
 use crate::compiler::semantic::SemanticAnalyzer;
@@ -2267,4 +2267,46 @@ fn test_match_underscore_rest_alternatives_compile() {
 fn test_match_arm_after_guarded_binding_is_reachable() {
     let program = "val x = 1\nval y = match x {\n    n if n > 5 -> 1\n    _ -> 0\n}\n";
     assert_eq!(match_errors(program), Vec::<String>::new());
+}
+
+#[test]
+fn string_method_on_or_default() {
+    assert!(compile("val name = nil || \"guest\"\nprint(name.toUpperCase())").is_ok());
+}
+
+#[test]
+fn array_method_on_parenthesized_or() {
+    assert!(compile("print((nil || [1, 2]).size())").is_ok());
+}
+
+#[test]
+fn string_method_on_and_result() {
+    assert!(compile("val s = true && \"yes\"\nprint(s.toUpperCase())").is_ok());
+}
+
+#[test]
+fn or_keeps_left_operand_type() {
+    assert!(compile("val s = \"guest\" || 0\nprint(s.toUpperCase())").is_ok());
+}
+
+#[test]
+fn unknown_method_on_comparison() {
+    let errors = compile_errors("val b = (1 < 2).frobnicate()");
+    assert_eq!(errors.len(), 1, "errors: {:#?}", errors);
+    assert_eq!(
+        errors[0].message,
+        "Type 'Boolean' has no method named 'frobnicate'"
+    );
+    assert_eq!(errors[0].kind, CompilationErrorKind::UnknownMethod);
+}
+
+#[test]
+fn unknown_method_on_not() {
+    let errors = compile_errors("val b = (!true).wibble()");
+    assert_eq!(errors.len(), 1, "errors: {:#?}", errors);
+    assert_eq!(
+        errors[0].message,
+        "Type 'Boolean' has no method named 'wibble'"
+    );
+    assert_eq!(errors[0].kind, CompilationErrorKind::UnknownMethod);
 }
