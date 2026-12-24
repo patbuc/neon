@@ -753,13 +753,7 @@ impl<'a> Printer<'a> {
         match expr {
             Expr::Call {
                 callee, arguments, ..
-            } => {
-                let is_trailing_block = matches!(
-                    arguments.last(),
-                    Some(Expr::Function { location, .. }) if self.map.is_block_lambda(location)
-                );
-                is_trailing_block || self.has_top_level_trailing_block(callee)
-            }
+            } => self.has_trailing_block(arguments) || self.has_top_level_trailing_block(callee),
             Expr::GetField { object, .. } | Expr::SetField { object, .. } => {
                 self.has_top_level_trailing_block(object)
             }
@@ -786,6 +780,13 @@ impl<'a> Printer<'a> {
             }
             _ => false,
         }
+    }
+
+    fn has_trailing_block(&self, arguments: &[Expr]) -> bool {
+        matches!(
+            arguments.last(),
+            Some(Expr::Function { location, .. }) if self.map.is_block_lambda(location)
+        )
     }
 
     fn print_call_arguments(
