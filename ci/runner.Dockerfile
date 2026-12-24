@@ -2,6 +2,7 @@
 ARG FABRICA_BASE
 FROM ${FABRICA_BASE}
 
+ARG NIGHTLY=nightly-2026-12-22
 ARG CARGO_FUZZ_VERSION=0.13.2
 
 USER root
@@ -13,9 +14,9 @@ RUN set -eu; \
 USER runner
 # ~/.cargo/registry links into the job's cache volume, which a build doesn't mount.
 RUN set -eu; \
-    rustup toolchain install nightly --profile minimal; \
+    rustup toolchain install "${NIGHTLY}" --profile minimal; \
     cargo_home="$(mktemp -d)"; \
     CARGO_HOME="$cargo_home" cargo install cargo-fuzz --version "${CARGO_FUZZ_VERSION}" --locked --root "$HOME/.cargo"; \
     rm -rf "$cargo_home"; \
-    cargo +nightly fuzz --version; \
+    cargo "+${NIGHTLY}" fuzz --version; \
     c++ --version
