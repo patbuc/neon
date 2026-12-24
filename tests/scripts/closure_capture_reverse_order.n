@@ -1,0 +1,67 @@
+// Expected:
+// 3
+// 2
+// 1
+// 2
+// 1
+// 3
+// 5
+// 2
+
+fn run() {
+    val a = 1
+    val b = 2
+    val c = 3
+    val gc = fn() {
+        c
+    }
+    val gb = fn() {
+        b
+    }
+    val ga = fn() {
+        a
+    }
+    print(gc())
+    print(gb())
+    print(ga())
+}
+
+fn block_exit() {
+    val a = 1
+    var fs = []
+    {
+        val b = 2
+        fs.push(fn() {
+            b
+        })
+        fs.push(fn() {
+            a
+        })
+    }
+    val c = 3
+    for f in fs {
+        print(f())
+    }
+    print(c)
+}
+
+fn close_boundary() {
+    var fs = []
+    var a = 1
+    fs.push(fn() {
+        a
+    })
+    {
+        val b = 2
+        fs.push(fn() {
+            b
+        })
+    }
+    a = 5
+    print(fs[0]())
+    print(fs[1]())
+}
+
+run()
+block_exit()
+close_boundary()

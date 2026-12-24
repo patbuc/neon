@@ -1,0 +1,12 @@
+// Expected:
+// 200010000
+
+fn walk(n) {
+    var total = n
+    if n > 0 {
+        [n - 1].forEach { total += walk(it) }
+    }
+    return total
+}
+
+print(walk(20000))

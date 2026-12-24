@@ -130,6 +130,14 @@ enum MethodDispatch {
     Found(Rc<ObjClosure>, usize, bool),
 }
 
+/// The stack slot of a cell on `open_upvalues`.
+fn open_index(upvalue: &Rc<RefCell<Upvalue>>) -> usize {
+    match *upvalue.borrow() {
+        Upvalue::Open(index) => index,
+        Upvalue::Closed(_) => unreachable!("open_upvalues holds only open upvalues"),
+    }
+}
+
 impl VirtualMachine {
     #[inline(always)]
     pub(in crate::vm) fn op_to_string(&mut self) {
@@ -1992,15 +2000,16 @@ impl VirtualMachine {
     /// open for that exact slot so two closures capturing the same local
     /// share writes to it.
     fn capture_upvalue(&mut self, stack_index: usize) -> Rc<RefCell<Upvalue>> {
-        for existing in &self.open_upvalues {
-            if let Upvalue::Open(index) = *existing.borrow()
-                && index == stack_index
-            {
-                return Rc::clone(existing);
-            }
+        let position = self
+            .open_upvalues
+            .partition_point(|upvalue| open_index(upvalue) < stack_index);
+        if let Some(existing) = self.open_upvalues.get(position)
+            && open_index(existing) == stack_index
+        {
+            return Rc::clone(existing);
         }
         let upvalue = Rc::new(RefCell::new(Upvalue::Open(stack_index)));
-        self.open_upvalues.push(Rc::clone(&upvalue));
+        self.open_upvalues.insert(position, Rc::clone(&upvalue));
         upvalue
     }
 
@@ -2022,19 +2031,14 @@ impl VirtualMachine {
         stack_index: usize,
         mut closed: impl FnMut(usize, &Rc<RefCell<Upvalue>>),
     ) {
-        let stack = &self.stack;
-        self.open_upvalues.retain(|upvalue| {
-            let index = match *upvalue.borrow() {
-                Upvalue::Open(index) => index,
-                Upvalue::Closed(_) => return false,
-            };
-            if index < stack_index {
-                return true;
-            }
-            *upvalue.borrow_mut() = Upvalue::Closed(stack[index].clone());
-            closed(index, upvalue);
-            false
-        });
+        let first = self
+            .open_upvalues
+            .partition_point(|upvalue| open_index(upvalue) < stack_index);
+        for upvalue in self.open_upvalues.drain(first..) {
+            let index = open_index(&upvalue);
+            *upvalue.borrow_mut() = Upvalue::Closed(self.stack[index].clone());
+            closed(index, &upvalue);
+        }
     }
 
     /// Returns a local-slot operand with its absolute stack index.

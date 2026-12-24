@@ -1,0 +1,76 @@
+// Expected:
+// 1
+// 11
+// 21
+// 2
+// 100
+// 7
+// 101
+// 2
+
+fn gen() {
+    var n = 1
+    val bump = fn() {
+        n += 10
+    }
+    yield n
+    bump()
+    yield n
+    bump()
+    n -= 10
+    yield n + 10
+    yield 2
+}
+
+fn step(g, depth) {
+    if depth == 0 {
+        return g.next()
+    }
+    val r = step(g, depth - 1)
+    return r
+}
+
+val g = gen()
+print(step(g, 0))
+print(step(g, 3))
+print(step(g, 7))
+print(step(g, 1))
+
+fn drive() {
+    var k = 100
+    val read_k = fn() {
+        k
+    }
+    val h = gen()
+    h.next()
+    h.next()
+    h.next()
+    print(read_k())
+    k = 7
+    print(read_k())
+}
+
+drive()
+
+fn two() {
+    var a = 1
+    var b = 2
+    val get_a = fn() {
+        a
+    }
+    val get_b = fn() {
+        b
+    }
+    yield [get_a, get_b]
+    val add_a = fn() {
+        a += 100
+    }
+    yield add_a
+}
+
+val t = two()
+val getters = t.next()
+val add_a = t.next()
+add_a()
+print(getters[0]())
+print(getters[1]())

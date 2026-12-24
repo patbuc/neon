@@ -1,0 +1,16 @@
+// Expected:
+// 5000050000
+
+fn f(n) {
+    val x = n
+    val g = fn() {
+        x
+    }
+    if n == 0 {
+        return 0
+    }
+    val r = f(n - 1)
+    return r + g()
+}
+
+print(f(100000))
