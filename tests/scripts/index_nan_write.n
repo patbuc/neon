@@ -1,0 +1,11 @@
+// Expected:
+// Array index must be an integer, got NaN.
+// [10, 20, 30]
+
+val a = [10, 20, 30]
+try {
+    a[0 / 0] = 1
+} catch (e) {
+    print(e.message)
+}
+print(a)

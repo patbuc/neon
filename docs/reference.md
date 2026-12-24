@@ -1412,6 +1412,8 @@ print(d.popFront())   // 0
 - `.contains(substring)` - Whether `substring` occurs anywhere in the string
 - `.chars()` - Array of the string's characters, each a one-character string
 
+An index into a string, array or range must be a whole number: a float such as `2.0` is accepted, but a fractional index or NaN is a runtime error (`Array index must be an integer, got 1.9.`). `/` always gives a float, so use `math.div(n, 2)` to halve an index.
+
 Strings are indexable by character: `s[i]` returns the character at index `i` as a one-character
 string, and a negative index counts from the end (`s[-1]` is the last character). An index outside
 the string's bounds is a runtime error. Strings are immutable, so index assignment (`s[i] = v`) is
@@ -1432,6 +1434,8 @@ for ch in "abc" {
 ```
 
 ### Array Methods
+
+An array index must be a whole number (see String Methods).
 
 - `.push(value)` - Add element to end
 - `.pop()` - Remove and return the last element (`nil` if empty)
@@ -1549,6 +1553,8 @@ positive result puts `b` first, and `0` keeps their existing order (the sort is
 stable). The comparator must return a number.
 
 ### Range Methods
+
+A range index must be a whole number (see String Methods).
 
 - `.size()` - Number of integers the range covers, computed from its bounds
 - `.isEmpty()` - Whether the range covers no integers

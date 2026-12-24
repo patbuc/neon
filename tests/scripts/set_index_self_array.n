@@ -1,0 +1,7 @@
+// Expected:
+// before
+// Expected runtime error: Array index must be a number, got [1, 2].
+
+val a = [1, 2]
+print("before")
+a[a] = 3
