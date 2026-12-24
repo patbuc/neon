@@ -1,0 +1,7 @@
+// Expected:
+// start
+// Expected runtime error: Array index must be an integer, got 0.5.
+
+print("start")
+val a = [10, 20, 30]
+a[0.5] += 1

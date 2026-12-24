@@ -216,6 +216,9 @@ file.n`; the same hook runs it after the compile check and blocks on an unformat
   (nested arrays are fine); a cyclic array, or any other type (`nil`, maps, sets,
   functions, files, ranges, priority queues), is a runtime error.
 - Missing map keys give `nil` (`m["k"]`, `m.get("k")`), not an error.
+- An array, string or range index must be a whole number: `a[2.0]` is fine, `a[1.9]` and `a[0 / 0]`
+  are runtime errors. `/` always gives a float, so halve with `math.div(n, 2)`, not `a[n / 2]` (an
+  odd `n` fails).
 - Negative indices work on arrays, ranges, and strings (`a[-1]`, `s[-1]` the last character, counting
   from the end). Strings are indexed by character: `s[0]` is the first character, both as one-character
   strings; an out-of-range index is a runtime error. Strings are immutable, so `s[0] = "x"` is a runtime

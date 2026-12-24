@@ -1,0 +1,12 @@
+// Expected:
+// one
+// one and a half
+// 1
+
+val m = {}
+m[1] = "one"
+m[1.5] = "one and a half"
+m[2] = 1
+print(m[1])
+print(m[1.5])
+print(m[2.0])

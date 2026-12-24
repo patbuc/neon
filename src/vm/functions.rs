@@ -34,7 +34,13 @@ pub(in crate::vm) type OpResult = std::result::Result<(), RuntimeError>;
 /// `len`, and bounds-checks it.
 fn normalize_index(index_value: Value, len: i64, type_name: &str) -> Result<usize, String> {
     let index = match index_value {
-        Value::Number(n) => n as i64,
+        Value::Number(n) if n.fract() == 0.0 => n as i64,
+        Value::Number(_) => {
+            return Err(format!(
+                "{} index must be an integer, got {}.",
+                type_name, index_value
+            ));
+        }
         Value::Int(i) => i,
         _ => {
             return Err(format!(

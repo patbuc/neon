@@ -1,0 +1,6 @@
+// Expected:
+// start
+// Expected runtime error: Range index must be an integer, got 1.5.
+
+print("start")
+print((1..5)[1.5])
