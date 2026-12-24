@@ -9,7 +9,6 @@ import unittest
 from unittest import mock
 
 FUZZ_DIR = os.path.dirname(os.path.abspath(__file__))
-NEON_BIN = os.path.join(os.path.dirname(FUZZ_DIR), "target", "release", "neon")
 
 
 def load(name):
@@ -26,8 +25,8 @@ prelude = load("prelude")
 def needs_neon(test):
     @functools.wraps(test)
     def wrapper(self):
-        if not os.path.exists(NEON_BIN):
-            self.fail(f"{NEON_BIN} missing; run cargo build --release")
+        if not os.path.exists(difftest.NEON_BIN):
+            self.fail(f"{difftest.NEON_BIN} missing; run cargo build --release")
         test(self)
 
     return wrapper
@@ -37,7 +36,7 @@ def run_neon(source, *flags):
     with tempfile.NamedTemporaryFile("w", suffix=".n", delete=False) as f:
         f.write(source)
     try:
-        return subprocess.run([NEON_BIN, *flags, f.name], capture_output=True, text=True)
+        return subprocess.run([difftest.NEON_BIN, *flags, f.name], capture_output=True, text=True)
     finally:
         os.unlink(f.name)
 

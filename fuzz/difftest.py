@@ -1,4 +1,4 @@
-"""Generate a random program tree from a seed and render it as Neon and as Python."""
+"""Generate random programs, run each as Neon and as Python, compare them and save mismatches."""
 
 import argparse
 import json
