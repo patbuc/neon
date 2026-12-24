@@ -7,7 +7,9 @@ from typing import NamedTuple
 
 FUZZ_DIR = os.path.dirname(os.path.abspath(__file__))
 
-INTS = [0, 1, 2, 3, 7, 10, -1, -5, 100, 4611686018427387904, 9223372036854775807]
+SMALL_INTS = [1, 2, 3, 7, 10, -1, -5, 100]
+EDGE_INTS = [0, 4611686018427387904, 9223372036854775807]
+EDGE_RATE = 0.04
 FLOATS = ["0.0", "0.5", "1.5", "2.0", "0.1", "0.2", "100.25", "1e20", "1.5e-7"]
 WORDS = ["a", "bc", "hello", "x y", ""]
 KEYS = ["a", "b", "c"]
@@ -136,6 +138,9 @@ class Generator:
         r = self.rng
         if depth <= 0 or r.random() < 0.5:
             if r.random() < 0.2:
+                names = self.names("bool")
+                if names and r.random() < 0.5:
+                    return ("var", r.choice(names).name)
                 return ("bool", r.random() < 0.5)
             if r.random() < 0.2:
                 return ("cmp", r.choice(["==", "!="]), self.expr("str", 1), self.expr("str", 1))
@@ -155,7 +160,7 @@ class Generator:
             e = r.choice(arrays)
             return ("idx", e.name, self.index(e.size))
         if kind == "int":
-            return ("int", r.choice(INTS))
+            return ("int", r.choice(EDGE_INTS if r.random() < EDGE_RATE else SMALL_INTS))
         if kind == "float":
             return ("float", r.choice(FLOATS))
         return ("str", r.choice(WORDS))

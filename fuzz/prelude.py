@@ -11,6 +11,13 @@ class NeonError(Exception):
     pass
 
 
+class NeonSet:
+    """Python's set has no insertion order, which Neon prints."""
+
+    def __init__(self, *items):
+        self.items = list(dict.fromkeys(items))
+
+
 def neon_str(v):
     if v is None:
         return "nil"
@@ -31,8 +38,8 @@ def neon_str(v):
         return "[" + ", ".join(map(neon_str, v)) + "]"
     if isinstance(v, dict):
         return "{" + ", ".join(f"{neon_str(k)}: {neon_str(x)}" for k, x in v.items()) + "}"
-    if isinstance(v, set):
-        return "#{" + ", ".join(map(neon_str, v)) + "}"
+    if isinstance(v, NeonSet):
+        return "#{" + ", ".join(map(neon_str, v.items)) + "}"
     return str(v)
 
 

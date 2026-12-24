@@ -43,6 +43,14 @@ def error_message(result):
     return result.stderr.splitlines()[0].split("] ", 1)[1]
 
 
+def run_pair(program):
+    neon = run_neon(difftest.render_neon(program))
+    python = subprocess.run(
+        ["python3", "-I", "-c", difftest.render_python(program)], capture_output=True, text=True
+    )
+    return neon, python
+
+
 class DifftestTest(unittest.TestCase):
     def test_same_seed_same_program(self):
         for seed in (1, 2, 3):
@@ -61,9 +69,10 @@ class DifftestTest(unittest.TestCase):
             ("1.5e-7", 1.5e-7),
             ("0.1 + 0.2", 0.1 + 0.2),
             ("100.25", 100.25),
-            ("1 / 0", float("inf")),
-            ("-1 / 0", float("-inf")),
-            ("0 / 0", float("nan")),
+            ("1 / 0", prelude.n_div(1, 0)),
+            ("-1 / 0", prelude.n_div(-1, 0)),
+            ("0 / 0", prelude.n_div(0, 0)),
+            ("(0 / 0) / 0", prelude.n_div(prelude.n_div(0, 0), 0)),
             ("true", True),
             ("false", False),
             ("nil", None),
@@ -73,8 +82,10 @@ class DifftestTest(unittest.TestCase):
             ('{"a": "b", "c": 1.0}', {"a": "b", "c": 1.0}),
             ("{1.0: 2, 1: 3}", {1.0: 2, 1: 3}),
             ("{}", {}),
-            ("#{1}", {1}),
-            ("#{}", set()),
+            ("#{1}", prelude.NeonSet(1)),
+            ("#{3, 1, 2}", prelude.NeonSet(3, 1, 2)),
+            ('#{"b", "a", 2.5, 1}', prelude.NeonSet("b", "a", 2.5, 1)),
+            ("#{}", prelude.NeonSet()),
         ]
         result = run_neon("".join(f"print({source})\n" for source, _ in cases))
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -121,17 +132,117 @@ class DifftestTest(unittest.TestCase):
                 result = run_neon(source, "--check")
                 self.assertEqual(result.returncode, 0, f"{result.stderr}\n{source}")
 
-    def test_generated_python_runs(self):
-        for seed in range(50):
+    @needs_neon
+    def test_index_errors(self):
+        xs = [1, 2, 3]
+        for index in (5, 3, -4, -9):
+            with self.subTest(index=index):
+                setup = "val a = [1, 2, 3]\n"
+                read = error_message(run_neon(f"{setup}print(a[({index})])\n"))
+                write = error_message(run_neon(f"{setup}a[({index})] = 1\n"))
+                with self.assertRaises(prelude.NeonError) as caught:
+                    prelude.n_idx(xs, index)
+                self.assertEqual(str(caught.exception), read)
+                with self.assertRaises(prelude.NeonError) as caught:
+                    prelude.n_set(xs, index, 1)
+                self.assertEqual(str(caught.exception), write)
+
+    @needs_neon
+    def test_every_construct_agrees(self):
+        def var(name):
+            return ("var", name)
+
+        def int_(v):
+            return ("int", v)
+
+        def float_(text):
+            return ("float", text)
+
+        def cmp(op, a, b):
+            return ("print", ("cmp", op, int_(a), int_(b)))
+
+        program = [
+            ("decl", "val", "a", ("array", [int_(1), int_(-2), int_(3)])),
+            ("decl", "val", "m", ("map", [("a", int_(1)), ("b", int_(2))])),
+            ("decl", "var", "x", int_(-7)),
+            ("decl", "val", "t", ("bool", True)),
+            ("decl", "val", "f", ("bool", False)),
+        ]
+        for op in ["+", "-", "*", "%", "/"]:
+            program += [("print", ("bin", op, int_(a), int_(b))) for a, b in [(7, 3), (-7, 3), (7, -2)]]
+            program.append(("print", ("bin", op, float_("7.5"), float_("2.0"))))
+            program.append(("print", ("bin", op, int_(5), float_("0.5"))))
+        program.append(("print", ("bin", "+", ("str", "a"), ("str", "b c"))))
+        program += [("print", ("bin", "**", int_(b), int_(e))) for b, e in [(2, 0), (3, 4), (-2, 3)]]
+        program += [("print", ("neg", int_(4))), ("print", ("neg", float_("2.5"))), ("print", ("neg", var("x")))]
+        program += [("print", ("not", var(n))) for n in "tf"]
+        for op in ["&&", "||"]:
+            program += [("print", ("logic", op, var(a), var(b))) for a in "tf" for b in "tf"]
+        for op in ["<", "<=", ">", ">=", "==", "!="]:
+            program += [cmp(op, a, 2) for a in (1, 2, 3)]
+            program.append(("print", ("cmp", op, float_("1.5"), int_(1))))
+        program += [("print", ("cmp", op, ("str", "a"), ("str", s))) for op in ["==", "!="] for s in ("a", "b")]
+        program += [("print", ("idx", "a", i)) for i in (0, 2, -1, -3)]
+        program += [("print", ("mget", "m", "a")), ("print", ("mget", "m", "z"))]
+        program += [
+            ("aset", "a", 1, int_(9)),
+            ("aset", "a", -1, int_(8)),
+            ("mset", "m", "a", int_(5)),
+            ("mset", "m", "c", int_(6)),
+            ("assign", "x", ("bin", "*", var("x"), int_(2))),
+            ("print", var("a")),
+            ("print", var("m")),
+            ("print", var("x")),
+            ("print", ("array", [])),
+            ("print", ("map", [])),
+            ("if", var("t"), [("print", ("str", "then"))], None),
+            ("if", var("f"), [("print", ("str", "skipped"))], None),
+            ("if", var("t"), [("print", ("str", "yes"))], [("print", ("str", "no"))]),
+            ("if", var("f"), [("print", ("str", "yes"))], [("print", ("str", "no"))]),
+            ("for", "i", 0, 3, False, [("print", var("i"))]),
+            ("for", "j", 1, 3, True, [("print", ("bin", "*", var("j"), var("j")))]),
+            ("for", "k", 2, 2, False, [("print", ("str", "never"))]),
+            ("for", "l", 2, 2, True, [("print", ("str", "once"))]),
+        ]
+        neon, python = run_pair(program)
+        self.assertEqual(neon.returncode, 0, neon.stderr)
+        self.assertEqual(python.returncode, 0, python.stderr)
+        self.assertGreater(len(neon.stdout.splitlines()), 80)
+        self.assertEqual(python.stdout, neon.stdout)
+
+    @needs_neon
+    def test_runtime_errors_agree(self):
+        top = ("int", prelude.I64_MAX)
+        low = ("bin", "-", ("int", -prelude.I64_MAX), ("int", 1))
+        arr = ("decl", "val", "a", ("array", [("int", 1)]))
+        failing = [
+            ("neg", ("neg", low)),
+            ("add", ("bin", "+", top, ("int", 1))),
+            ("mod", ("bin", "%", ("int", 5), ("int", 0))),
+            ("read", ("idx", "a", 1)),
+        ]
+        for name, expr in failing:
+            with self.subTest(name):
+                neon, python = run_pair([arr, ("print", ("int", 1)), ("print", expr), ("print", ("int", 2))])
+                self.assertEqual(neon.returncode, 70)
+                self.assertEqual(python.returncode, 70)
+                self.assertEqual(python.stdout, neon.stdout)
+                self.assertEqual(python.stderr.splitlines()[0], error_message(neon))
+        neon, python = run_pair([arr, ("aset", "a", -2, ("int", 1))])
+        self.assertEqual(python.stderr.splitlines()[0], error_message(neon))
+
+    @needs_neon
+    def test_generated_programs_agree(self):
+        failures = 0
+        for seed in range(150):
             with self.subTest(seed=seed):
-                result = subprocess.run(
-                    ["python3", "-I", "-c", difftest.render_python(difftest.generate(seed))],
-                    capture_output=True,
-                    text=True,
-                )
-                self.assertIn(result.returncode, (0, 70), result.stderr)
-                if result.returncode == 70:
-                    self.assertEqual(len(result.stderr.splitlines()), 1)
+                neon, python = run_pair(difftest.generate(seed))
+                self.assertEqual(python.stdout, neon.stdout)
+                self.assertEqual(python.returncode, neon.returncode)
+                if neon.returncode:
+                    failures += 1
+                    self.assertEqual(python.stderr.splitlines()[0], error_message(neon))
+        self.assertGreater(failures, 0)
 
 
 if __name__ == "__main__":
