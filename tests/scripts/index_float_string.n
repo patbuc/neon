@@ -1,0 +1,6 @@
+// Expected:
+// start
+// Expected runtime error: String index must be an integer, got 0.5.
+
+print("start")
+print("abc"[0.5])

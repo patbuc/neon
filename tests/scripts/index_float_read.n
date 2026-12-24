@@ -1,0 +1,11 @@
+// Expected:
+// 30
+// 30
+// 20
+// Expected runtime error: Array index must be an integer, got 1.9.
+
+val a = [10, 20, 30]
+print(a[2.0])
+print(a[-1.0])
+print(a[4 / 2 - 1])
+print(a[1.9])

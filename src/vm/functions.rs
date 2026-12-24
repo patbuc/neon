@@ -31,11 +31,16 @@ enum NativeDispatch {
 pub(in crate::vm) type OpResult = std::result::Result<(), RuntimeError>;
 
 /// Coerces an index `Value` to a number, normalizes a negative index against
-/// `len`, and bounds-checks it. Shared by the Array, Range and String arms of
-/// `op_get_index`.
+/// `len`, and bounds-checks it.
 fn normalize_index(index_value: Value, len: i64, type_name: &str) -> Result<usize, String> {
     let index = match index_value {
-        Value::Number(n) => n as i64,
+        Value::Number(n) if n.fract() == 0.0 => n as i64,
+        Value::Number(_) => {
+            return Err(format!(
+                "{} index must be an integer, got {}.",
+                type_name, index_value
+            ));
+        }
         Value::Int(i) => i,
         _ => {
             return Err(format!(
@@ -2611,30 +2616,11 @@ impl VirtualMachine {
                 Ok(())
             }
             Value::Array(array_ref) => {
-                let index = match index_value {
-                    Value::Number(n) => n as i64,
-                    Value::Int(i) => i,
-                    _ => {
-                        return Err(self.runtime_error(format!(
-                            "Array index must be a number, got {}.",
-                            index_value
-                        )));
-                    }
-                };
+                let len = array_ref.borrow().len() as i64;
+                let actual_index = normalize_index(index_value, len, "Array")
+                    .map_err(|m| self.runtime_error(m))?;
 
-                let mut array = array_ref.borrow_mut();
-                let len = array.len() as i64;
-
-                let actual_index = if index < 0 { len + index } else { index };
-
-                if actual_index < 0 || actual_index >= len {
-                    return Err(self.runtime_error(format!(
-                        "Array index out of bounds: index {} (normalized: {}) on array of length {}.",
-                        index, actual_index, len
-                    )));
-                }
-
-                array[actual_index as usize] = value.clone();
+                array_ref.borrow_mut()[actual_index] = value.clone();
 
                 self.push(value);
                 Ok(())
