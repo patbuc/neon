@@ -76,6 +76,7 @@ pub struct VirtualMachine {
     module_sources: std::collections::HashMap<std::path::PathBuf, String>,
     /// Upvalues still pointing at a live stack slot, so closures created
     /// from the same slot share one cell instead of each getting their own.
+    /// Ordered by stack slot, lowest first, and holding only open cells.
     open_upvalues: Vec<Rc<RefCell<Upvalue>>>,
     /// Active `try` blocks, innermost last.
     handlers: Vec<Handler>,

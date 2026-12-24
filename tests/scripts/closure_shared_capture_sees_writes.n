@@ -2,6 +2,10 @@
 // 1
 // 2
 // 2
+// 1
+// 12
+// 10
+// 11
 
 fn counter() {
     var n = 0
@@ -21,3 +25,26 @@ val get = pair[1]
 print(inc())
 print(inc())
 print(get())
+
+fn live() {
+    var n = 0
+    fn inc() {
+        n = n + 1
+        return n
+    }
+    fn get() {
+        return n
+    }
+    inc()
+    print(get())
+    n = 12
+    print(get())
+    inc()
+    n -= 3
+    print(get())
+    return [inc, get]
+}
+
+val live_pair = live()
+live_pair[0]()
+print(live_pair[1]())
