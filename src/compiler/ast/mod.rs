@@ -321,6 +321,30 @@ pub enum Expr {
     },
 }
 
+impl Expr {
+    /// Takes out the child a left-deep chain continues through.
+    fn take_chain_child(&mut self) -> Option<Expr> {
+        let (Expr::Binary { left: child, .. } | Expr::Call { callee: child, .. }) = self else {
+            return None;
+        };
+        let leaf = Expr::Nil {
+            location: SourceLocation::default(),
+        };
+        Some(std::mem::replace(&mut **child, leaf))
+    }
+}
+
+/// Frees a long `a + b + c ...` or `f()()...` chain in a loop, so the
+/// drop does not recurse once per link.
+impl Drop for Expr {
+    fn drop(&mut self) {
+        let mut next = self.take_chain_child();
+        while let Some(mut expr) = next {
+            next = expr.take_chain_child();
+        }
+    }
+}
+
 /// One `pattern, pattern -> body` arm of a `match`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct MatchArm {
