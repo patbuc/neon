@@ -71,6 +71,8 @@ class DifftestTest(unittest.TestCase):
             ("100.25", 100.25),
             ("1 / 0", prelude.n_div(1, 0)),
             ("-1 / 0", prelude.n_div(-1, 0)),
+            ("1 / -0.0", prelude.n_div(1, -0.0)),
+            ("-1 / -0.0", prelude.n_div(-1, -0.0)),
             ("0 / 0", prelude.n_div(0, 0)),
             ("(0 / 0) / 0", prelude.n_div(prelude.n_div(0, 0), 0)),
             ("true", True),
@@ -85,6 +87,7 @@ class DifftestTest(unittest.TestCase):
             ("#{1}", prelude.NeonSet(1)),
             ("#{3, 1, 2}", prelude.NeonSet(3, 1, 2)),
             ('#{"b", "a", 2.5, 1}', prelude.NeonSet("b", "a", 2.5, 1)),
+            ("#{1, 1.0, true}", prelude.NeonSet(1, 1.0, True)),
             ("#{}", prelude.NeonSet()),
         ]
         result = run_neon("".join(f"print({source})\n" for source, _ in cases))
@@ -123,14 +126,6 @@ class DifftestTest(unittest.TestCase):
         self.assertEqual(prelude.n_add(prelude.I64_MAX, 0), prelude.I64_MAX)
         self.assertEqual(prelude.n_pow(2, 62), 2**62)
         self.assertEqual(prelude.n_mul(prelude.I64_MIN, 1), prelude.I64_MIN)
-
-    @needs_neon
-    def test_generated_programs_compile(self):
-        for seed in range(50):
-            with self.subTest(seed=seed):
-                source = difftest.render_neon(difftest.generate(seed))
-                result = run_neon(source, "--check")
-                self.assertEqual(result.returncode, 0, f"{result.stderr}\n{source}")
 
     @needs_neon
     def test_index_errors(self):
@@ -207,7 +202,7 @@ class DifftestTest(unittest.TestCase):
         neon, python = run_pair(program)
         self.assertEqual(neon.returncode, 0, neon.stderr)
         self.assertEqual(python.returncode, 0, python.stderr)
-        self.assertGreater(len(neon.stdout.splitlines()), 80)
+        self.assertEqual(len(neon.stdout.splitlines()), 91)
         self.assertEqual(python.stdout, neon.stdout)
 
     @needs_neon
@@ -228,13 +223,17 @@ class DifftestTest(unittest.TestCase):
                 self.assertEqual(python.returncode, 70)
                 self.assertEqual(python.stdout, neon.stdout)
                 self.assertEqual(python.stderr.splitlines()[0], error_message(neon))
-        neon, python = run_pair([arr, ("aset", "a", -2, ("int", 1))])
+        neon, python = run_pair([arr, ("print", ("int", 1)), ("aset", "a", -2, ("int", 1)), ("print", ("int", 2))])
+        self.assertEqual(neon.returncode, 70)
+        self.assertEqual(python.returncode, 70)
+        self.assertEqual(python.stdout, neon.stdout)
         self.assertEqual(python.stderr.splitlines()[0], error_message(neon))
 
     @needs_neon
     def test_generated_programs_agree(self):
+        seeds = range(150)
         failures = 0
-        for seed in range(150):
+        for seed in seeds:
             with self.subTest(seed=seed):
                 neon, python = run_pair(difftest.generate(seed))
                 self.assertEqual(python.stdout, neon.stdout)
@@ -243,6 +242,19 @@ class DifftestTest(unittest.TestCase):
                     failures += 1
                     self.assertEqual(python.stderr.splitlines()[0], error_message(neon))
         self.assertGreater(failures, 0)
+        self.assertLess(failures, len(seeds) / 3)
+
+    def test_bool_expressions_read_bool_variables(self):
+        def nodes(e):
+            yield e
+            for part in e[1:]:
+                if isinstance(part, tuple):
+                    yield from nodes(part)
+
+        generator = difftest.Generator(7)
+        generator.scope.append(difftest.Entry("flag", "bool", False, 0))
+        exprs = [generator.expr("bool", difftest.MAX_DEPTH) for _ in range(50)]
+        self.assertTrue(any(n == ("var", "flag") for e in exprs for n in nodes(e)))
 
 
 if __name__ == "__main__":

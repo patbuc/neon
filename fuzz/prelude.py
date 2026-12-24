@@ -15,7 +15,11 @@ class NeonSet:
     """Python's set has no insertion order, which Neon prints."""
 
     def __init__(self, *items):
-        self.items = list(dict.fromkeys(items))
+        # Python's True equals 1, but Neon keeps a bool apart from a number.
+        keyed = {}
+        for x in items:
+            keyed.setdefault((type(x) is bool, x), x)
+        self.items = list(keyed.values())
 
 
 def neon_str(v):
