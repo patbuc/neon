@@ -96,8 +96,7 @@ impl Symbols {
 /// it directly rather than emitting a `GetField`.
 #[derive(Debug, Clone)]
 pub struct EnumVariantAccess {
-    /// `DeclId` of the enum's declaration.
-    pub enum_id: u32,
+    pub decl_id: DeclId,
     pub enum_name: Rc<str>,
     pub variant_name: Rc<str>,
     pub ordinal: u16,
@@ -107,13 +106,13 @@ pub struct EnumVariantAccess {
 
 impl EnumVariantAccess {
     pub(crate) fn new(
-        enum_id: u32,
+        decl_id: DeclId,
         enum_name: &str,
         variant: &EnumVariant,
         ordinal: usize,
     ) -> Self {
         EnumVariantAccess {
-            enum_id,
+            decl_id,
             enum_name: Rc::from(enum_name),
             variant_name: Rc::from(variant.name.as_str()),
             ordinal: ordinal as u16,
@@ -130,7 +129,7 @@ impl EnumVariantAccess {
 /// declaration order, then builds an array from them.
 #[derive(Debug, Clone)]
 pub struct EnumValuesAccess {
-    pub enum_id: u32,
+    pub decl_id: DeclId,
     pub enum_name: Rc<str>,
     pub variants: Rc<[Rc<str>]>,
 }

@@ -25,7 +25,7 @@ pub enum Export {
     },
     /// Variants compile to constants, so an enum has no slot.
     Enum {
-        decl_id: u32,
+        decl_id: DeclId,
         variants: Vec<EnumVariant>,
     },
     /// A builtin module's function: a registry row, called without a slot.
@@ -116,7 +116,7 @@ impl ExportTable {
                 } => add(
                     name,
                     Export::Enum {
-                        decl_id: resolutions.decl(*id).0,
+                        decl_id: resolutions.decl(*id),
                         variants: variants.clone(),
                     },
                 ),

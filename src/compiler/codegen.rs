@@ -659,7 +659,7 @@ impl<'a> CodeGenerator<'a> {
     /// pushing the variant.
     fn emit_enum_construct(&mut self, access: &EnumVariantAccess, location: SourceLocation) {
         let template = self.enum_variant_value(
-            access.enum_id,
+            access.decl_id.0,
             &access.enum_name,
             &access.variant_name,
             access.ordinal,
@@ -1983,7 +1983,7 @@ impl<'a> CodeGenerator<'a> {
         if let Some(access) = self.resolutions.enum_values_access(id) {
             for (ordinal, variant_name) in access.variants.iter().enumerate() {
                 self.emit_enum_variant_constant(
-                    access.enum_id,
+                    access.decl_id.0,
                     &access.enum_name,
                     variant_name,
                     ordinal as u16,
@@ -2245,7 +2245,7 @@ impl<'a> CodeGenerator<'a> {
                     }
                     if let Some(access) = self.resolutions.enum_variant_access(*id) {
                         self.emit_enum_variant_constant(
-                            access.enum_id,
+                            access.decl_id.0,
                             &access.enum_name,
                             &access.variant_name,
                             access.ordinal,
@@ -2262,7 +2262,7 @@ impl<'a> CodeGenerator<'a> {
                     && let Some(access) = self.resolutions.enum_variant_access(*id)
                 {
                     self.emit_enum_variant_constant(
-                        access.enum_id,
+                        access.decl_id.0,
                         &access.enum_name,
                         &access.variant_name,
                         access.ordinal,
@@ -2815,7 +2815,7 @@ impl<'a> CodeGenerator<'a> {
                 };
                 self.emit_match_subject(hidden_slot, path, *location);
                 let template = self.enum_variant_value(
-                    access.enum_id,
+                    access.decl_id.0,
                     &access.enum_name,
                     &access.variant_name,
                     access.ordinal,
