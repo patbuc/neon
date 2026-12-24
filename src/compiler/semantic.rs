@@ -1048,10 +1048,8 @@ impl SemanticAnalyzer {
                     | BinaryOp::Greater
                     | BinaryOp::GreaterEqual
                     | BinaryOp::Less
-                    | BinaryOp::LessEqual
-                    | BinaryOp::And
-                    | BinaryOp::Or => {
-                        // Comparison and logical operations return Boolean
+                    | BinaryOp::LessEqual => {
+                        // Comparison operations return Boolean
                         Some(StaticType::Boolean)
                     }
                     BinaryOp::BitwiseAnd
@@ -1062,7 +1060,8 @@ impl SemanticAnalyzer {
                         // Bitwise operations return Number
                         Some(StaticType::Number)
                     }
-                    BinaryOp::NilCoalesce => None,
+                    // && and || return one of their operands
+                    BinaryOp::And | BinaryOp::Or | BinaryOp::NilCoalesce => None,
                 }
             }
 
