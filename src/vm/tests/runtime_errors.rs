@@ -2215,3 +2215,30 @@ make()
         error.frames
     );
 }
+
+#[test]
+fn later_binary_link_of_a_chain_reports_its_operator_location() {
+    let program = "val s = \"x\"\nprint(1 + 2 -\n    s)";
+
+    let mut vm = VirtualMachine::new();
+    let result = vm.interpret(program.to_string());
+    assert_eq!(InterpretResult::RuntimeError, result);
+    let error = vm.get_runtime_error().unwrap();
+    assert_eq!(
+        "Operands of '-' must be numbers, got number and string",
+        error.message
+    );
+    assert_eq!(Some((2, 13)), error.location);
+}
+
+#[test]
+fn later_call_link_of_a_chain_reports_its_call_location() {
+    let program = "fn f() {\n    return fn() { return 1 }\n}\nprint(f()() ())";
+
+    let mut vm = VirtualMachine::new();
+    let result = vm.interpret(program.to_string());
+    assert_eq!(InterpretResult::RuntimeError, result);
+    let error = vm.get_runtime_error().unwrap();
+    assert_eq!("Value is not callable", error.message);
+    assert_eq!(Some((4, 13)), error.location);
+}

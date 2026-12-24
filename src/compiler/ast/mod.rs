@@ -326,10 +326,12 @@ pub enum ChainLink<'a> {
     Binary {
         operator: &'a BinaryOp,
         right: &'a Expr,
+        location: SourceLocation,
     },
     Call {
         arguments: &'a [Expr],
         named: &'a [NamedArgument],
+        location: SourceLocation,
     },
 }
 
@@ -346,18 +348,27 @@ impl Expr {
                     left,
                     operator,
                     right,
-                    ..
+                    location,
                 } => {
-                    links.push(ChainLink::Binary { operator, right });
+                    links.push(ChainLink::Binary {
+                        operator,
+                        right,
+                        location: *location,
+                    });
                     expr = left;
                 }
                 Expr::Call {
                     callee,
                     arguments,
                     named,
+                    location,
                     ..
                 } if matches!(**callee, Expr::Call { .. }) => {
-                    links.push(ChainLink::Call { arguments, named });
+                    links.push(ChainLink::Call {
+                        arguments,
+                        named,
+                        location: *location,
+                    });
                     expr = callee;
                 }
                 _ => break,

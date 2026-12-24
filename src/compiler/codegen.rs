@@ -9,8 +9,8 @@ use crate::common::method_registry::{ASSERT_COMPARE, BUILTIN_TYPE_NAMES};
 use crate::common::opcodes::OpCode;
 use crate::common::{Chunk, ObjClosure, ObjFunction, ObjString, SourceLocation, Value};
 use crate::compiler::ast::{
-    BinaryOp, Binding, Expr, IfExprElse, MatchArm, MatchArmBody, MatchPattern, NodeId, PathStep,
-    Pattern, Stmt, UnaryOp,
+    BinaryOp, Binding, ChainLink, Expr, IfExprElse, MatchArm, MatchArmBody, MatchPattern, NodeId,
+    PathStep, Pattern, Stmt, UnaryOp,
 };
 use crate::compiler::global_env::GlobalEnv;
 use crate::compiler::resolutions::{Capture, DeclId, EnumVariantAccess, Res, Resolutions};
@@ -2062,6 +2062,32 @@ impl<'a> CodeGenerator<'a> {
         self.emit_create_array(elements.len() as u16, location);
     }
 
+    /// Generates a left-deep chain in a loop: the start, then each link
+    /// applied to the value on top of the stack.
+    fn generate_chain(&mut self, expr: &Expr) {
+        let (start, links) = expr.split_chain();
+        self.generate_expr(start);
+        for link in links {
+            match link {
+                ChainLink::Binary {
+                    operator,
+                    right,
+                    location,
+                } => self.generate_binary_expr(operator, right, location),
+                ChainLink::Call {
+                    arguments,
+                    location,
+                    ..
+                } => {
+                    for arg in arguments {
+                        self.generate_expr(arg);
+                    }
+                    self.emit_call(OpCode::Call, arguments.len() as u8, location);
+                }
+            }
+        }
+    }
+
     fn generate_expr(&mut self, expr: &Expr) {
         match expr {
             Expr::Yield { value, location } => {
@@ -2122,15 +2148,7 @@ impl<'a> CodeGenerator<'a> {
                 self.generate_compound_assign_value(*read_id, operator, value, *location);
                 self.emit_variable_set(*write_id, *location);
             }
-            Expr::Binary {
-                left,
-                operator,
-                right,
-                location,
-            } => {
-                self.generate_expr(left);
-                self.generate_binary_expr(operator, right, *location);
-            }
+            Expr::Binary { .. } => self.generate_chain(expr),
             Expr::Unary {
                 operator,
                 operand,
@@ -2142,6 +2160,9 @@ impl<'a> CodeGenerator<'a> {
                     UnaryOp::Not => self.emit_op_code(OpCode::Not, *location),
                     UnaryOp::BitwiseNot => self.emit_op_code(OpCode::BitwiseNot, *location),
                 }
+            }
+            Expr::Call { callee, .. } if matches!(**callee, Expr::Call { .. }) => {
+                self.generate_chain(expr)
             }
             Expr::Call {
                 callee,
