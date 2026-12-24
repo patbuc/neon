@@ -371,16 +371,9 @@ impl VirtualMachine {
     }
 
     #[inline(always)]
-    #[allow(clippy::expect_used)]
     pub(in crate::vm) fn run_until(&mut self, target_depth: usize) -> OpResult {
         #[cfg(feature = "disassemble")]
-        if target_depth == 0 {
-            let frame = self
-                .call_frames
-                .last()
-                .expect("run_until(0) runs the script frame, which is always on the stack");
-            frame.closure.function.chunk.disassemble_chunk();
-        }
+        self.disassemble_script(target_depth);
         loop {
             match self.run_loop(target_depth) {
                 Err(error) => self.catch_error(error, target_depth)?,
@@ -437,6 +430,32 @@ impl VirtualMachine {
         Ok(())
     }
 
+    #[cfg(feature = "disassemble")]
+    #[allow(clippy::expect_used)]
+    fn disassemble_script(&self, target_depth: usize) {
+        if target_depth == 0 {
+            let frame = self
+                .call_frames
+                .last()
+                .expect("run_until(0) runs the script frame, which is always on the stack");
+            frame.closure.function.chunk.disassemble_chunk();
+        }
+    }
+
+    #[cfg(feature = "opcode-stats")]
+    fn record_opcode_stats(&mut self, instr: Instr) {
+        if let Some(name) = instr.name() {
+            *self.opcode_counts.entry(name).or_insert(0) += 1;
+            if let Some(prev) = self.last_opcode {
+                *self.opcode_pair_counts.entry((prev, name)).or_insert(0) += 1;
+            }
+            self.last_opcode = Some(name);
+        }
+        for &op_code in self.chunk.instr_opcodes.get(self.ip).into_iter().flatten() {
+            self.executed_opcodes[op_code as usize] = true;
+        }
+    }
+
     #[inline(always)]
     fn run_loop(&mut self, target_depth: usize) -> OpResult {
         loop {
@@ -456,17 +475,7 @@ impl VirtualMachine {
             }
 
             #[cfg(feature = "opcode-stats")]
-            if let Some(name) = instr.name() {
-                *self.opcode_counts.entry(name).or_insert(0) += 1;
-                if let Some(prev) = self.last_opcode {
-                    *self.opcode_pair_counts.entry((prev, name)).or_insert(0) += 1;
-                }
-                self.last_opcode = Some(name);
-            }
-            #[cfg(feature = "opcode-stats")]
-            for &op_code in self.chunk.instr_opcodes.get(self.ip).into_iter().flatten() {
-                self.executed_opcodes[op_code as usize] = true;
-            }
+            self.record_opcode_stats(instr);
 
             match instr {
                 Instr::Invalid(byte) => {

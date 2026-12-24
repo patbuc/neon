@@ -146,6 +146,22 @@ never called. A new opcode or native needs a script that reaches it; a native no
 `UNREACHABLE_NATIVES` with a reason. The Features workflow (`.github/workflows/features.yml`) runs clippy and tests with this feature on every pull request,
 every push to `main`, and on demand.
 
+### Mutation testing
+
+```bash
+cargo install cargo-mutants
+cargo mutants -j 4      # A few hours
+cargo mutants --list    # Show the mutants without running them
+```
+
+`.cargo/mutants.toml` limits it to `src/compiler` and `src/vm`, leaves out `Debug`/`Display` impls and the VM's
+`opcode-stats`/`disassemble` helpers, and copies `.git` because `build.rs` and a CLI test count merges. A mutant's test
+run fails as a timeout after 5× the baseline test time, at least 60 s, so an infinite loop can't hang the run. Results
+go to the gitignored `mutants.out/`, survivors in `missed.txt`. CI doesn't run it.
+
+cargo-mutants mutates code under a disabled `cfg`, so new `opcode-stats` or `disassemble` code in `src/vm` or
+`src/compiler` goes in a gated method named in `exclude_re`, not inline.
+
 ### Versioning
 
 The version the CLI prints is `<major>.<minor>.<merges>`. `build.rs` takes major and minor from `Cargo.toml` and
