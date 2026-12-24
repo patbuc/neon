@@ -9,7 +9,7 @@ use crate::common::static_type::StaticType;
 /// Performs semantic analysis on the AST, building symbol tables and validating program semantics,
 /// and resolves every name use to where it lives at runtime.
 use crate::compiler::ast::{
-    Binding, EnumVariant, Expr, IfExprElse, InterpolationPart, MatchArm, MatchArmBody,
+    BinaryOp, Binding, EnumVariant, Expr, IfExprElse, InterpolationPart, MatchArm, MatchArmBody,
     MatchPattern, NamedArgument, NodeId, Param, Pattern, Stmt, StructField, TUPLE_PARAM_PREFIX,
     UnaryOp, default_field_names, positional_minimum, val_field_names,
 };
@@ -954,6 +954,62 @@ impl SemanticAnalyzer {
         None
     }
 
+    fn infer_binary_type(
+        &self,
+        operator: &BinaryOp,
+        left_type: Option<StaticType>,
+        right: &Expr,
+    ) -> Option<StaticType> {
+        match operator {
+            BinaryOp::Add => {
+                // Add can be either string concatenation or numeric
+                // addition. Only op_add's own outcomes are valid at
+                // runtime (String + String, or Number + Number), so
+                // an unknown operand can never rule out String: it
+                // could still turn out to be one at runtime.
+                let right_type = self.infer_expr_type(right);
+
+                if left_type == Some(StaticType::String) || right_type == Some(StaticType::String) {
+                    Some(StaticType::String)
+                } else if left_type == Some(StaticType::Number)
+                    && right_type == Some(StaticType::Number)
+                {
+                    Some(StaticType::Number)
+                } else {
+                    None
+                }
+            }
+            BinaryOp::Subtract
+            | BinaryOp::Multiply
+            | BinaryOp::Divide
+            | BinaryOp::Modulo
+            | BinaryOp::Exponent => {
+                // Arithmetic operations return Number
+                Some(StaticType::Number)
+            }
+            BinaryOp::Equal
+            | BinaryOp::NotEqual
+            | BinaryOp::Greater
+            | BinaryOp::GreaterEqual
+            | BinaryOp::Less
+            | BinaryOp::LessEqual
+            | BinaryOp::And
+            | BinaryOp::Or => {
+                // Comparison and logical operations return Boolean
+                Some(StaticType::Boolean)
+            }
+            BinaryOp::BitwiseAnd
+            | BinaryOp::BitwiseOr
+            | BinaryOp::BitwiseXor
+            | BinaryOp::LeftShift
+            | BinaryOp::RightShift => {
+                // Bitwise operations return Number
+                Some(StaticType::Number)
+            }
+            BinaryOp::NilCoalesce => None,
+        }
+    }
+
     /// Infer the type of an expression based on its structure
     fn infer_expr_type(&self, expr: &Expr) -> Option<StaticType> {
         match expr {
@@ -1011,60 +1067,7 @@ impl SemanticAnalyzer {
                 left,
                 right,
                 ..
-            } => {
-                use crate::compiler::ast::BinaryOp;
-                match operator {
-                    BinaryOp::Add => {
-                        // Add can be either string concatenation or numeric
-                        // addition. Only op_add's own outcomes are valid at
-                        // runtime (String + String, or Number + Number), so
-                        // an unknown operand can never rule out String: it
-                        // could still turn out to be one at runtime.
-                        let left_type = self.infer_expr_type(left);
-                        let right_type = self.infer_expr_type(right);
-
-                        if left_type == Some(StaticType::String)
-                            || right_type == Some(StaticType::String)
-                        {
-                            Some(StaticType::String)
-                        } else if left_type == Some(StaticType::Number)
-                            && right_type == Some(StaticType::Number)
-                        {
-                            Some(StaticType::Number)
-                        } else {
-                            None
-                        }
-                    }
-                    BinaryOp::Subtract
-                    | BinaryOp::Multiply
-                    | BinaryOp::Divide
-                    | BinaryOp::Modulo
-                    | BinaryOp::Exponent => {
-                        // Arithmetic operations return Number
-                        Some(StaticType::Number)
-                    }
-                    BinaryOp::Equal
-                    | BinaryOp::NotEqual
-                    | BinaryOp::Greater
-                    | BinaryOp::GreaterEqual
-                    | BinaryOp::Less
-                    | BinaryOp::LessEqual
-                    | BinaryOp::And
-                    | BinaryOp::Or => {
-                        // Comparison and logical operations return Boolean
-                        Some(StaticType::Boolean)
-                    }
-                    BinaryOp::BitwiseAnd
-                    | BinaryOp::BitwiseOr
-                    | BinaryOp::BitwiseXor
-                    | BinaryOp::LeftShift
-                    | BinaryOp::RightShift => {
-                        // Bitwise operations return Number
-                        Some(StaticType::Number)
-                    }
-                    BinaryOp::NilCoalesce => None,
-                }
-            }
+            } => self.infer_binary_type(operator, self.infer_expr_type(left), right),
 
             // Unary operations
             Expr::Unary { operator, .. } => {
@@ -1487,13 +1490,9 @@ impl SemanticAnalyzer {
                 self.resolve_expr(value);
                 self.resolve_write(*write_id, name, *location);
             }
-            Expr::Binary {
-                left,
-                right,
-                operator,
-                location,
-            } => {
-                self.resolve_binary_expr(left, right, operator, *location);
+            Expr::Binary { left, right, .. } => {
+                self.resolve_expr(left);
+                self.resolve_expr(right);
             }
             Expr::Unary { operand, .. } => {
                 self.resolve_expr(operand);
@@ -2242,20 +2241,6 @@ impl SemanticAnalyzer {
         }
 
         self.record_symbol_use(id, use_);
-    }
-
-    fn resolve_binary_expr(
-        &mut self,
-        left: &Expr,
-        right: &Expr,
-        _operator: &crate::compiler::ast::BinaryOp,
-        _location: SourceLocation,
-    ) {
-        self.resolve_expr(left);
-        self.resolve_expr(right);
-
-        // Additional validation for specific operators could go here
-        // For example, ensuring division by zero checks, etc.
     }
 
     fn resolve_call_expr(
