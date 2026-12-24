@@ -1,0 +1,9 @@
+examine_globs = ["src/compiler/**", "src/vm/**"]
+exclude_re = [
+    "<impl .*(Debug|Display) for ",
+    "VirtualMachine::(pad_and_join|opcode_stats_report|record_opcode_stats|count_native_call|disassemble_script)",
+]
+# build.rs and a CLI test count merge commits with git.
+copy_vcs = true
+timeout_multiplier = 5.0
+minimum_test_timeout = 60
