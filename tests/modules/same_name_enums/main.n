@@ -14,6 +14,12 @@
 // true
 // false
 // true
+// false
+// true
+// true
+// false
+// true
+// false
 
 use "a"
 use "b"
@@ -47,9 +53,11 @@ print(b.Shape.Circle(1))
 print(a.Color.values()[1] == a.Color.Green)
 print(a.Color.values()[1] == b.Color.Green)
 
-enum Local {
-    One
-    Two
-}
-
-print(Local.values()[0] == Local.One)
+print(a.red == a.Color.Red)
+print(a.red == b.Color.Red)
+val inside = {a.red: 1}
+print(inside[a.Color.Red] == 1)
+print(a.isRed(a.Color.Red))
+print(a.isRed(b.Color.Red))
+print(a.isCircle(a.Shape.Circle(2)))
+print(a.isCircle(b.Shape.Circle(2)))

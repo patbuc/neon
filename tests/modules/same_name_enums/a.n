@@ -7,3 +7,14 @@ pub enum Shape {
     Circle(r)
     Square(s)
 }
+
+pub val red = Color.Red
+
+pub fn isRed(v) = v == Color.Red
+
+pub fn isCircle(v) {
+    match v {
+        Shape.Circle(r) -> true
+        _ -> false
+    }
+}

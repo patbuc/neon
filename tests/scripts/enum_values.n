@@ -4,6 +4,7 @@
 // Color.Red
 // Color.Green
 // Color.Blue
+// true
 
 enum Color {
     Red
@@ -26,3 +27,10 @@ print(d)
 for v in Color.values() {
     print(v)
 }
+
+enum Local {
+    One
+    Two
+}
+
+print(Local.values()[0] == Local.One)
