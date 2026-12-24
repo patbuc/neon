@@ -1501,7 +1501,7 @@ impl SemanticAnalyzer {
             Expr::Unary { operand, .. } => {
                 self.resolve_expr(operand);
             }
-            Expr::Call { callee, .. } if matches!(**callee, Expr::Call { .. }) => {
+            Expr::Call { .. } if expr.is_chain() => {
                 self.resolve_chain(expr);
             }
             Expr::Call {
@@ -4187,9 +4187,7 @@ fn expr_references_it(expr: &Expr) -> bool {
         Expr::CompoundAssign { name, value, .. } => name == "it" || expr_references_it(value),
         Expr::Binary { .. } => chain_references_it(expr),
         Expr::Unary { operand, .. } => expr_references_it(operand),
-        Expr::Call { callee, .. } if matches!(**callee, Expr::Call { .. }) => {
-            chain_references_it(expr)
-        }
+        Expr::Call { .. } if expr.is_chain() => chain_references_it(expr),
         Expr::Call {
             callee, arguments, ..
         } => expr_references_it(callee) || arguments.iter().any(expr_references_it),

@@ -751,10 +751,7 @@ impl<'a> Printer<'a> {
     /// crossing its own `(...)` or `[...]`.
     fn has_top_level_trailing_block(&self, expr: &Expr) -> bool {
         match expr {
-            Expr::Binary { .. } => self.chain_has_top_level_trailing_block(expr),
-            Expr::Call { callee, .. } if matches!(**callee, Expr::Call { .. }) => {
-                self.chain_has_top_level_trailing_block(expr)
-            }
+            _ if expr.is_chain() => self.chain_has_top_level_trailing_block(expr),
             Expr::Call {
                 callee, arguments, ..
             } => {
@@ -914,9 +911,7 @@ impl<'a> Printer<'a> {
                 self.print_expr(value);
             }
             Expr::Binary { .. } => self.print_chain(expr),
-            Expr::Call { callee, .. } if matches!(**callee, Expr::Call { .. }) => {
-                self.print_chain(expr)
-            }
+            Expr::Call { .. } if expr.is_chain() => self.print_chain(expr),
             Expr::Yield { value, .. } => match value {
                 Some(value) => {
                     self.write("yield ");

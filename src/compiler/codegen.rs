@@ -2165,9 +2165,7 @@ impl<'a> CodeGenerator<'a> {
                     UnaryOp::BitwiseNot => self.emit_op_code(OpCode::BitwiseNot, *location),
                 }
             }
-            Expr::Call { callee, .. } if matches!(**callee, Expr::Call { .. }) => {
-                self.generate_chain(expr)
-            }
+            Expr::Call { .. } if expr.is_chain() => self.generate_chain(expr),
             Expr::Call {
                 callee,
                 arguments,

@@ -339,6 +339,16 @@ pub enum ChainLink<'a> {
 }
 
 impl Expr {
+    /// True for a link of a left-deep chain: a `Binary`, or a `Call` whose
+    /// callee is a `Call`.
+    pub fn is_chain(&self) -> bool {
+        match self {
+            Expr::Binary { .. } => true,
+            Expr::Call { callee, .. } => matches!(**callee, Expr::Call { .. }),
+            _ => false,
+        }
+    }
+
     /// Splits a left-deep chain of `Binary`s, and of `Call`s whose callee is a
     /// `Call`, into the expression it starts from and its links, innermost
     /// first. A `Call` on any other callee is where a chain starts, not a link.
@@ -366,7 +376,7 @@ impl Expr {
                     named,
                     location,
                     ..
-                } if matches!(**callee, Expr::Call { .. }) => {
+                } if expr.is_chain() => {
                     links.push(ChainLink::Call {
                         arguments,
                         named,
