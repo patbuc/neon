@@ -24,8 +24,9 @@ class NeonSet:
 
 def _shortest(v):
     """The shortest digits that round-trip, as Python's repr finds them, with a halfway tie rounded up as Rust does."""
-    digits = len(Decimal(repr(v)).normalize().as_tuple().digits)
-    return format(Context(prec=digits, rounding=ROUND_HALF_UP).create_decimal(v), "f")
+    shortest = Decimal(repr(v)).normalize()
+    up = Context(prec=len(shortest.as_tuple().digits), rounding=ROUND_HALF_UP).create_decimal(v)
+    return format(up if float(up) == v else shortest, "f")
 
 
 def neon_str(v):

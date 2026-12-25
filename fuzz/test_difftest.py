@@ -99,6 +99,7 @@ class DifftestTest(unittest.TestCase):
         ]
         ties = [999999999999999.25, 9.393692016601562e-05, 5.960464477539063e-08, 0.0020647048950195312]
         ties.append(95993627389530.62)
+        ties += [2.0**e for e in (-1017, -77, -44, 89, 122, 976)]
         cases += [(repr(sign * v), sign * v) for v in ties for sign in (1, -1)]
         self.check_prints(cases)
 
@@ -129,6 +130,9 @@ class DifftestTest(unittest.TestCase):
             ("0 ** -1", prelude.n_pow(0, -1)),
             ("(-0.0) ** -3", prelude.n_pow(-0.0, -3)),
             ("(-0.0) ** -2", prelude.n_pow(-0.0, -2)),
+            ("(-0.0) ** -1", prelude.n_pow(-0.0, -1)),
+            ("(-0.0) ** -1.5", prelude.n_pow(-0.0, -1.5)),
+            ("0.0 ** -1.5", prelude.n_pow(0.0, -1.5)),
             ("(-0.0) ** 3", prelude.n_pow(-0.0, 3)),
             ("(1 ** -5) + 1.5", prelude.n_add(prelude.n_pow(1, -5), 1.5)),
             ("2.5 ** 2", prelude.n_pow(2.5, 2)),
@@ -312,23 +316,52 @@ class DifftestTest(unittest.TestCase):
                 for part in e:
                     yield from nodes(part)
 
-        found = [n for seed in range(300) for n in nodes(difftest.generate(seed))]
+        programs = [difftest.generate(seed) for seed in range(300)]
+        found = [n for program in programs for n in nodes(program)]
         seen = {n[0] if n[0] != "bin" else n[1] for n in found}
         expected = {"&", "|", "^", "<<", ">>", "bnot", "**", "update", "size", "substring", "slice", "idx", "mget"}
         expected |= {"mrem", "math", "do", "if", "for", "cmp", "array", "map", "assign", "decl", "print", "%", "/"}
         self.assertEqual(expected - seen, set())
 
+        def updates_block_local(program):
+            blocks = [b for n in nodes(program) if n[0] in ("if", "for") for b in n[2:] if isinstance(b, list)]
+            names = {d[2] for b in blocks for d in nodes(b) if d[0] == "decl"}
+            return any(n[0] == "update" and n[2][0] == "var" and n[2][1] in names for n in nodes(program))
+
+        def writes_removed_map(program):
+            removed = set()
+            for n in nodes(program):
+                if n[0] == "mrem":
+                    removed.add(n[1])
+                if n[0] == "assign" and n[1][0] == "mget" and n[1][1] in removed:
+                    return True
+            return False
+
         arrays = [n for n in found if n[0] == "array"]
+        slices = [n for n in found if n[0] == "slice"]
         keys = {key[0] for n in found if n[0] == "map" for key, _ in n[1]}
+        values = {value[0] for n in found if n[0] == "map" for _, value in n[1]}
+        strings = {"str", "substring", "slice"}
         features = {
             "non-bool if": any(n[0] == "if" and n[1][0] in ("int", "float", "str", "bin") for n in found),
             "compound write to an element": any(n[0] == "update" and n[2][0] == "idx" for n in found),
             "compound write to a map entry": any(n[0] == "update" and n[2][0] == "mget" for n in found),
+            "compound write to a block local": any(map(updates_block_local, programs)),
+            "write to a map after a remove": any(map(writes_removed_map, programs)),
+            "string ordering": any(
+                n[0] == "cmp" and n[1] not in ("==", "!=") and {n[2][0], n[3][0]} & strings for n in found
+            ),
+            "array comparison": any(n[0] == "cmp" and n[3][0] == "array" for n in found),
             "float array": any(e[0] == "float" for n in arrays for e in n[1]),
             "string array": any(e[0] == "str" for n in arrays for e in n[1]),
             "int map key": "int" in keys,
             "float map key": "float" in keys,
             "string map key": "str" in keys,
+            "float map value": "float" in values,
+            "string map value": "str" in values,
+            "inclusive slice": any(n[4] for n in slices),
+            "open-start slice": any(n[2] is None for n in slices),
+            "open-end slice": any(n[3] is None for n in slices),
             "non-ASCII word": any(n[0] == "str" and not n[1].isascii() for n in found),
             "negative exponent": any(n[:2] == ("bin", "**") and n[3][0] == "int" and n[3][1] < 0 for n in found),
         }
