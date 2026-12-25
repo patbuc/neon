@@ -2,6 +2,7 @@ import contextlib
 import functools
 import io
 import importlib.util
+import math
 import os
 import subprocess
 import tempfile
@@ -24,10 +25,6 @@ prelude = load("prelude")
 
 def i64(v):
     return f"(-{prelude.I64_MAX} - 1)" if v == prelude.I64_MIN else f"({v})"
-
-
-def math_inf():
-    return prelude.n_div(1, 0)
 
 
 def needs_neon(test):
@@ -100,23 +97,16 @@ class DifftestTest(unittest.TestCase):
             ("#{1, 1.0, true}", prelude.NeonSet(1, 1.0, True)),
             ("#{}", prelude.NeonSet()),
         ]
-        result = run_neon("".join(f"print({source})\n" for source, _ in cases))
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.splitlines(), [prelude.neon_str(value) for _, value in cases])
+        self.check_prints(cases)
 
     @needs_neon
     def test_remainder_sign(self):
         cases = [(-7, 3), (7, -3), (-7, -3), (7, 3), (-7.5, 2), (7.5, -2), (5.0, 0), (-0.0, 3)]
-        result = run_neon("".join(f"print(({a!r}) % ({b!r}))\n" for a, b in cases))
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.splitlines(), [prelude.neon_str(prelude.neon_rem(a, b)) for a, b in cases])
-        with self.assertRaises(prelude.NeonError) as caught:
-            prelude.neon_rem(5, 0)
-        self.assertEqual(str(caught.exception), error_message(run_neon("print(5 % 0)\n")))
+        self.check_prints([(f"({a!r}) % ({b!r})", prelude.neon_rem(a, b)) for a, b in cases])
+        self.check_error("5 % 0", lambda: prelude.neon_rem(5, 0))
 
     def check_prints(self, cases):
-        """Each case is (Neon source, emulated value); the emulation must print as Neon does."""
-        result = run_neon("use \"std/math\"\n" + "".join(f"print({source})\n" for source, _ in cases))
+        result = run_neon('use "std/math"\n' + "".join(f"print({source})\n" for source, _ in cases))
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.splitlines(), [prelude.neon_str(value) for _, value in cases])
 
@@ -125,6 +115,7 @@ class DifftestTest(unittest.TestCase):
             emulated()
         expected = error_message(run_neon(f'use "std/math"\nprint({source})\n'))
         self.assertEqual(str(caught.exception), expected)
+        return expected
 
     @needs_neon
     def test_power(self):
@@ -157,20 +148,37 @@ class DifftestTest(unittest.TestCase):
     @needs_neon
     def test_bitwise_operators(self):
         top, low = prelude.I64_MAX, prelude.I64_MIN
-        operands = ["5", "-5", "3", "5.7", "-5.7", "1e20", "-1e20", "(0 / 0)", "(1 / 0)", "(-1 / 0)", "9.3e18", "-0.5", str(top)]
-        values = [eval(o.replace("(0 / 0)", "prelude.n_div(0, 0)").replace("(-1 / 0)", "prelude.n_div(-1, 0)").replace("(1 / 0)", "prelude.n_div(1, 0)")) for o in operands]
+        operands = [
+            ("5", 5),
+            ("-5", -5),
+            ("3", 3),
+            ("5.7", 5.7),
+            ("-5.7", -5.7),
+            ("1e20", 1e20),
+            ("-1e20", -1e20),
+            ("(0 / 0)", math.nan),
+            ("(1 / 0)", math.inf),
+            ("(-1 / 0)", -math.inf),
+            ("9.3e18", 9.3e18),
+            ("-0.5", -0.5),
+            (str(top), top),
+        ]
         ops = {"&": prelude.n_and, "|": prelude.n_or, "^": prelude.n_xor}
         cases = []
         for op, fn in ops.items():
-            for (ls, lv), (rs, rv) in [(x, y) for x in zip(operands, values) for y in zip(operands, values)][::7]:
+            for (ls, lv), (rs, rv) in [(x, y) for x in operands for y in operands][::7]:
                 cases.append((f"({ls}) {op} ({rs})", fn(lv, rv)))
-        cases += [(f"~({s})", prelude.n_bnot(v)) for s, v in zip(operands, values)]
-        cases += [(f"({s}) << 1", prelude.n_shl(v, 1)) for s, v in zip(operands, values)]
-        cases += [(f"({s}) >> 1", prelude.n_shr(v, 1)) for s, v in zip(operands, values)]
+        cases += [(f"~({s})", prelude.n_bnot(v)) for s, v in operands]
+        cases += [(f"({s}) << 1", prelude.n_shl(v, 1)) for s, v in operands]
+        cases += [(f"({s}) >> 1", prelude.n_shr(v, 1)) for s, v in operands]
         cases += [(f"1 << {c}", prelude.n_shl(1, c)) for c in (0, 31, 32, 62, 63)]
         cases += [(f"3 << {c}", prelude.n_shl(3, c)) for c in (61, 62, 63)]
         cases += [(f"{i64(low)} >> {c}", prelude.n_shr(low, c)) for c in (0, 1, 63)]
-        cases += [(f"-1 >> 63", prelude.n_shr(-1, 63)), ("1 << 2.9", prelude.n_shl(1, 2.9)), ("1 << (1 / 0)", prelude.n_shl(1, math_inf()))]
+        cases += [
+            ("-1 >> 63", prelude.n_shr(-1, 63)),
+            ("1 << 2.9", prelude.n_shl(1, 2.9)),
+            ("1 << (1 / 0)", prelude.n_shl(1, math.inf)),
+        ]
         self.check_prints(cases)
 
     @needs_neon
@@ -182,9 +190,15 @@ class DifftestTest(unittest.TestCase):
 
     @needs_neon
     def test_math_div_and_mod(self):
-        cases = [(f"math.div({i64(a)}, {i64(b)})", prelude.math_div(a, b)) for a, b in [(7, 2), (-7, 2), (7, -2), (-7, -2), (0, 5), (prelude.I64_MAX, 2), (prelude.I64_MIN, 3)]]
-        pairs = [(7, 3), (-7, 3), (7, -3), (-7, -3), (0, -5), (7.5, 2), (-7.5, 2), (7.5, -2), (-0.0, 3), (-6.0, 3), (1e20, 3), (2, 2.5), (-1.95, -1317624576693539401), (1e-20, 2), (-1e-20, 2), (prelude.I64_MIN, -1)]
-        cases += [(f"math.mod({i64(a) if isinstance(a, int) else repr(a)}, {i64(b) if isinstance(b, int) else repr(b)})", prelude.math_mod(a, b)) for a, b in pairs]
+        divs = [(7, 2), (-7, 2), (7, -2), (-7, -2), (0, 5), (prelude.I64_MAX, 2), (prelude.I64_MIN, 3)]
+        cases = [(f"math.div({i64(a)}, {i64(b)})", prelude.math_div(a, b)) for a, b in divs]
+        pairs = [
+            (7, 3), (-7, 3), (7, -3), (-7, -3), (0, -5), (7.5, 2), (-7.5, 2), (7.5, -2), (-0.0, 3), (-6.0, 3),
+            (1e20, 3), (2, 2.5), (-1.95, -1317624576693539401), (1e-20, 2), (-1e-20, 2), (prelude.I64_MIN, -1),
+        ]
+        for a, b in pairs:
+            left, right = (i64(v) if isinstance(v, int) else repr(v) for v in (a, b))
+            cases.append((f"math.mod({left}, {right})", prelude.math_mod(a, b)))
         self.check_prints(cases)
         self.check_error("math.div(7, 0)", lambda: prelude.math_div(7, 0))
         self.check_error("math.div(7.0, 2)", lambda: prelude.math_div(7.0, 2))
@@ -194,23 +208,30 @@ class DifftestTest(unittest.TestCase):
         self.check_error("math.mod(7, 0)", lambda: prelude.math_mod(7, 0))
         self.check_error("math.mod(7.5, 0)", lambda: prelude.math_mod(7.5, 0))
         self.check_error("math.mod(7, 0.0)", lambda: prelude.math_mod(7, 0.0))
-        self.check_error("math.mod(1 / 0, 2)", lambda: prelude.math_mod(math_inf(), 2))
-        self.check_error("math.mod(5.5, 1 / 0)", lambda: prelude.math_mod(5.5, math_inf()))
+        self.check_error("math.mod(1 / 0, 2)", lambda: prelude.math_mod(math.inf, 2))
+        self.check_error("math.mod(5.5, 1 / 0)", lambda: prelude.math_mod(5.5, math.inf))
 
     @needs_neon
     def test_substring_and_slices(self):
         word = "日本語abc"
         cases = []
-        for a, b in [(1, 3), (3, 1), (-2, 6), (-9, 2), (6, 6), (7, 9), (1, -1), (-3, -1), (0, prelude.I64_MAX), (prelude.I64_MIN, 2)]:
+        ranges = [(1, 3), (3, 1), (-2, 6), (-9, 2), (6, 6), (7, 9), (1, -1), (-3, -1), (0, prelude.I64_MAX)]
+        for a, b in ranges + [(prelude.I64_MIN, 2)]:
             cases.append((f'"{word}".substring({i64(a)}, {i64(b)})', prelude.n_substring(word, a, b)))
-        bounds = [(1, 3), (None, 2), (2, None), (None, None), (-3, None), (None, -1), (-3, -1), (3, 1), (1, 9), (-9, 2), (6, None), (7, None), (-1, -3), (0, -6)]
+        bounds = [
+            (1, 3), (None, 2), (2, None), (None, None), (-3, None), (None, -1), (-3, -1),
+            (3, 1), (1, 9), (-9, 2), (6, None), (7, None), (-1, -3), (0, -6),
+        ]
         for a, b in bounds:
             text = f'"{word}"[{"" if a is None else a}..{"" if b is None else b}]'
             cases.append((text, prelude.n_slice(word, a, b, False)))
             if b is not None:
                 text = f'"{word}"[{"" if a is None else a}..={b}]'
                 cases.append((text, prelude.n_slice(word, a, b, True)))
-        cases += [(f'"{word}"[..=-9]', prelude.n_slice(word, None, -9, True)), ('""[..]', prelude.n_slice("", None, None, False))]
+        cases += [
+            (f'"{word}"[..=-9]', prelude.n_slice(word, None, -9, True)),
+            ('""[..]', prelude.n_slice("", None, None, False)),
+        ]
         cases += [(f'"{word}"[0..9007199254740992]', prelude.n_slice(word, 0, 2**53, False))]
         cases += [(f'"{word}"[-1..9007199254740991]', prelude.n_slice(word, -1, 2**53 - 1, False))]
         cases += [(f'"{word}"[9007199254740993..]', prelude.n_slice(word, 2**53 + 1, None, False))]
@@ -233,7 +254,7 @@ class DifftestTest(unittest.TestCase):
             with self.subTest(index=index):
                 self.check_error(f'"abc"[({index})]', lambda: prelude.n_idx("abc", index))
         self.check_error('""[0]', lambda: prelude.n_idx("", 0))
-        self.check_prints([('"日本語"[-1]', prelude.n_idx("日本語", -1)), ('"日本語"[1]', prelude.n_idx("日本語", 1))])
+        self.check_prints([(f'"日本語"[{i}]', prelude.n_idx("日本語", i)) for i in (-1, 1)])
 
     @needs_neon
     def test_equality_and_truthiness(self):
@@ -249,7 +270,8 @@ class DifftestTest(unittest.TestCase):
                 ("(0 / 0) == (0 / 0)", prelude.n_eq(nan, nan)),
             ]
         )
-        for source, value in [("0", 0), ("0.0", 0.0), ('""', ""), ("1 / 0", math_inf()), ("false", False), ("nil", None), ("[]", [])]:
+        values = [("0", 0), ("0.0", 0.0), ('""', ""), ("1 / 0", math.inf), ("false", False), ("nil", None), ("[]", [])]
+        for source, value in values:
             with self.subTest(source):
                 program = f'if {source} {{\n    print("truthy")\n}} else {{\n    print("falsy")\n}}\n'
                 expected = "truthy" if prelude.n_truthy(value) else "falsy"
@@ -305,8 +327,8 @@ class DifftestTest(unittest.TestCase):
         seen = set()
         for seed in range(300):
             seen.update(tags(difftest.generate(seed)))
-        expected = {"&", "|", "^", "<<", ">>", "bnot", "**", "update", "size", "substring", "slice", "idx", "mget", "mrem",
-                    "math", "do", "if", "for", "cmp", "array", "map", "assign", "decl", "print", "%", "/"}
+        expected = {"&", "|", "^", "<<", ">>", "bnot", "**", "update", "size", "substring", "slice", "idx", "mget"}
+        expected |= {"mrem", "math", "do", "if", "for", "cmp", "array", "map", "assign", "decl", "print", "%", "/"}
         self.assertEqual(expected - seen, set())
 
     @needs_neon
@@ -321,11 +343,7 @@ class DifftestTest(unittest.TestCase):
         ]
         for source, emulated in cases:
             with self.subTest(source):
-                with self.assertRaises(prelude.NeonError) as caught:
-                    emulated()
-                expected = error_message(run_neon(f"print({source})\n"))
-                self.assertTrue(expected.startswith("integer overflow in "), expected)
-                self.assertEqual(str(caught.exception), expected)
+                self.assertTrue(self.check_error(source, emulated).startswith("integer overflow in "))
 
     def test_no_overflow_inside_i64(self):
         self.assertEqual(prelude.n_add(prelude.I64_MAX, 0), prelude.I64_MAX)
@@ -366,6 +384,8 @@ class DifftestTest(unittest.TestCase):
 
         def binary(op, a, b):
             return ("print", ("bin", op, a, b))
+
+        nan = ("bin", "/", int_(0), int_(0))
 
         program = [
             ("decl", "val", "a", ("array", [int_(1), int_(-2), int_(3)])),
@@ -411,7 +431,6 @@ class DifftestTest(unittest.TestCase):
             ("for", "l", 2, 2, True, [("print", str_("once"))]),
         ]
 
-        # Bitwise operators on ints and floats, including a wrapping shift and a saturating float.
         for op in ["&", "|", "^"]:
             program += [binary(op, int_(a), int_(b)) for a, b in [(5, 3), (-5, 3), (5, -3)]]
             program += [binary(op, float_("5.7"), int_(3)), binary(op, int_(-5), float_("-2.5"))]
@@ -422,21 +441,22 @@ class DifftestTest(unittest.TestCase):
         program += [binary("<<", int_(prelude.I64_MAX), int_(1)), binary("<<", int_(3), int_(62))]
         program += [("print", ("bnot", x)) for x in (int_(5), int_(0), float_("2.5"), float_("-0.5"))]
 
-        # ** with float operands and negative int exponents.
         pows = [(2, -2), (-2, -3), (0, -1), (1, -5), (-1, -4)]
         program += [binary("**", int_(b), int_(e)) for b, e in pows]
         program += [binary("**", float_(b), int_(e)) for b, e in [("2.5", 2), ("0.5", -2), ("0.0", -1), ("1e20", 2)]]
         program += [binary("**", int_(b), float_(e)) for b, e in [(2, "0.5"), (-8, "0.5"), (4, "-1.5"), (0, "0.0")]]
         program += [binary("**", int_(2), int_(62)), binary("/", int_(prelude.I64_MAX), int_(2))]
 
-        # Compound assignment on variables, array elements and map entries.
         program += [
             ("decl", "var", "n", int_(5)),
             ("decl", "var", "s", str_("ab")),
             ("decl", "var", "r", float_("1.5")),
             ("decl", "val", "fs", ("array", [float_("1.5"), int_(2), float_("2.0")])),
             ("decl", "val", "ss", ("array", [str_("p"), str_("日本")])),
-            ("decl", "val", "nm", ("map", [(int_(1), str_("one")), (float_("2.5"), str_("two")), (float_("1.0"), str_("uno"))])),
+            ("decl", "val", "nm", (
+                "map",
+                [(int_(1), str_("one")), (float_("2.5"), str_("two")), (float_("1.0"), str_("uno"))],
+            )),
         ]
         for op, value in [("+", int_(2)), ("-", int_(10)), ("*", int_(3)), ("%", int_(4))]:
             program += [("update", op, var("n"), value), ("print", var("n"))]
@@ -467,10 +487,9 @@ class DifftestTest(unittest.TestCase):
             ("print", ("cmp", "==", var("a"), ("array", [int_(1), int_(9), int_(8)]))),
             ("print", ("cmp", "==", var("fs"), ("array", [float_("1.0")]))),
             ("print", ("cmp", "!=", ("array", [int_(1), float_("2.0")]), ("array", [float_("1.0"), int_(2)]))),
-            ("print", ("cmp", "==", ("array", [("bin", "/", int_(0), int_(0))]), ("array", [("bin", "/", int_(0), int_(0))]))),
+            ("print", ("cmp", "==", ("array", [nan]), ("array", [nan]))),
         ]
 
-        # Strings: size, substring, slices, single characters, ordering and a non-ASCII word.
         for word in ["hello", "naïve", "日本語", ""]:
             program.append(("print", ("size", str_(word))))
         for a, b in [(1, 3), (3, 1), (-2, 5), (-9, 2), (5, 5), (1, -1), (0, 9)]:
@@ -484,9 +503,9 @@ class DifftestTest(unittest.TestCase):
                 program.append(("print", ("slice", str_("日本語abc"), *bounds, inclusive)))
         program += [("print", ("idx", str_("日本語"), int_(i))) for i in (0, 2, -1, -3)]
         for op in ["<", "<=", ">", ">=", "==", "!="]:
-            program += [("print", ("cmp", op, str_(l), str_(r))) for l, r in [("a", "b"), ("ab", "a"), ("é", "z"), ("", ""), ("B", "a")]]
+            pairs = [("a", "b"), ("ab", "a"), ("é", "z"), ("", ""), ("B", "a")]
+            program += [("print", ("cmp", op, str_(l), str_(r))) for l, r in pairs]
 
-        # std/math.
         for a, b in [(7, 2), (-7, 2), (7, -2), (-7, -2), (0, 5), (prelude.I64_MAX, 2)]:
             program.append(("print", ("math", "div", int_(a), int_(b))))
         for a, b in [(7, 3), (-7, 3), (7, -3), (-7, -3), (0, -5)]:
@@ -494,8 +513,7 @@ class DifftestTest(unittest.TestCase):
         for a, b in [("7.5", 2), ("-7.5", 2), ("7.5", -2), ("-0.0", 3), ("-6.0", 3), ("1e20", 3), (2, "2.5")]:
             program.append(("print", ("math", "mod", *[float_(v) if isinstance(v, str) else int_(v) for v in (a, b)])))
 
-        # Only nil and false are falsy.
-        for cond in [int_(0), float_("0.0"), str_(""), int_(5), ("bin", "/", int_(0), int_(0))]:
+        for cond in [int_(0), float_("0.0"), str_(""), int_(5), nan]:
             program.append(("if", cond, [("print", str_("truthy"))], [("print", str_("falsy"))]))
         program.append(("if", ("mrem", "nm", int_(7)), [("print", str_("truthy"))], [("print", str_("falsy"))]))
 
@@ -523,7 +541,8 @@ class DifftestTest(unittest.TestCase):
                 self.assertEqual(python.returncode, 70)
                 self.assertEqual(python.stdout, neon.stdout)
                 self.assertEqual(python.stderr.splitlines()[0], error_message(neon))
-        neon, python = run_pair([arr, ("print", ("int", 1)), ("assign", ("idx", ("var", "a"), ("int", -2)), ("int", 1)), ("print", ("int", 2))])
+        write = ("assign", ("idx", ("var", "a"), ("int", -2)), ("int", 1))
+        neon, python = run_pair([arr, ("print", ("int", 1)), write, ("print", ("int", 2))])
         self.assertEqual(neon.returncode, 70)
         self.assertEqual(python.returncode, 70)
         self.assertEqual(python.stdout, neon.stdout)

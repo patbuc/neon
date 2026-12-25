@@ -66,7 +66,8 @@ class Generator:
     def stmt(self, nesting):
         r = self.rng
         choice = r.choice(
-            ["decl", "decl", "print", "print", "assign", "update", "update", "array", "map", "aset", "mset", "mdel", "if", "for"]
+            ["decl", "decl", "print", "print", "assign", "update", "update", "array", "map", "aset", "mset", "mdel"]
+            + ["if", "for"]
         )
         if nesting >= 2 and choice in ("if", "for"):
             choice = "print"
@@ -336,8 +337,8 @@ def _str(s):
     return json.dumps(s, ensure_ascii=False)
 
 
-def _bound(e, render):
-    return "" if e is None else render(e)
+def _neon_bound(e):
+    return "" if e is None else _neon_expr(e)
 
 
 def _neon_expr(e):
@@ -368,7 +369,7 @@ def _neon_expr(e):
             return f"{_neon_expr(s)}.substring({_neon_expr(a)}, {_neon_expr(b)})"
         case ("slice", s, start, end, inclusive):
             dots = "..=" if inclusive else ".."
-            return f"{_neon_expr(s)}[{_bound(start, _neon_expr)}{dots}{_bound(end, _neon_expr)}]"
+            return f"{_neon_expr(s)}[{_neon_bound(start)}{dots}{_neon_bound(end)}]"
         case ("idx", base, i):
             return f"{_neon_expr(base)}[{_neon_expr(i)}]"
         case ("mget", name, key):

@@ -102,7 +102,7 @@ def neon_rem(a, b):
 
 
 def _odd_integer(x):
-    return x == math.floor(x) and x % 2 == 1
+    return x % 2 == 1
 
 
 def _float_pow(a, b):
@@ -226,7 +226,7 @@ def n_substring(s, start, end, inclusive=False):
     n = len(s)
     start = start + n if start < 0 else start
     end = (end + n if end < 0 else end) + inclusive
-    return s[max(0, min(n, start)) : max(0, min(n, end))]
+    return s[max(0, start) : max(0, end)]
 
 
 def n_slice(s, start, end, inclusive):
