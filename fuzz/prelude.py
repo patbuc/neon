@@ -1,7 +1,7 @@
 # Emulates Neon where Python differs. difftest.py inlines this file at the top of each rendered program.
 import math
 import sys
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Context, Decimal
 
 I64_MIN = -(2**63)
 I64_MAX = 2**63 - 1
@@ -22,6 +22,12 @@ class NeonSet:
         self.items = list(keyed.values())
 
 
+def _shortest(v):
+    """The shortest digits that round-trip, as Python's repr finds them, with a halfway tie rounded up as Rust does."""
+    digits = len(Decimal(repr(v)).normalize().as_tuple().digits)
+    return format(Context(prec=digits, rounding=ROUND_HALF_UP).create_decimal(v), "f")
+
+
 def neon_str(v):
     if v is None:
         return "nil"
@@ -34,10 +40,7 @@ def neon_str(v):
             return "NaN"
         if math.isinf(v):
             return "inf" if v > 0 else "-inf"
-        s = repr(v)
-        if "e" in s:
-            s = format(Decimal(s), "f")
-        return s[:-2] if s.endswith(".0") else s
+        return _shortest(v)
     if isinstance(v, list):
         return "[" + ", ".join(map(neon_str, v)) + "]"
     if isinstance(v, dict):

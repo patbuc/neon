@@ -97,6 +97,9 @@ class DifftestTest(unittest.TestCase):
             ("#{1, 1.0, true}", prelude.NeonSet(1, 1.0, True)),
             ("#{}", prelude.NeonSet()),
         ]
+        ties = [999999999999999.25, 9.393692016601562e-05, 5.960464477539063e-08, 0.0020647048950195312]
+        ties.append(95993627389530.62)
+        cases += [(repr(sign * v), sign * v) for v in ties for sign in (1, -1)]
         self.check_prints(cases)
 
     @needs_neon
@@ -144,6 +147,7 @@ class DifftestTest(unittest.TestCase):
         self.check_prints(cases)
         self.check_error("(-2) ** 64", lambda: prelude.n_pow(-2, 64))
         self.check_error("3 ** 40", lambda: prelude.n_pow(3, 40))
+        self.check_error("(2 ** 0) % 0", lambda: prelude.neon_rem(prelude.n_pow(2, 0), 0))
 
     @needs_neon
     def test_bitwise_operators(self):
@@ -210,6 +214,8 @@ class DifftestTest(unittest.TestCase):
         self.check_error("math.mod(7, 0.0)", lambda: prelude.math_mod(7, 0.0))
         self.check_error("math.mod(1 / 0, 2)", lambda: prelude.math_mod(math.inf, 2))
         self.check_error("math.mod(5.5, 1 / 0)", lambda: prelude.math_mod(5.5, math.inf))
+        self.check_error("math.mod(1 / 0, 0)", lambda: prelude.math_mod(math.inf, 0))
+        self.check_error("math.mod(0 / 0, 0.0)", lambda: prelude.math_mod(math.nan, 0.0))
 
     @needs_neon
     def test_substring_and_slices(self):
@@ -311,6 +317,22 @@ class DifftestTest(unittest.TestCase):
         expected = {"&", "|", "^", "<<", ">>", "bnot", "**", "update", "size", "substring", "slice", "idx", "mget"}
         expected |= {"mrem", "math", "do", "if", "for", "cmp", "array", "map", "assign", "decl", "print", "%", "/"}
         self.assertEqual(expected - seen, set())
+
+        arrays = [n for n in found if n[0] == "array"]
+        keys = {key[0] for n in found if n[0] == "map" for key, _ in n[1]}
+        features = {
+            "non-bool if": any(n[0] == "if" and n[1][0] in ("int", "float", "str", "bin") for n in found),
+            "compound write to an element": any(n[0] == "update" and n[2][0] == "idx" for n in found),
+            "compound write to a map entry": any(n[0] == "update" and n[2][0] == "mget" for n in found),
+            "float array": any(e[0] == "float" for n in arrays for e in n[1]),
+            "string array": any(e[0] == "str" for n in arrays for e in n[1]),
+            "int map key": "int" in keys,
+            "float map key": "float" in keys,
+            "string map key": "str" in keys,
+            "non-ASCII word": any(n[0] == "str" and not n[1].isascii() for n in found),
+            "negative exponent": any(n[:2] == ("bin", "**") and n[3][0] == "int" and n[3][1] < 0 for n in found),
+        }
+        self.assertEqual([name for name, present in features.items() if not present], [])
 
     @needs_neon
     def test_integer_overflow(self):
