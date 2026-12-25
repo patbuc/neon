@@ -113,7 +113,7 @@ then `python3 fuzz/difftest.py [--seed S] [--count N]` (defaults: random seed, p
 Program `i` uses seed `S + i`, so `--seed <failing seed> --count 1` reproduces one. Every mismatch (including a Neon
 compile error, a Python exception other than the prelude's `NeonError`, or a 10 s timeout) is saved to
 `fuzz/difftest-failures/<seed>/` (gitignored) as `program.n`, `program.py` and `result.txt`; the run prints a
-`N/M matched` line and exits 1 if any mismatched. CI does not run it. Test it with `python3 -m unittest fuzz.test_difftest`.
+`N/M matched` line and exits 1 if any mismatched. CI does not run it. Test it with `python3 -m unittest fuzz.test_difftest` (needs the release binary; the tests fail without it).
 
 ### Profiling
 
