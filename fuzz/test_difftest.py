@@ -47,14 +47,22 @@ def run_neon(source, *flags):
 
 
 def error_message(result):
-    return result.stderr.splitlines()[0].split("] ", 1)[1]
+    return difftest.LOCATION.sub("", result.stderr.splitlines()[0])
+
+
+def nodes(e):
+    if isinstance(e, tuple):
+        if e and isinstance(e[0], str):
+            yield e
+        for part in e:
+            yield from nodes(part)
+    elif isinstance(e, list):
+        for part in e:
+            yield from nodes(part)
 
 
 def run_pair(program):
-    neon = run_neon(difftest.render_neon(program))
-    python = subprocess.run(
-        ["python3", "-I", "-c", difftest.render_python(program)], capture_output=True, text=True
-    )
+    _, _, neon, python = difftest.run_program(program)
     return neon, python
 
 
@@ -306,16 +314,6 @@ class DifftestTest(unittest.TestCase):
         self.assertEqual(prelude.n_remove(m, 99), None)
 
     def test_generator_reaches_every_construct(self):
-        def nodes(e):
-            if isinstance(e, tuple):
-                if e and isinstance(e[0], str):
-                    yield e
-                for part in e:
-                    yield from nodes(part)
-            elif isinstance(e, list):
-                for part in e:
-                    yield from nodes(part)
-
         programs = [difftest.generate(seed) for seed in range(300)]
         found = [n for program in programs for n in nodes(program)]
         seen = {n[0] if n[0] != "bin" else n[1] for n in found}
@@ -554,10 +552,9 @@ class DifftestTest(unittest.TestCase):
         program.append(("if", ("mrem", "nm", int_(7)), [("print", str_("truthy"))], [("print", str_("falsy"))]))
 
         neon, python = run_pair(program)
-        self.assertEqual(neon.returncode, 0, neon.stderr)
-        self.assertEqual(python.returncode, 0, python.stderr)
-        self.assertEqual(len(neon.stdout.splitlines()), 261)
-        self.assertEqual(python.stdout, neon.stdout)
+        self.assertEqual(neon["status"], 0, neon["error"])
+        self.assertEqual(len(neon["stdout"].splitlines()), 261)
+        self.assertEqual(python, neon)
 
     @needs_neon
     def test_runtime_errors_agree(self):
@@ -565,24 +562,17 @@ class DifftestTest(unittest.TestCase):
         low = ("bin", "-", ("int", -prelude.I64_MAX), ("int", 1))
         arr = ("decl", "val", "a", ("array", [("int", 1)]))
         failing = [
-            ("neg", ("neg", low)),
-            ("add", ("bin", "+", top, ("int", 1))),
-            ("mod", ("bin", "%", ("int", 5), ("int", 0))),
-            ("read", ("idx", ("var", "a"), ("int", 1))),
+            ("neg", ("print", ("neg", low))),
+            ("add", ("print", ("bin", "+", top, ("int", 1)))),
+            ("mod", ("print", ("bin", "%", ("int", 5), ("int", 0)))),
+            ("read", ("print", ("idx", ("var", "a"), ("int", 1)))),
+            ("write", ("assign", ("idx", ("var", "a"), ("int", -2)), ("int", 1))),
         ]
-        for name, expr in failing:
+        for name, stmt in failing:
             with self.subTest(name):
-                neon, python = run_pair([arr, ("print", ("int", 1)), ("print", expr), ("print", ("int", 2))])
-                self.assertEqual(neon.returncode, 70)
-                self.assertEqual(python.returncode, 70)
-                self.assertEqual(python.stdout, neon.stdout)
-                self.assertEqual(python.stderr.splitlines()[0], error_message(neon))
-        write = ("assign", ("idx", ("var", "a"), ("int", -2)), ("int", 1))
-        neon, python = run_pair([arr, ("print", ("int", 1)), write, ("print", ("int", 2))])
-        self.assertEqual(neon.returncode, 70)
-        self.assertEqual(python.returncode, 70)
-        self.assertEqual(python.stdout, neon.stdout)
-        self.assertEqual(python.stderr.splitlines()[0], error_message(neon))
+                neon, python = run_pair([arr, ("print", ("int", 1)), stmt, ("print", ("int", 2))])
+                self.assertEqual(neon["status"], 70)
+                self.assertEqual(python, neon)
 
     @needs_neon
     def test_generated_programs_agree(self):
@@ -591,21 +581,12 @@ class DifftestTest(unittest.TestCase):
         for seed in seeds:
             with self.subTest(seed=seed):
                 neon, python = run_pair(difftest.generate(seed))
-                self.assertEqual(python.stdout, neon.stdout)
-                self.assertEqual(python.returncode, neon.returncode)
-                if neon.returncode:
-                    failures += 1
-                    self.assertEqual(python.stderr.splitlines()[0], error_message(neon))
+                self.assertEqual(python, neon)
+                failures += neon["status"] != 0
         self.assertGreater(failures, 0)
         self.assertLess(failures, len(seeds) / 3)
 
     def test_bool_expressions_read_bool_variables(self):
-        def nodes(e):
-            yield e
-            for part in e[1:]:
-                if isinstance(part, tuple):
-                    yield from nodes(part)
-
         generator = difftest.Generator(7)
         generator.scope.append(difftest.Entry("flag", "bool", False, 0))
         exprs = [generator.expr("bool", difftest.MAX_DEPTH) for _ in range(50)]

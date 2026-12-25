@@ -521,8 +521,7 @@ def run_side(cmd):
     return {"stdout": result.stdout, "error": error, "status": result.returncode}
 
 
-def run_program(seed):
-    program = generate(seed)
+def run_program(program):
     neon_source, python_source = render_neon(program), render_python(program)
     with tempfile.TemporaryDirectory() as tmp:
         path = os.path.join(tmp, "program.n")
@@ -555,7 +554,7 @@ def main(argv=None):
     print(f"seed {args.seed}, count {args.count}")
     matched = 0
     for seed in range(args.seed, args.seed + args.count):
-        neon_source, python_source, neon, python = run_program(seed)
+        neon_source, python_source, neon, python = run_program(generate(seed))
         if neon == python and neon["status"] is not None:
             matched += 1
             continue
