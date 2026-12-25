@@ -65,12 +65,13 @@ class Generator:
         arrays, maps = self.names("array"), self.names("map")
         if choice == "assign" and mutables:
             e = r.choice(mutables)
-            return ("assign", e.name, self.expr(e.kind, MAX_DEPTH))
+            return ("assign", ("var", e.name), self.expr(e.kind, MAX_DEPTH))
         if choice == "set" and arrays:
             e = r.choice(arrays)
-            return ("aset", e.name, self.index(e.size), self.expr("int", 2))
+            return ("assign", ("idx", ("var", e.name), self.index(e.size)), self.expr("int", 2))
         if choice == "set" and maps:
-            return ("mset", r.choice(maps).name, r.choice(KEYS), self.expr("int", 2))
+            e = r.choice(maps)
+            return ("assign", ("mget", e.name, ("str", r.choice(KEYS))), self.expr("int", 2))
         if choice == "array":
             size = r.randint(1, 4)
             name = self.name("a")
@@ -79,7 +80,7 @@ class Generator:
             return ("decl", "val", name, ("array", elems))
         if choice == "map":
             name = self.name("m")
-            pairs = [(k, self.expr("int", 1)) for k in r.sample(KEYS, r.randint(1, 3))]
+            pairs = [(("str", k), self.expr("int", 1)) for k in r.sample(KEYS, r.randint(1, 3))]
             self.scope.append(Entry(name, "map", False, 0))
             return ("decl", "val", name, ("map", pairs))
         if choice == "if":
@@ -107,8 +108,8 @@ class Generator:
 
     def index(self, size):
         if self.rng.random() < 0.9:
-            return self.rng.randint(-size, size - 1)
-        return self.rng.choice([size, -size - 1])
+            return ("int", self.rng.randint(-size, size - 1))
+        return ("int", self.rng.choice([size, -size - 1]))
 
     def printable(self):
         r = self.rng
@@ -119,29 +120,35 @@ class Generator:
         if maps and pick < 0.3:
             return ("var", r.choice(maps).name)
         if maps and pick < 0.4:
-            return ("mget", r.choice(maps).name, r.choice(KEYS + ["z"]))
+            return ("mget", r.choice(maps).name, ("str", r.choice(KEYS + ["z"])))
         return self.expr(r.choice(["int", "float", "str", "bool"]), MAX_DEPTH)
 
     def expr(self, kind, depth):
-        r = self.rng
         if kind == "bool":
             return self.bool_expr(depth)
-        if depth <= 0 or r.random() < 0.3:
+        if depth <= 0 or self.rng.random() < 0.3:
             return self.leaf(kind)
-        if kind == "str":
-            return ("bin", "+", self.expr("str", depth - 1), self.expr("str", depth - 1))
-        if kind == "int":
-            if r.random() < 0.1:
-                return ("neg", self.expr("int", depth - 1))
-            if r.random() < 0.1:
-                return ("bin", "**", self.expr("int", depth - 1), ("int", r.randint(0, 5)))
-            op = r.choice(["+", "-", "*", "%"])
-            return ("bin", op, self.expr("int", depth - 1), self.expr("int", depth - 1))
+        return getattr(self, f"{kind}_expr")(depth - 1)
+
+    def int_expr(self, d):
+        r = self.rng
         if r.random() < 0.1:
-            return ("neg", self.expr("float", depth - 1))
+            return ("neg", self.expr("int", d))
+        if r.random() < 0.1:
+            return ("bin", "**", self.expr("int", d), ("int", r.randint(0, 5)))
+        op = r.choice(["+", "-", "*", "%"])
+        return ("bin", op, self.expr("int", d), self.expr("int", d))
+
+    def float_expr(self, d):
+        r = self.rng
+        if r.random() < 0.1:
+            return ("neg", self.expr("float", d))
         op = r.choice(["+", "-", "*", "/", "%"])
-        left = self.expr("float" if op != "/" else r.choice(["int", "float"]), depth - 1)
-        return ("bin", op, left, self.expr(r.choice(["int", "float"]), depth - 1))
+        left = self.expr("float" if op != "/" else r.choice(["int", "float"]), d)
+        return ("bin", op, left, self.expr(r.choice(["int", "float"]), d))
+
+    def str_expr(self, d):
+        return ("bin", "+", self.expr("str", d), self.expr("str", d))
 
     def bool_expr(self, depth):
         r = self.rng
@@ -164,7 +171,7 @@ class Generator:
         arrays = self.names("array")
         if kind == "int" and arrays and r.random() < 0.3:
             e = r.choice(arrays)
-            return ("idx", e.name, self.index(e.size))
+            return ("idx", ("var", e.name), self.index(e.size))
         if kind == "int":
             return ("int", r.choice(EDGE_INTS if r.random() < EDGE_RATE else SMALL_INTS))
         if kind == "float":
@@ -223,14 +230,14 @@ def _neon_expr(e):
             return f"(!{_neon_expr(x)})"
         case ("bin" | "cmp" | "logic", op, l, r):
             return f"({_neon_expr(l)} {op} {_neon_expr(r)})"
-        case ("idx", name, i):
-            return f"{name}[{_neon_expr(('int', i))}]"
+        case ("idx", base, i):
+            return f"{_neon_expr(base)}[{_neon_expr(i)}]"
         case ("mget", name, key):
-            return f"{name}[{json.dumps(key)}]"
+            return f"{name}[{_neon_expr(key)}]"
         case ("array", elems):
             return "[" + ", ".join(map(_neon_expr, elems)) + "]"
         case ("map", pairs):
-            return "{" + ", ".join(f"{json.dumps(k)}: {_neon_expr(v)}" for k, v in pairs) + "}"
+            return "{" + ", ".join(f"{_neon_expr(k)}: {_neon_expr(v)}" for k, v in pairs) + "}"
     raise ValueError(e)
 
 
@@ -260,27 +267,34 @@ def _py_expr(e):
             return f"({_py_expr(l)} {op} {_py_expr(r)})"
         case ("logic", op, l, r):
             return f"({_py_expr(l)} {PY_LOGIC[op]} {_py_expr(r)})"
-        case ("idx", name, i):
-            return f"n_idx({name}, {i})"
+        case ("idx", base, i):
+            return f"n_idx({_py_expr(base)}, {_py_expr(i)})"
         case ("mget", name, key):
-            return f"{name}.get({json.dumps(key)})"
+            return f"{name}.get({_py_expr(key)})"
         case ("array", elems):
             return "[" + ", ".join(map(_py_expr, elems)) + "]"
         case ("map", pairs):
-            return "{" + ", ".join(f"{json.dumps(k)}: {_py_expr(v)}" for k, v in pairs) + "}"
+            return "{" + ", ".join(f"{_py_expr(k)}: {_py_expr(v)}" for k, v in pairs) + "}"
     raise ValueError(e)
+
+
+def _py_store(target, value):
+    match target:
+        case ("var", name):
+            return f"{name} = {value}"
+        case ("idx", base, i):
+            return f"n_set({_py_expr(base)}, {_py_expr(i)}, {value})"
+        case ("mget", name, key):
+            return f"{name}[{_py_expr(key)}] = {value}"
+    raise ValueError(target)
 
 
 def _neon_stmt(s, block):
     match s:
         case ("decl", kw, name, e):
             return [f"{kw} {name} = {_neon_expr(e)}"]
-        case ("assign", name, e):
-            return [f"{name} = {_neon_expr(e)}"]
-        case ("aset", name, i, e):
-            return [f"{name}[{_neon_expr(('int', i))}] = {_neon_expr(e)}"]
-        case ("mset", name, key, e):
-            return [f"{name}[{json.dumps(key)}] = {_neon_expr(e)}"]
+        case ("assign", target, e):
+            return [f"{_neon_expr(target)} = {_neon_expr(e)}"]
         case ("print", e):
             return [f"print({_neon_expr(e)})"]
         case ("if", cond, then, other):
@@ -295,12 +309,10 @@ def _neon_stmt(s, block):
 
 def _py_stmt(s, block):
     match s:
-        case ("decl", _, name, e) | ("assign", name, e):
+        case ("decl", _, name, e):
             return [f"{name} = {_py_expr(e)}"]
-        case ("aset", name, i, e):
-            return [f"n_set({name}, {i}, {_py_expr(e)})"]
-        case ("mset", name, key, e):
-            return [f"{name}[{json.dumps(key)}] = {_py_expr(e)}"]
+        case ("assign", target, e):
+            return [_py_store(target, _py_expr(e))]
         case ("print", e):
             return [f"print(neon_str({_py_expr(e)}))"]
         case ("if", cond, then, other):

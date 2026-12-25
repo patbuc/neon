@@ -155,22 +155,28 @@ class DifftestTest(unittest.TestCase):
         def float_(text):
             return ("float", text)
 
+        def str_(s):
+            return ("str", s)
+
         def cmp(op, a, b):
             return ("print", ("cmp", op, int_(a), int_(b)))
 
+        def binary(op, a, b):
+            return ("print", ("bin", op, a, b))
+
         program = [
             ("decl", "val", "a", ("array", [int_(1), int_(-2), int_(3)])),
-            ("decl", "val", "m", ("map", [("a", int_(1)), ("b", int_(2))])),
+            ("decl", "val", "m", ("map", [(str_("a"), int_(1)), (str_("b"), int_(2))])),
             ("decl", "var", "x", int_(-7)),
             ("decl", "val", "t", ("bool", True)),
             ("decl", "val", "f", ("bool", False)),
         ]
         for op in ["+", "-", "*", "%", "/"]:
-            program += [("print", ("bin", op, int_(a), int_(b))) for a, b in [(7, 3), (-7, 3), (7, -2)]]
-            program.append(("print", ("bin", op, float_("7.5"), float_("2.0"))))
-            program.append(("print", ("bin", op, int_(5), float_("0.5"))))
-        program.append(("print", ("bin", "+", ("str", "a"), ("str", "b c"))))
-        program += [("print", ("bin", "**", int_(b), int_(e))) for b, e in [(2, 0), (3, 4), (-2, 3)]]
+            program += [binary(op, int_(a), int_(b)) for a, b in [(7, 3), (-7, 3), (7, -2)]]
+            program.append(binary(op, float_("7.5"), float_("2.0")))
+            program.append(binary(op, int_(5), float_("0.5")))
+        program.append(binary("+", str_("a"), str_("b c")))
+        program += [binary("**", int_(b), int_(e)) for b, e in [(2, 0), (3, 4), (-2, 3)]]
         program += [("print", ("neg", int_(4))), ("print", ("neg", float_("2.5"))), ("print", ("neg", var("x")))]
         program += [("print", ("not", var(n))) for n in "tf"]
         for op in ["&&", "||"]:
@@ -178,28 +184,28 @@ class DifftestTest(unittest.TestCase):
         for op in ["<", "<=", ">", ">=", "==", "!="]:
             program += [cmp(op, a, 2) for a in (1, 2, 3)]
             program.append(("print", ("cmp", op, float_("1.5"), int_(1))))
-        program += [("print", ("cmp", op, ("str", "a"), ("str", s))) for op in ["==", "!="] for s in ("a", "b")]
-        program += [("print", ("idx", "a", i)) for i in (0, 2, -1, -3)]
-        program += [("print", ("mget", "m", "a")), ("print", ("mget", "m", "z"))]
+        program += [("print", ("cmp", op, str_("a"), str_(s))) for op in ["==", "!="] for s in ("a", "b")]
+        program += [("print", ("idx", var("a"), int_(i))) for i in (0, 2, -1, -3)]
+        program += [("print", ("mget", "m", str_("a"))), ("print", ("mget", "m", str_("z")))]
         program += [
-            ("aset", "a", 1, int_(9)),
-            ("aset", "a", -1, int_(8)),
-            ("mset", "m", "a", int_(5)),
-            ("mset", "m", "c", int_(6)),
-            ("assign", "x", ("bin", "*", var("x"), int_(2))),
+            ("assign", ("idx", var("a"), int_(1)), int_(9)),
+            ("assign", ("idx", var("a"), int_(-1)), int_(8)),
+            ("assign", ("mget", "m", str_("a")), int_(5)),
+            ("assign", ("mget", "m", str_("c")), int_(6)),
+            ("assign", var("x"), ("bin", "*", var("x"), int_(2))),
             ("print", var("a")),
             ("print", var("m")),
             ("print", var("x")),
             ("print", ("array", [])),
             ("print", ("map", [])),
-            ("if", var("t"), [("print", ("str", "then"))], None),
-            ("if", var("f"), [("print", ("str", "skipped"))], None),
-            ("if", var("t"), [("print", ("str", "yes"))], [("print", ("str", "no"))]),
-            ("if", var("f"), [("print", ("str", "yes"))], [("print", ("str", "no"))]),
+            ("if", var("t"), [("print", str_("then"))], None),
+            ("if", var("f"), [("print", str_("skipped"))], None),
+            ("if", var("t"), [("print", str_("yes"))], [("print", str_("no"))]),
+            ("if", var("f"), [("print", str_("yes"))], [("print", str_("no"))]),
             ("for", "i", 0, 3, False, [("print", var("i"))]),
             ("for", "j", 1, 3, True, [("print", ("bin", "*", var("j"), var("j")))]),
-            ("for", "k", 2, 2, False, [("print", ("str", "never"))]),
-            ("for", "l", 2, 2, True, [("print", ("str", "once"))]),
+            ("for", "k", 2, 2, False, [("print", str_("never"))]),
+            ("for", "l", 2, 2, True, [("print", str_("once"))]),
         ]
         neon, python = run_pair(program)
         self.assertEqual(neon.returncode, 0, neon.stderr)
@@ -216,7 +222,7 @@ class DifftestTest(unittest.TestCase):
             ("neg", ("neg", low)),
             ("add", ("bin", "+", top, ("int", 1))),
             ("mod", ("bin", "%", ("int", 5), ("int", 0))),
-            ("read", ("idx", "a", 1)),
+            ("read", ("idx", ("var", "a"), ("int", 1))),
         ]
         for name, expr in failing:
             with self.subTest(name):
@@ -225,7 +231,7 @@ class DifftestTest(unittest.TestCase):
                 self.assertEqual(python.returncode, 70)
                 self.assertEqual(python.stdout, neon.stdout)
                 self.assertEqual(python.stderr.splitlines()[0], error_message(neon))
-        neon, python = run_pair([arr, ("print", ("int", 1)), ("aset", "a", -2, ("int", 1)), ("print", ("int", 2))])
+        neon, python = run_pair([arr, ("print", ("int", 1)), ("assign", ("idx", ("var", "a"), ("int", -2)), ("int", 1)), ("print", ("int", 2))])
         self.assertEqual(neon.returncode, 70)
         self.assertEqual(python.returncode, 70)
         self.assertEqual(python.stdout, neon.stdout)
