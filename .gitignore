@@ -4,6 +4,9 @@ bench-results.json
 ## Evals
 eval-results/
 
+## Differential testing
+fuzz/difftest-failures/
+
 ## Mutation testing
 mutants.out*/
 
