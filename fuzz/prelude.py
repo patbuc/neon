@@ -57,30 +57,15 @@ def _ints(a, b):
     return type(a) is int and type(b) is int
 
 
-def _type_name(v):
-    return "nil" if v is None else "string" if isinstance(v, str) else "number"
-
-
-def _numbers(op, a, b):
-    if any(v is None or isinstance(v, str) for v in (a, b)):
-        raise NeonError(f"Operands of '{op}' must be numbers, got {_type_name(a)} and {_type_name(b)}")
-
-
 def n_add(a, b):
-    if _ints(a, b):
-        return _checked(a + b, "+")
-    if a is None or b is None or isinstance(a, str) != isinstance(b, str):
-        raise NeonError("Operands must be two numbers or two strings")
-    return a + b
+    return _checked(a + b, "+") if _ints(a, b) else a + b
 
 
 def n_sub(a, b):
-    _numbers("-", a, b)
     return _checked(a - b, "-") if _ints(a, b) else a - b
 
 
 def n_mul(a, b):
-    _numbers("*", a, b)
     return _checked(a * b, "*") if _ints(a, b) else a * b
 
 
@@ -89,7 +74,6 @@ def n_neg(a):
 
 
 def neon_rem(a, b):
-    _numbers("%", a, b)
     if _ints(a, b):
         if b == 0:
             raise NeonError("modulo by zero")

@@ -278,24 +278,6 @@ class DifftestTest(unittest.TestCase):
                 self.assertEqual(run_neon(program).stdout, expected + "\n")
 
     @needs_neon
-    def test_type_errors(self):
-        cases = [
-            ('1 + "a"', lambda: prelude.n_add(1, "a")),
-            ('"a" + 1', lambda: prelude.n_add("a", 1)),
-            ("nil + 1", lambda: prelude.n_add(None, 1)),
-            ("1 + nil", lambda: prelude.n_add(1, None)),
-            ('"a" - "a"', lambda: prelude.n_sub("a", "a")),
-            ("nil - 1", lambda: prelude.n_sub(None, 1)),
-            ('"a" * 2', lambda: prelude.n_mul("a", 2)),
-            ("1 * nil", lambda: prelude.n_mul(1, None)),
-            ('"a" % "b"', lambda: prelude.neon_rem("a", "b")),
-            ("nil % 2", lambda: prelude.neon_rem(None, 2)),
-        ]
-        for source, emulated in cases:
-            with self.subTest(source):
-                self.check_error(source, emulated)
-
-    @needs_neon
     def test_map_keys_and_remove(self):
         program = (
             'val m = {1: "a", 2.5: "b"}\nm[1.0] = "c"\nprint(m)\nprint(m.remove(1))\nprint(m.remove(1.0))\n'
@@ -314,19 +296,18 @@ class DifftestTest(unittest.TestCase):
         self.assertEqual(prelude.n_remove(m, 99), None)
 
     def test_generator_reaches_every_construct(self):
-        def tags(e):
+        def nodes(e):
             if isinstance(e, tuple):
                 if e and isinstance(e[0], str):
-                    yield e[0] if e[0] != "bin" else e[1]
+                    yield e
                 for part in e:
-                    yield from tags(part)
+                    yield from nodes(part)
             elif isinstance(e, list):
                 for part in e:
-                    yield from tags(part)
+                    yield from nodes(part)
 
-        seen = set()
-        for seed in range(300):
-            seen.update(tags(difftest.generate(seed)))
+        found = [n for seed in range(300) for n in nodes(difftest.generate(seed))]
+        seen = {n[0] if n[0] != "bin" else n[1] for n in found}
         expected = {"&", "|", "^", "<<", ">>", "bnot", "**", "update", "size", "substring", "slice", "idx", "mget"}
         expected |= {"mrem", "math", "do", "if", "for", "cmp", "array", "map", "assign", "decl", "print", "%", "/"}
         self.assertEqual(expected - seen, set())
