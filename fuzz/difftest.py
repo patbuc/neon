@@ -136,7 +136,6 @@ class Generator:
         return ("decl", "var" if mutable else "val", name, value)
 
     def store(self, compound, target, kind):
-        """A plain or compound write to target, which holds kind."""
         r = self.rng
         if not compound:
             return ("assign", target, self.expr(kind, MAX_DEPTH if target[0] == "var" else 2))

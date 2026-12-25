@@ -217,7 +217,6 @@ def n_substring(s, start, end, inclusive=False):
 
 
 def n_slice(s, start, end, inclusive):
-    """s[start..end] or s[start..=end]; an omitted bound is None."""
     start = 0 if start is None else start
     if end is None:
         end, inclusive = -1, True
