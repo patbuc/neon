@@ -316,10 +316,12 @@ class DifftestTest(unittest.TestCase):
     def test_generator_reaches_every_construct(self):
         programs = [difftest.generate(seed) for seed in range(300)]
         found = [n for program in programs for n in nodes(program)]
-        seen = {n[1] if n[0] in ("bin", "math") else n[0] for n in found}
-        expected = {"&", "|", "^", "<<", ">>", "bnot", "**", "update", "size", "substring", "slice", "idx", "mget"}
-        expected |= {"mrem", "div", "mod", "neg", "not", "logic", "bool", "do", "if", "for", "cmp", "array", "map"}
-        expected |= {"assign", "decl", "print", "%", "/"}
+        seen = {n[1] if n[0] in ("bin", "math", "cmp", "logic") else n[0] for n in found}
+        seen |= {n[1] + "=" for n in found if n[0] == "update"}
+        expected = {"&", "|", "^", "<<", ">>", "bnot", "**", "size", "substring", "slice", "idx", "mget"}
+        expected |= {"mrem", "div", "mod", "neg", "not", "bool", "do", "if", "for", "array", "map"}
+        expected |= {"assign", "decl", "print", "+", "-", "*", "%", "/", "&&", "||"}
+        expected |= {"<", "<=", ">", ">=", "==", "!=", "+=", "-=", "*=", "%="}
         self.assertEqual(expected - seen, set())
 
         def updates_block_local(program):
